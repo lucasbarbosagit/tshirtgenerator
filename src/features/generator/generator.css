@@ -1,0 +1,444 @@
+/* ================================================================
+   GENERATOR — dark theme matching legacy stmpd-generator.html
+   ================================================================ */
+
+/* ─── Shell layout ─── */
+.generator-shell {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ─── Sidebars ─── */
+.gen-panel {
+  width: 210px;
+  flex-shrink: 0;
+  border-right: 1px solid #1e1e1e;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #1e1e1e transparent;
+  padding: 12px 11px;
+  gap: 0;
+}
+
+.gen-panel.right {
+  width: 220px;
+  border-right: none;
+  border-left: 1px solid #1e1e1e;
+}
+
+.gen-panel > h2 {
+  font-size: 6.5px;
+  letter-spacing: 3px;
+  color: #333;
+  text-transform: uppercase;
+  margin: 0 0 10px;
+  font-weight: normal;
+}
+
+/* ─── Field labels ─── */
+.field-label {
+  display: block;
+  font-size: 6.5px;
+  letter-spacing: 3px;
+  color: #444;
+  text-transform: uppercase;
+  margin: 14px 0 6px;
+}
+
+.field-label:first-child {
+  margin-top: 0;
+}
+
+/* ─── Buttons ─── */
+.button-grid {
+  display: grid;
+  gap: 2px;
+}
+
+.button-grid.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.button-grid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.button-grid button {
+  background: transparent;
+  border: 1px solid #1e1e1e;
+  color: #555;
+  font-family: "Share Tech Mono", monospace;
+  font-size: 7px;
+  letter-spacing: 0.5px;
+  padding: 9px 5px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.12s;
+  text-transform: uppercase;
+  line-height: 1.5;
+}
+
+.button-grid button:hover {
+  border-color: #333;
+  color: #aaa;
+}
+
+.button-grid button.active {
+  border-color: #fff;
+  color: #fff;
+  background: #161616;
+}
+
+/* ─── Text inputs ─── */
+.gen-panel input[type="text"],
+.gen-panel input:not([type]) {
+  background: #111;
+  border: 1px solid #1e1e1e;
+  color: #fff;
+  font-family: "Share Tech Mono", monospace;
+  font-size: 9px;
+  letter-spacing: 3px;
+  padding: 8px;
+  width: 100%;
+  outline: none;
+  text-transform: uppercase;
+  border-radius: 0;
+}
+
+.gen-panel input[type="text"]:focus,
+.gen-panel input:not([type]):focus {
+  border-color: #444;
+}
+
+/* ─── Checkbox row ─── */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  font-size: 6.5px;
+  letter-spacing: 1px;
+  color: #555;
+}
+
+.check-row input[type="checkbox"] {
+  accent-color: #fff;
+  cursor: pointer;
+}
+
+/* ─── Sliders ─── */
+.slider-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.slider-list label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 6.5px;
+  letter-spacing: 1px;
+  color: #555;
+  text-transform: uppercase;
+}
+
+.slider-list input[type="range"] {
+  width: 100%;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  height: 1px;
+  background: #222;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 8px;
+  height: 8px;
+  background: #555;
+  cursor: pointer;
+  border-radius: 0;
+  transition: background 0.1s;
+}
+
+input[type="range"]:hover::-webkit-slider-thumb {
+  background: #fff;
+}
+
+/* ─── Canvas ─── */
+.canvas-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, #0d0d0d, #050505);
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.mockup-stage {
+  position: relative;
+  display: inline-block;
+  height: min(calc(100vh - 46px), 540px);
+}
+
+.mockup-stage::before {
+  display: none;
+}
+
+.shirt-img {
+  height: 100%;
+  width: auto;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.art-overlay {
+  position: absolute;
+  top: 13%;
+  left: 50%;
+  mix-blend-mode: screen;
+  transition:
+    width 120ms ease,
+    transform 120ms ease;
+}
+
+.art-overlay svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* ─── Right panel — seed + info ─── */
+.seed {
+  font-family: "Bebas Neue", sans-serif;
+  font-size: 42px;
+  color: #fff;
+  letter-spacing: 2px;
+  line-height: 1;
+  margin: 0;
+}
+
+.meta {
+  font-size: 6px;
+  color: #444;
+  letter-spacing: 2px;
+  margin-top: 2px;
+  margin-bottom: 0;
+}
+
+/* ─── Generate button ─── */
+.generate-btn {
+  margin: 10px 0 5px;
+  background: #fff;
+  border: none;
+  color: #000;
+  font-family: "Bebas Neue", sans-serif;
+  font-size: 13px;
+  letter-spacing: 5px;
+  padding: 12px;
+  cursor: pointer;
+  width: 100%;
+  transition: background 0.15s;
+  text-transform: uppercase;
+}
+
+.generate-btn:hover {
+  background: #ddd;
+}
+
+/* ─── Export / small buttons ─── */
+.export-row {
+  margin-top: 4px;
+  display: flex;
+  gap: 3px;
+}
+
+.export-btn {
+  flex: 1;
+  background: transparent;
+  border: 1px solid #222;
+  color: #555;
+  font-family: "Share Tech Mono", monospace;
+  font-size: 6.5px;
+  letter-spacing: 1px;
+  padding: 7px 3px;
+  cursor: pointer;
+  transition: all 0.12s;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.export-btn:hover {
+  border-color: #555;
+  color: #aaa;
+}
+
+.export-btn:disabled {
+  opacity: 0.4;
+  cursor: wait;
+}
+
+/* ─── Layers ─── */
+.layers-block {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #191919;
+}
+
+.layers-block h3 {
+  font-size: 6.5px;
+  letter-spacing: 3px;
+  color: #333;
+  text-transform: uppercase;
+  margin: 0 0 6px;
+  font-weight: normal;
+}
+
+.layers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.layer-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto auto;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 2px;
+  cursor: grab;
+  border-left: 2px solid transparent;
+  transition: border-color 0.1s;
+}
+
+.layer-row.is-selected {
+  border-left-color: #fff;
+}
+
+.layer-row.is-dragging {
+  opacity: 0.45;
+}
+
+.layer-row.is-drop-target {
+  border-left-color: #555;
+}
+
+.layer-toggle,
+.layer-lock,
+.layer-move {
+  background: transparent;
+  border: 1px solid #222;
+  color: #444;
+  padding: 3px 5px;
+  font-size: 6px;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  font-family: "Share Tech Mono", monospace;
+  transition: all 0.1s;
+}
+
+.layer-toggle.is-visible {
+  border-color: #fff;
+  color: #fff;
+}
+
+.layer-lock {
+  min-width: 30px;
+}
+
+.layer-name {
+  font-size: 6.5px;
+  color: #666;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+/* ─── Props panel ─── */
+.props-panel {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #191919;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.props-panel.empty {
+  font-size: 6.5px;
+  color: #333;
+  letter-spacing: 1px;
+}
+
+.prop-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 6.5px;
+  letter-spacing: 1px;
+  color: #444;
+  text-transform: uppercase;
+}
+
+.prop-item input[type="color"] {
+  width: 100%;
+  height: 20px;
+  border: 1px solid #222;
+  background: #111;
+  cursor: pointer;
+  padding: 1px;
+}
+
+.prop-item input[type="range"] {
+  width: 100%;
+}
+
+/* ─── Hints ─── */
+.hint,
+.shortcut-hint {
+  font-size: 6.5px;
+  color: #333;
+  letter-spacing: 1px;
+  margin-top: 4px;
+}
+
+/* ─── Misc legacy classes ─── */
+.line {
+  fill: none;
+  stroke: #f7a911;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.dot {
+  fill: #22d3cc;
+}
+
+.title-bebas {
+  font-family: "Bebas Neue", "Arial Narrow", sans-serif;
+}
+
+.title-playfair {
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  letter-spacing: 0.2em;
+}
+
+.title-cormorant {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  letter-spacing: 0.18em;
+}
