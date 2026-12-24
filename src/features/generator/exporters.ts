@@ -1,6 +1,7 @@
 import { buildEmbeddedFontCss } from "./fontEmbedding";
+import { loadPhoto } from "./brutal/photos";
 import { getLayoutName } from "./presets";
-import { renderGeneratorArt } from "./renderer";
+import { renderArt } from "./renderArt";
 import { type GeneratorState } from "./types";
 
 export const PNG_WIDTHS = [1200, 2400, 3600] as const;
@@ -17,8 +18,11 @@ export interface ExportResult {
 
 function makeBaseFilename(state: GeneratorState) {
   const seed = String(state.seed).padStart(5, "0");
-  const layout = getLayoutName(state.layoutIndex).toLowerCase();
-  return `stmpd-${state.geometry}-${layout}-${seed}`;
+  const layout =
+    state.style === "brutal"
+      ? state.brutal.composition
+      : `${getLayoutName(state.layoutIndex).toLowerCase()}-${state.geometry}`;
+  return `estampai-${layout}-${seed}`;
 }
 
 async function makeSvgDocument(
@@ -26,15 +30,10 @@ async function makeSvgDocument(
   { transparent }: ExportOptions,
   size = "",
 ) {
-  const source = transparent
-    ? {
-        ...state,
-        layers: state.layers.map((layer) =>
-          layer.id === "bg" ? { ...layer, visible: false } : layer,
-        ),
-      }
-    : state;
-  const art = renderGeneratorArt(source, getLayoutName(state.layoutIndex));
+  const { photoId } = state.brutal;
+  const photo =
+    state.style === "brutal" && photoId ? await loadPhoto(photoId) : null;
+  const art = renderArt(state, { photo, background: !transparent }).markup;
 
   let fontCss = "";
   try {

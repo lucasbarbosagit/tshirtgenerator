@@ -1,3 +1,15 @@
+import {
+  COMPOSITIONS,
+  DEFAULT_TEXTS,
+  PALETTES,
+  PIN_KEYS,
+  pickDesign,
+  TEXT_LIMITS,
+  type BrutalDesign,
+} from "./brutal/design";
+import { IMAGE_IDS } from "./brutal/imagery";
+import { TREATMENTS } from "./brutal/tone";
+import { BRUTAL_FONTS } from "./brutal/type";
 import { LAYOUT_PARTS } from "./parts";
 import { createDefaultEdits, createInitialState } from "./presets";
 import { createStore, type DesignStore } from "./designStore";
@@ -10,6 +22,7 @@ import {
   type LayerProps,
 } from "./types";
 
+// Nome antigo mantido para nao perder o historico ja salvo.
 const STORAGE_KEY = "stmpd-generator:v1";
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
@@ -104,12 +117,67 @@ function reviveEdits(raw: unknown): DesignEdits {
   };
 }
 
+function reviveBrutal(raw: unknown, seed: number): BrutalDesign {
+  const base = pickDesign(seed);
+  if (!isRecord(raw)) return base;
+  const offsets: BrutalDesign["offsets"] = {};
+  if (isRecord(raw.offsets)) {
+    for (const { id } of COMPOSITIONS) {
+      const saved = raw.offsets[id];
+      if (!isRecord(saved)) continue;
+      offsets[id] = Object.fromEntries(
+        Object.entries(saved)
+          .filter((entry): entry is [string, Raw] => isRecord(entry[1]))
+          .map(([part, offset]) => [
+            part,
+            { x: num(offset.x, 0, -400, 400), y: num(offset.y, 0, -480, 480) },
+          ]),
+      );
+    }
+  }
+  const pinned = Array.isArray(raw.pinned) ? raw.pinned : [];
+  const labels = Array.isArray(raw.labels) ? raw.labels : [];
+  return {
+    title: text(raw.title, base.title, TEXT_LIMITS.title),
+    phrase: text(raw.phrase, base.phrase, TEXT_LIMITS.phrase),
+    note: text(raw.note, base.note, TEXT_LIMITS.note),
+    seal: text(raw.seal, base.seal, TEXT_LIMITS.seal),
+    labels: DEFAULT_TEXTS.labels.map((label, i) =>
+      text(labels[i], label, TEXT_LIMITS.label),
+    ),
+    composition: oneOf(
+      raw.composition,
+      COMPOSITIONS.map((item) => item.id),
+      base.composition,
+    ),
+    image: oneOf(raw.image, IMAGE_IDS, base.image),
+    photoId: text(raw.photoId, "", 60) || null,
+    imageZoom: num(raw.imageZoom, 1, 1, 4),
+    imageX: num(raw.imageX, 0, -1, 1),
+    imageY: num(raw.imageY, 0, -1, 1),
+    treatment: oneOf(raw.treatment, TREATMENTS, base.treatment),
+    palette: oneOf(
+      raw.palette,
+      PALETTES.map((item) => item.id),
+      base.palette,
+    ),
+    font: oneOf(raw.font, BRUTAL_FONTS, base.font),
+    wear: num(raw.wear, 1, 0, 3),
+    pinned: PIN_KEYS.filter((key) => pinned.includes(key)),
+    offsets,
+  };
+}
+
 function reviveState(raw: unknown): GeneratorState | null {
   if (!isRecord(raw)) return null;
   const base = createInitialState();
+  const seed = Math.floor(num(raw.seed, base.seed, 0, 99999));
   return {
     designId: text(raw.designId, "", 60) || base.designId,
-    seed: Math.floor(num(raw.seed, base.seed, 0, 99999)),
+    seed,
+    // Artes salvas antes dos estilos existirem sao todas classicas.
+    style: raw.style === "brutal" ? "brutal" : "classic",
+    brutal: reviveBrutal(raw.brutal, seed),
     geometry: oneOf(raw.geometry, ["merkaba", "sriy"], base.geometry),
     layoutIndex: Math.floor(
       num(raw.layoutIndex, 0, 0, LAYOUT_NAMES.length - 1),
@@ -127,9 +195,9 @@ function reviveState(raw: unknown): GeneratorState | null {
       ["soft", "balanced", "aggressive"],
       base.presetIntensity,
     ),
-    scale: num(raw.scale, base.scale, 10, 90),
-    posX: num(raw.posX, 0, -200, 200),
-    posY: num(raw.posY, 0, -200, 200),
+    scale: num(raw.scale, base.scale, 5, 150),
+    posX: num(raw.posX, 0, -400, 400),
+    posY: num(raw.posY, 0, -400, 400),
     detail: Math.round(num(raw.detail, base.detail, 1, 5)),
     layers: reviveLayers(raw.layers, base.layers),
     selectedLayerId: oneOf(
@@ -161,7 +229,9 @@ export function loadStore(): DesignStore {
           favorite: item.favorite === true,
         });
       }
-      if (present) return createStore(present, gallery);
+      const isOldSave = isRecord(saved.present) && !("style" in saved.present);
+      if (present && !isOldSave) return createStore(present, gallery);
+      if (present) return createStore(createInitialState(), gallery);
     }
   } catch {
     // Dados ausentes ou corrompidos: comeca do zero.

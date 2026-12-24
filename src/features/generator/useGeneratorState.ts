@@ -1,10 +1,12 @@
 import { useEffect, useReducer } from "react";
+import { pickDesign, type BrutalDesign, type PinKey } from "./brutal/design";
 import { designReducer } from "./designStore";
 import { loadStore, saveStore } from "./persistence";
 import {
   createDefaultEdits,
   createDesignId,
   createInitialState,
+  DEFAULT_SCALE,
   getLayoutName,
   randomSeed,
   withStylePreset,
@@ -16,7 +18,7 @@ import {
   type LayerId,
   type LayerProps,
   type Offset,
-  type PartId,
+  type StyleId,
 } from "./types";
 
 function moveItem<T>(items: T[], from: number, to: number) {
@@ -24,6 +26,15 @@ function moveItem<T>(items: T[], from: number, to: number) {
   const [item] = next.splice(from, 1);
   next.splice(to, 0, item);
   return next;
+}
+
+/** Deslocamentos das pecas da arte atual, em qualquer estilo. */
+function getOffsets(state: GeneratorState): Partial<Record<string, Offset>> {
+  return (
+    (state.style === "brutal"
+      ? state.brutal.offsets[state.brutal.composition]
+      : state.edits.offsets[getLayoutName(state.layoutIndex)]) ?? {}
+  );
 }
 
 export function useGeneratorState() {
@@ -83,29 +94,100 @@ export function useGeneratorState() {
     /** Nova arte na galeria, com a seed informada ou uma sorteada. */
     generate: (seed = randomSeed()) => {
       const designId = createDesignId();
-      patch({ seed, designId });
+      edit((prev) => ({
+        ...prev,
+        seed,
+        designId,
+        brutal: pickDesign(seed, prev.brutal),
+      }));
     },
+    setStyle: (style: StyleId) =>
+      edit((prev) =>
+        prev.style === style
+          ? prev
+          : { ...prev, style, scale: DEFAULT_SCALE[style], posX: 0, posY: 0 },
+      ),
+    /** Altera o design; `pin` impede que "Gerar novo" desfaca a escolha. */
+    patchBrutal: (
+      values: Partial<BrutalDesign>,
+      { tag, pin }: { tag?: string; pin?: PinKey } = {},
+    ) =>
+      edit((prev) => {
+        const { pinned } = prev.brutal;
+        return {
+          ...prev,
+          brutal: {
+            ...prev.brutal,
+            ...values,
+            pinned: pin && !pinned.includes(pin) ? [...pinned, pin] : pinned,
+          },
+        };
+      }, tag),
+    togglePin: (key: PinKey) =>
+      edit((prev) => {
+        const { pinned } = prev.brutal;
+        return {
+          ...prev,
+          brutal: {
+            ...prev.brutal,
+            pinned: pinned.includes(key)
+              ? pinned.filter((item) => item !== key)
+              : [...pinned, key],
+          },
+        };
+      }),
     setLayoutIndex: (layoutIndex: number) =>
       edit((prev) => withStylePreset({ ...prev, layoutIndex })),
-    applyStylePreset: () => edit(withStylePreset),
+    applyStylePreset: () =>
+      edit((prev) => (prev.style === "classic" ? withStylePreset(prev) : prev)),
     resetVisualState: () =>
       edit((prev) => ({
-        ...createInitialState(prev.seed),
+        ...createInitialState(prev.seed, prev.style),
         designId: prev.designId,
         geometry: prev.geometry,
         layoutIndex: prev.layoutIndex,
         brand: prev.brand,
         noBrand: prev.noBrand,
+        // Volta ao visual da seed, sem perder o que a pessoa escreveu ou enviou.
+        brutal: {
+          ...pickDesign(prev.seed, {
+            ...prev.brutal,
+            wear: 1,
+            imageZoom: 1,
+            imageX: 0,
+            imageY: 0,
+            pinned: prev.brutal.pinned.filter((key) => key === "text"),
+          }),
+        },
       })),
 
     patchEdits: (values: Partial<DesignEdits>, tag?: string) =>
       edit((prev) => ({ ...prev, edits: { ...prev.edits, ...values } }), tag),
-    resetEdits: () => patch({ edits: createDefaultEdits() }),
-    setPartOffset: (part: PartId, offset: Offset, tag?: string) =>
+    resetEdits: () =>
+      edit((prev) =>
+        prev.style === "brutal"
+          ? { ...prev, brutal: { ...prev.brutal, offsets: {} } }
+          : { ...prev, edits: createDefaultEdits() },
+      ),
+    offsets: getOffsets(state),
+    setPartOffset: (part: string, offset: Offset, tag?: string) =>
       edit((prev) => {
+        const saved = getOffsets(prev)[part] ?? { x: 0, y: 0 };
+        if (saved.x === offset.x && saved.y === offset.y) return prev;
+        if (prev.style === "brutal") {
+          const { offsets, composition } = prev.brutal;
+          return {
+            ...prev,
+            brutal: {
+              ...prev.brutal,
+              offsets: {
+                ...offsets,
+                [composition]: { ...offsets[composition], [part]: offset },
+              },
+            },
+          };
+        }
         const layout = getLayoutName(prev.layoutIndex);
-        const current = prev.edits.offsets[layout]?.[part] ?? { x: 0, y: 0 };
-        if (current.x === offset.x && current.y === offset.y) return prev;
         return {
           ...prev,
           edits: {

@@ -1,3 +1,4 @@
+import { pickDesign } from "./brutal/design";
 import {
   LAYOUT_NAMES,
   type DesignEdits,
@@ -9,6 +10,7 @@ import {
   type LayoutType,
   type PanelBgType,
   type PresetIntensity,
+  type StyleId,
 } from "./types";
 
 interface StylePreset {
@@ -251,18 +253,29 @@ export function createDefaultEdits(): DesignEdits {
   };
 }
 
-export function createInitialState(seed = 42137): GeneratorState {
+/** Largura da estampa que melhor veste cada estilo. */
+export const DEFAULT_SCALE: Record<StyleId, number> = {
+  brutal: 50,
+  classic: 45,
+};
+
+export function createInitialState(
+  seed = 20371,
+  style: StyleId = "brutal",
+): GeneratorState {
   return {
     designId: createDesignId(),
+    style,
+    brutal: pickDesign(seed),
     seed,
     geometry: "merkaba",
     layoutIndex: 0,
-    brand: "STMPD",
+    brand: "ESTAMPAÍ",
     noBrand: false,
     titleFont: "bebas",
     panelBg: "alt",
     presetIntensity: "balanced",
-    scale: 45,
+    scale: DEFAULT_SCALE[style],
     posX: 0,
     posY: 0,
     detail: 3,

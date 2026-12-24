@@ -1,3 +1,7 @@
+import { type BrutalDesign } from "./brutal/design";
+
+export type StyleId = "brutal" | "classic";
+
 export type GeometryType = "merkaba" | "sriy";
 
 export const LAYOUT_NAMES = ["Griffith", "Bebop", "Diagrama", "Drake"] as const;
@@ -91,6 +95,8 @@ export interface DesignEdits {
 
 export interface GeneratorState {
   designId: string;
+  style: StyleId;
+  brutal: BrutalDesign;
   seed: number;
   geometry: GeometryType;
   layoutIndex: number;

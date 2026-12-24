@@ -64,8 +64,6 @@ const LAYER_FIELDS: Record<LayerId, LayerFields> = {
   },
 };
 
-const formatNumber = (value: number) => String(Number(value.toFixed(2)));
-
 export function LayersSection({
   generator,
 }: {
@@ -192,7 +190,6 @@ export function LayersSection({
           key={key}
           {...range}
           value={selected.props?.[key] ?? range.min}
-          format={formatNumber}
           onChange={(value) =>
             generator.setLayerProps(selected.id, { [key]: value }, key)
           }

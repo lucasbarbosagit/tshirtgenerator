@@ -17,7 +17,7 @@ interface ExportSectionProps {
 }
 
 export function ExportSection({ state, onMessage }: ExportSectionProps) {
-  const [transparent, setTransparent] = useState(false);
+  const [transparent, setTransparent] = useState(true);
   const [width, setWidth] = useState<PngWidth>(2400);
   const [busy, setBusy] = useState(false);
 

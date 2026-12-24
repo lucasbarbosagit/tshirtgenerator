@@ -3,8 +3,8 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { LAYOUT_PARTS } from "./parts";
-import { type Offset, type PartId } from "./types";
+import { type ArtPart } from "./renderArt";
+import { type Offset } from "./types";
 import { type GeneratorController } from "./useGeneratorState";
 
 const ART_WIDTH = 400;
@@ -18,7 +18,7 @@ const ARROWS: Record<string, Offset> = {
 };
 
 interface DragSession {
-  part: PartId;
+  part: string;
   tag: string;
   startX: number;
   startY: number;
@@ -28,23 +28,26 @@ interface DragSession {
 
 interface EditHandlesProps {
   generator: GeneratorController;
-  selectedPart: PartId | null;
-  onSelectPart: (part: PartId) => void;
+  parts: ArtPart[];
+  selectedPart: string | null;
+  onSelectPart: (part: string) => void;
+  onEditText: (part: ArtPart, anchor: HTMLElement) => void;
 }
 
 export function EditHandles({
   generator,
+  parts,
   selectedPart,
   onSelectPart,
+  onEditText,
 }: EditHandlesProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragSession | null>(null);
-  const { state, layoutName, setPartOffset } = generator;
-  const offsets = state.edits.offsets[layoutName] ?? {};
+  const { offsets, setPartOffset } = generator;
 
   const startDrag = (
     event: ReactPointerEvent<HTMLButtonElement>,
-    part: PartId,
+    part: string,
     origin: Offset,
   ) => {
     if (event.button !== 0 || !containerRef.current) return;
@@ -84,7 +87,7 @@ export function EditHandles({
     dragRef.current = null;
   };
 
-  const nudge = (event: ReactKeyboardEvent, part: PartId, offset: Offset) => {
+  const nudge = (event: ReactKeyboardEvent, part: string, offset: Offset) => {
     const arrow = ARROWS[event.key];
     if (!arrow) return;
     event.preventDefault();
@@ -98,7 +101,7 @@ export function EditHandles({
 
   return (
     <div className="edit-handles" ref={containerRef}>
-      {LAYOUT_PARTS[layoutName].map((part) => {
+      {parts.map((part) => {
         const offset = offsets[part.id] ?? { x: 0, y: 0 };
         return (
           <button
@@ -118,7 +121,9 @@ export function EditHandles({
             onPointerMove={moveDrag}
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
-            onDoubleClick={() => setPartOffset(part.id, { x: 0, y: 0 })}
+            onDoubleClick={(event) => {
+              if (part.fields) onEditText(part, event.currentTarget);
+            }}
             onKeyDown={(event) => nudge(event, part.id, offset)}
           >
             <span>{part.label}</span>

@@ -1,6 +1,5 @@
 import { ColorField, OptionGroup, Section, Slider } from "./controls";
-import { LAYOUT_PARTS } from "./parts";
-import { type PartId } from "./types";
+import { type ArtPart } from "./renderArt";
 import { type GeneratorController } from "./useGeneratorState";
 
 const PALETTES = [
@@ -14,22 +13,24 @@ const PALETTES = [
 
 interface EditSectionProps {
   generator: GeneratorController;
-  selectedPart: PartId | null;
-  onSelectPart: (part: PartId) => void;
+  parts: ArtPart[];
+  selectedPart: string | null;
+  onSelectPart: (part: string) => void;
 }
 
 export function EditSection({
   generator,
+  parts,
   selectedPart,
   onSelectPart,
 }: EditSectionProps) {
-  const { state, layoutName, patchEdits } = generator;
+  const { state, layoutName, patchEdits, offsets } = generator;
   const { edits } = state;
-  const offsets = edits.offsets[layoutName] ?? {};
+  const isClassic = state.style === "classic";
 
   return (
     <Section
-      title={`Edição · ${layoutName}`}
+      title="Edição"
       action={
         <button
           type="button"
@@ -41,11 +42,11 @@ export function EditSection({
       }
     >
       <p className="hint">
-        Arraste as peças na arte, ou use as setas (Shift = 10). Duplo clique
-        devolve à posição original.
+        Arraste as peças na arte, ou use as setas (Shift = 10). Duplo clique em
+        um texto abre a edição, e ↺ devolve a peça ao lugar.
       </p>
       <ul className="parts-list">
-        {LAYOUT_PARTS[layoutName].map((part) => {
+        {parts.map((part) => {
           const offset = offsets[part.id] ?? { x: 0, y: 0 };
           const moved = offset.x !== 0 || offset.y !== 0;
           return (
@@ -76,7 +77,7 @@ export function EditSection({
         })}
       </ul>
 
-      {layoutName !== "Drake" && (
+      {isClassic && layoutName !== "Drake" && (
         <>
           <Slider
             label="Rotação da geometria"
@@ -84,7 +85,7 @@ export function EditSection({
             max={355}
             step={5}
             value={edits.geometryRotation}
-            format={(value) => `+${value}°`}
+            unit="°"
             onChange={(geometryRotation) =>
               patchEdits({ geometryRotation }, "geometryRotation")
             }
@@ -95,7 +96,8 @@ export function EditSection({
             max={1.6}
             step={0.05}
             value={edits.geometryScale}
-            format={(value) => `${Math.round(value * 100)}%`}
+            factor={100}
+            unit="%"
             onChange={(geometryScale) =>
               patchEdits({ geometryScale }, "geometryScale")
             }
@@ -103,7 +105,7 @@ export function EditSection({
         </>
       )}
 
-      {layoutName === "Diagrama" && (
+      {isClassic && layoutName === "Diagrama" && (
         <>
           <label className="check-row">
             <input
@@ -129,7 +131,7 @@ export function EditSection({
         </>
       )}
 
-      {layoutName === "Drake" && (
+      {isClassic && layoutName === "Drake" && (
         <>
           <OptionGroup
             label="Paleta do cosmos"

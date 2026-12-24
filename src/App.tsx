@@ -6,9 +6,9 @@ function App() {
     <main className="app-shell">
       <header className="app-header">
         <h1 className="logo">
-          STMPD<em>GEN</em>
+          Estampa<em>í</em>
         </h1>
-        <span className="hd-tag">T-shirt generator</span>
+        <span className="hd-tag">Gerador de estampas</span>
       </header>
       <GeneratorWorkspace />
     </main>

@@ -344,7 +344,7 @@ function footerId(layoutName: LayoutType, seed: number) {
   const now = new Date();
   const year = String(now.getUTCFullYear()).slice(-2);
   const month = String(now.getUTCMonth() + 1).padStart(2, "0");
-  return `STMPD-${code}-${seedText}-${year}${month}`;
+  return `EST-${code}-${seedText}-${year}${month}`;
 }
 
 export function renderGeneratorArt(
@@ -486,7 +486,7 @@ export function renderGeneratorArt(
     frame += `<text x="${BX + BW - 8}" y="${BY + BH / 2}" font-family="'Share Tech Mono',monospace" font-size="6" fill="${frameStroke}" opacity="${(frameOpacity * 0.2).toFixed(2)}" text-anchor="middle" transform="rotate(90,${BX + BW - 8},${BY + BH / 2})" letter-spacing="3">${sideLabel}</text>`;
     frame += `<text x="${BX + 10}" y="${sepY + 18}" font-family="'Share Tech Mono',monospace" font-size="5.8" fill="${frameStroke}" opacity="${(frameOpacity * 0.45).toFixed(2)}" letter-spacing="1">HANDMADE IN BRAZIL</text>`;
     frame += `<text x="${BX + 10}" y="${sepY + 30}" font-family="'Share Tech Mono',monospace" font-size="5.5" fill="${frameStroke}" opacity="${(frameOpacity * 0.28).toFixed(2)}">${geoLabel} \u2014 S\u00C9RIE ${seedText}</text>`;
-    frame += `<text x="${BX}" y="462" font-family="'Share Tech Mono',monospace" font-size="5" fill="${frameStroke}" opacity="${(frameOpacity * 0.18).toFixed(2)}" letter-spacing="1.5">stmpd.co</text>`;
+    frame += `<text x="${BX}" y="462" font-family="'Share Tech Mono',monospace" font-size="5" fill="${frameStroke}" opacity="${(frameOpacity * 0.18).toFixed(2)}" letter-spacing="1.5">ARTE NUMERADA</text>`;
     frame += `<text x="${BX + BW}" y="462" font-family="'Share Tech Mono',monospace" font-size="5" fill="${frameStroke}" opacity="${(frameOpacity * 0.18).toFixed(2)}" text-anchor="end">NO.${seedText}</text>`;
   }
 
@@ -503,7 +503,7 @@ export function renderGeneratorArt(
     const rBlock = [
       `NO. ${seedText}`,
       `DESIGNED BY`,
-      `STMPD`,
+      `ESTAMPAÍ`,
       `${geoLabel}`,
       `SACRED SERIES`,
     ];
@@ -585,7 +585,7 @@ export function renderGeneratorArt(
     const footY = 440;
     frame += `<line x1="22" y1="${footY}" x2="378" y2="${footY}" stroke="${frameStroke}" stroke-width=".4" opacity="${(frameOpacity * 0.18).toFixed(2)}"/>`;
     frame += `<text x="22" y="${footY + 14}" font-family="'Share Tech Mono',monospace" font-size="5.5" fill="${frameStroke}" opacity="${(frameOpacity * 0.22).toFixed(2)}" letter-spacing="1.5">HANDMADE IN BRAZIL</text>`;
-    frame += `<text x="378" y="${footY + 14}" font-family="'Share Tech Mono',monospace" font-size="5.5" fill="${frameStroke}" opacity="${(frameOpacity * 0.22).toFixed(2)}" text-anchor="end">stmpd.co // NO.${seedText}</text>`;
+    frame += `<text x="378" y="${footY + 14}" font-family="'Share Tech Mono',monospace" font-size="5.5" fill="${frameStroke}" opacity="${(frameOpacity * 0.22).toFixed(2)}" text-anchor="end">ARTE NUMERADA // NO.${seedText}</text>`;
 
   }
 

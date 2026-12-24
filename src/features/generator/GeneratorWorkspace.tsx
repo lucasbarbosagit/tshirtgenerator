@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
+import { usePhoto } from "./brutal/photos";
+import { TextHotspots, TextPopover } from "./brutal/TextEditing";
 import { ConfigPanel } from "./ConfigPanel";
 import { EditHandles } from "./EditHandles";
 import { EditSection } from "./EditSection";
 import { ExportSection } from "./ExportSection";
 import { HistoryStrip } from "./HistoryStrip";
 import { LayersSection } from "./LayersSection";
-import { renderGeneratorArt } from "./renderer";
+import { getArtName, renderArt, type ArtPart } from "./renderArt";
 import { SeedField } from "./SeedField";
-import { type PartId } from "./types";
 import { useGeneratorState } from "./useGeneratorState";
 import { useZoomPan } from "./useZoomPan";
 import "./generator.css";
@@ -24,17 +25,27 @@ function isTextField(target: EventTarget | null) {
 
 export function GeneratorWorkspace() {
   const generator = useGeneratorState();
-  const { state, layoutName, isFavorite, undo, redo } = generator;
+  const { state, isFavorite, undo, redo } = generator;
   const { canvasRef, view, isPanning, zoomIn, zoomOut, resetZoom, panHandlers } =
     useZoomPan();
   const [isEditing, setIsEditing] = useState(false);
-  const [selectedPart, setSelectedPart] = useState<PartId | null>(null);
+  const [selectedPart, setSelectedPart] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const [textEdit, setTextEdit] = useState<{
+    partId: string;
+    left: number;
+    top: number;
+  } | null>(null);
 
-  const artMarkup = useMemo(
-    () => renderGeneratorArt(state, layoutName),
-    [layoutName, state],
+  const photo = usePhoto(
+    state.style === "brutal" ? state.brutal.photoId : null,
   );
+  const art = useMemo(
+    () => renderArt(state, { photo, background: state.style === "classic" }),
+    [photo, state],
+  );
+  // Objeto estavel: o React so reescreve o SVG quando a arte muda.
+  const artHtml = useMemo(() => ({ __html: art.markup }), [art.markup]);
 
   useEffect(() => {
     if (!message) return;
@@ -78,6 +89,31 @@ export function GeneratorWorkspace() {
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
+  const editedPart = textEdit
+    ? art.parts.find((part) => part.id === textEdit.partId)
+    : undefined;
+
+  const openTextEditor = (part: ArtPart, anchor: HTMLElement) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const area = canvas.getBoundingClientRect();
+    const box = anchor.getBoundingClientRect();
+    const width = 280;
+    const height = 80 + 60 * (part.fields?.length ?? 1);
+    const clamp = (value: number, max: number) =>
+      Math.max(8, Math.min(max, value));
+    // Ao lado da peca quando ha espaco, para nao esconder o que muda.
+    const right = box.right - area.left + 12;
+    setTextEdit({
+      partId: part.id,
+      left:
+        right + width < area.width
+          ? right
+          : clamp(box.left - area.left - width - 12, area.width - width - 8),
+      top: clamp(box.top - area.top, area.height - height - 8),
+    });
+  };
+
   const artPlacement = {
     width: `${state.scale}%`,
     transform: `translate(calc(-50% + ${state.posX}px), ${state.posY}px)`,
@@ -85,7 +121,7 @@ export function GeneratorWorkspace() {
 
   return (
     <div className="generator-shell">
-      <ConfigPanel generator={generator} />
+      <ConfigPanel generator={generator} onMessage={setMessage} />
 
       <div className="workspace">
         <div className="toolbar" role="toolbar" aria-label="Ferramentas">
@@ -169,20 +205,42 @@ export function GeneratorWorkspace() {
               <svg
                 viewBox="0 0 400 480"
                 role="img"
-                aria-label={`Arte ${layoutName}, seed ${state.seed}`}
-                dangerouslySetInnerHTML={{ __html: artMarkup }}
+                aria-label={`Arte ${getArtName(state)}, seed ${state.seed}`}
+                dangerouslySetInnerHTML={artHtml}
               />
             </div>
+            {!isEditing && (
+              <div className="handles-overlay" style={artPlacement}>
+                <TextHotspots
+                  parts={art.parts}
+                  offsets={generator.offsets}
+                  onEditText={openTextEditor}
+                />
+              </div>
+            )}
             {isEditing && (
               <div className="handles-overlay" style={artPlacement}>
                 <EditHandles
                   generator={generator}
+                  parts={art.parts}
                   selectedPart={selectedPart}
                   onSelectPart={setSelectedPart}
+                  onEditText={openTextEditor}
                 />
               </div>
             )}
           </div>
+          {textEdit && editedPart?.fields && (
+            <TextPopover
+              key={editedPart.id}
+              generator={generator}
+              part={editedPart}
+              fields={editedPart.fields}
+              left={textEdit.left}
+              top={textEdit.top}
+              onClose={() => setTextEdit(null)}
+            />
+          )}
           <p className="toast" role="status">
             {message}
           </p>
@@ -219,12 +277,13 @@ export function GeneratorWorkspace() {
         {isEditing && (
           <EditSection
             generator={generator}
+            parts={art.parts}
             selectedPart={selectedPart}
             onSelectPart={setSelectedPart}
           />
         )}
         <ExportSection state={state} onMessage={setMessage} />
-        <LayersSection generator={generator} />
+        {state.style === "classic" && <LayersSection generator={generator} />}
       </aside>
     </div>
   );
