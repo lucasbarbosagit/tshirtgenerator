@@ -1,5 +1,5 @@
 import { buildEmbeddedFontCss } from "./fontEmbedding";
-import { loadPhoto } from "./brutal/photos";
+import { loadArtAssets } from "./assets";
 import { getLayoutName } from "./presets";
 import { renderArt } from "./renderArt";
 import { type GeneratorState } from "./types";
@@ -21,7 +21,9 @@ function makeBaseFilename(state: GeneratorState) {
   const layout =
     state.style === "brutal"
       ? state.brutal.composition
-      : `${getLayoutName(state.layoutIndex).toLowerCase()}-${state.geometry}`;
+      : state.style === "bootleg"
+        ? `bootleg-${state.bootleg.layout}`
+        : `${getLayoutName(state.layoutIndex).toLowerCase()}-${state.geometry}`;
   return `estampai-${layout}-${seed}`;
 }
 
@@ -30,21 +32,21 @@ async function makeSvgDocument(
   { transparent }: ExportOptions,
   size = "",
 ) {
-  const { photoId } = state.brutal;
-  const photo =
-    state.style === "brutal" && photoId ? await loadPhoto(photoId) : null;
-  const art = renderArt(state, { photo, background: !transparent }).markup;
+  const assets = await loadArtAssets(state);
+  const art = renderArt(state, { ...assets, background: !transparent }).markup;
 
   let fontCss = "";
+  // O bootleg usa contornos: nao depende de fonte nenhuma.
+  const needsFonts = art.includes("<text");
   try {
-    fontCss = await buildEmbeddedFontCss(art);
+    if (needsFonts) fontCss = await buildEmbeddedFontCss(art);
   } catch (error) {
     console.warn("Exportando sem fontes embutidas", error);
   }
   const style = fontCss ? `<style>${fontCss}</style>` : "";
   return {
     svg: `<svg viewBox="0 0 400 480"${size} xmlns="http://www.w3.org/2000/svg">${style}${art}</svg>`,
-    fontsEmbedded: fontCss !== "",
+    fontsEmbedded: !needsFonts || fontCss !== "",
   };
 }
 
@@ -69,6 +71,41 @@ export async function exportArtAsSvg(
     `${makeBaseFilename(state)}.svg`,
   );
   return { fontsEmbedded };
+}
+
+/**
+ * Troca transparencia parcial por pontos solidos. Na impressao DTF ha tinta
+ * branca sob a arte: um brilho translucido sairia como uma mancha clara.
+ */
+function screenTransparency(context: CanvasRenderingContext2D) {
+  const { width, height } = context.canvas;
+  // Reticula a 45 graus, com cerca de 37 linhas por polegada em 30 cm.
+  const cell = Math.max(3, width / 450);
+  const frequency = (Math.PI * 2) / (cell * Math.SQRT2);
+  const span = width + height;
+  const wave = Float32Array.from({ length: span * 2 }, (_, i) =>
+    Math.cos((i - height) * frequency),
+  );
+  // Em faixas, para nao dobrar o uso de memoria nos tamanhos grandes.
+  const band = 512;
+  for (let top = 0; top < height; top += band) {
+    const rows = Math.min(band, height - top);
+    const image = context.getImageData(0, top, width, rows);
+    const { data } = image;
+    for (let row = 0; row < rows; row += 1) {
+      const y = top + row;
+      for (let x = 0; x < width; x += 1) {
+        const index = (row * width + x) * 4 + 3;
+        const alpha = data[index];
+        if (alpha === 0 || alpha === 255) continue;
+        const threshold =
+          0.5 + 0.25 * (wave[x + y + height] + wave[x - y + height]);
+        data[index] =
+          alpha >= 247 || (alpha > 10 && alpha / 255 > threshold) ? 255 : 0;
+      }
+    }
+    context.putImageData(image, 0, top);
+  }
 }
 
 export async function exportArtAsPng(
@@ -101,6 +138,7 @@ export async function exportArtAsPng(
       context.fillRect(0, 0, width, height);
     }
     context.drawImage(image, 0, 0, width, height);
+    if (transparent && state.style === "bootleg") screenTransparency(context);
 
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(

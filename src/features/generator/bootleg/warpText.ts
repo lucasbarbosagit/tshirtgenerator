@@ -1,0 +1,121 @@
+import { OUTLINE_FONTS, type OutlineFontId } from "./outlineFonts";
+
+type Point = [number, number];
+type Segment = { type: "M" | "L" | "Q" | "C" | "Z"; points: Point[] };
+
+const ARGUMENTS = { M: 1, L: 1, Q: 2, C: 3, Z: 0 } as const;
+
+function parsePath(path: string): Segment[] {
+  return [...path.matchAll(/([MLQCZ])([^MLQCZ]*)/g)].map(([, type, rest]) => {
+    const numbers = rest.match(/-?\d+/g)?.map(Number) ?? [];
+    const kind = type as Segment["type"];
+    const points = Array.from(
+      { length: ARGUMENTS[kind] },
+      (_, i): Point => [numbers[i * 2], numbers[i * 2 + 1]],
+    );
+    return { type: kind, points };
+  });
+}
+
+const mix = (a: Point, b: Point, t: number): Point => [
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+];
+
+/** Corta a curva no ponto t (De Casteljau) e devolve as duas metades. */
+function splitCurve(points: Point[], t: number): [Point[], Point[]] {
+  const left: Point[] = [];
+  const right: Point[] = [];
+  let level = points;
+  while (level.length > 0) {
+    left.push(level[0]);
+    right.unshift(level[level.length - 1]);
+    level = level.slice(1).map((point, i) => mix(level[i], point, t));
+  }
+  return [left, right];
+}
+
+function subdivide(points: Point[], pieces: number): Point[][] {
+  const result: Point[][] = [];
+  let rest = points;
+  for (let left = pieces; left > 1; left -= 1) {
+    const [head, tail] = splitCurve(rest, 1 / left);
+    result.push(head);
+    rest = tail;
+  }
+  return [...result, rest];
+}
+
+const plain = (char: string) =>
+  char.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+function layoutText(text: string, fontId: OutlineFontId, tracking: number) {
+  const font = OUTLINE_FONTS[fontId];
+  const glyphs = font.glyphs as Partial<Record<string, [number, string]>>;
+  let x = 0;
+  const placed: { x: number; path: string }[] = [];
+  for (const char of text) {
+    const glyph = glyphs[char] ?? glyphs[plain(char)];
+    if (!glyph) continue;
+    placed.push({ x, path: glyph[1] });
+    x += glyph[0] + tracking;
+  }
+  return { placed, width: Math.max(1, x - tracking), cap: font.cap };
+}
+
+/** Proporcao natural do texto: largura para cada unidade de altura. */
+export function textRatio(text: string, font: OutlineFontId, tracking = 0) {
+  const { width, cap } = layoutText(text, font, tracking);
+  return width / cap;
+}
+
+export interface Envelope {
+  x: number;
+  width: number;
+  /** Bordas superior e inferior em funcao de u, de 0 a 1. */
+  top: (u: number) => number;
+  bottom: (u: number) => number;
+}
+
+/** Deforma os contornos do texto para preencher o envelope. */
+export function warpText(
+  text: string,
+  font: OutlineFontId,
+  envelope: Envelope,
+  tracking = 0,
+): string {
+  const { placed, width, cap } = layoutText(text, font, tracking);
+  const map = ([px, py]: Point) => {
+    const u = px / width;
+    const v = -py / cap;
+    const low = envelope.bottom(u);
+    const x = envelope.x + u * envelope.width;
+    const y = low + (envelope.top(u) - low) * v;
+    return `${x.toFixed(2)} ${y.toFixed(2)}`;
+  };
+
+  let result = "";
+  for (const glyph of placed) {
+    const shift = ([px, py]: Point): Point => [px + glyph.x, py];
+    let cursor: Point = [0, 0];
+    for (const { type, points } of parsePath(glyph.path)) {
+      if (type === "Z") {
+        result += "Z";
+        continue;
+      }
+      const moved = points.map(shift);
+      const end = moved[moved.length - 1];
+      if (type === "M") {
+        result += `M${map(end)}`;
+      } else {
+        const span = Math.hypot(end[0] - cursor[0], end[1] - cursor[1]);
+        const pieces = Math.max(1, Math.min(6, Math.ceil(span / 130)));
+        for (const piece of subdivide([cursor, ...moved], pieces)) {
+          result += type + piece.slice(1).map(map).join(" ");
+        }
+      }
+      cursor = end;
+    }
+  }
+  return result;
+}

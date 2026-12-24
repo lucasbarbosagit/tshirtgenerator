@@ -1,3 +1,4 @@
+import { pickBootDesign } from "./bootleg/design";
 import { pickDesign } from "./brutal/design";
 import {
   LAYOUT_NAMES,
@@ -256,6 +257,7 @@ export function createDefaultEdits(): DesignEdits {
 /** Largura da estampa que melhor veste cada estilo. */
 export const DEFAULT_SCALE: Record<StyleId, number> = {
   brutal: 50,
+  bootleg: 50,
   classic: 45,
 };
 
@@ -267,6 +269,7 @@ export function createInitialState(
     designId: createDesignId(),
     style,
     brutal: pickDesign(seed),
+    bootleg: pickBootDesign(seed),
     seed,
     geometry: "merkaba",
     layoutIndex: 0,

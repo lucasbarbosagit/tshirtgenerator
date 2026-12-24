@@ -1,3 +1,18 @@
+import { CUT_MODES } from "./bootleg/cutModes";
+import {
+  BACKDROPS,
+  BOOT_PALETTES,
+  BOOT_PIN_KEYS,
+  BOOT_TEXT_LIMITS,
+  LAYOUTS,
+  MAX_PHOTOS,
+  NAME_FONTS,
+  PHOTO_TONES,
+  pickBootDesign,
+  SCRIPT_FONTS,
+  SHAPES,
+  type BootDesign,
+} from "./bootleg/design";
 import {
   COMPOSITIONS,
   DEFAULT_TEXTS,
@@ -20,6 +35,7 @@ import {
   type GeneratorLayer,
   type GeneratorState,
   type LayerProps,
+  type Offset,
 } from "./types";
 
 // Nome antigo mantido para nao perder o historico ja salvo.
@@ -117,22 +133,61 @@ function reviveEdits(raw: unknown): DesignEdits {
   };
 }
 
+function reviveOffsets(raw: unknown): Record<string, Offset> {
+  if (!isRecord(raw)) return {};
+  return Object.fromEntries(
+    Object.entries(raw)
+      .filter((entry): entry is [string, Raw] => isRecord(entry[1]))
+      .map(([part, offset]) => [
+        part,
+        { x: num(offset.x, 0, -400, 400), y: num(offset.y, 0, -480, 480) },
+      ]),
+  );
+}
+
+const ids = <T extends string>(items: readonly { id: T }[]) =>
+  items.map((item) => item.id);
+
+function reviveBootleg(raw: unknown, seed: number): BootDesign {
+  const base = pickBootDesign(seed);
+  if (!isRecord(raw)) return base;
+  const saved = isRecord(raw.offsets) ? raw.offsets : {};
+  const pinned = Array.isArray(raw.pinned) ? raw.pinned : [];
+  const photos = Array.isArray(raw.photos) ? raw.photos : [];
+  return {
+    name: text(raw.name, base.name, BOOT_TEXT_LIMITS.name),
+    tribute: text(raw.tribute, base.tribute, BOOT_TEXT_LIMITS.tribute),
+    detail: text(raw.detail, base.detail, BOOT_TEXT_LIMITS.detail),
+    photos: photos
+      .filter(isRecord)
+      .map((photo) => ({
+        id: text(photo.id, "", 60),
+        mode: oneOf(photo.mode, CUT_MODES, "person"),
+      }))
+      .filter((photo) => photo.id !== "")
+      .slice(0, MAX_PHOTOS),
+    layout: oneOf(raw.layout, ids(LAYOUTS), base.layout),
+    shape: oneOf(raw.shape, ids(SHAPES), base.shape),
+    font: oneOf(raw.font, ids(NAME_FONTS), base.font),
+    script: oneOf(raw.script, ids(SCRIPT_FONTS), base.script),
+    palette: oneOf(raw.palette, ids(BOOT_PALETTES), base.palette),
+    backdrop: oneOf(raw.backdrop, ids(BACKDROPS), base.backdrop),
+    tone: oneOf(raw.tone, ids(PHOTO_TONES), base.tone),
+    sparkles: raw.sparkles !== false,
+    pinned: BOOT_PIN_KEYS.filter((key) => pinned.includes(key)),
+    offsets: Object.fromEntries(
+      ids(LAYOUTS).map((id) => [id, reviveOffsets(saved[id])]),
+    ),
+  };
+}
+
 function reviveBrutal(raw: unknown, seed: number): BrutalDesign {
   const base = pickDesign(seed);
   if (!isRecord(raw)) return base;
   const offsets: BrutalDesign["offsets"] = {};
   if (isRecord(raw.offsets)) {
     for (const { id } of COMPOSITIONS) {
-      const saved = raw.offsets[id];
-      if (!isRecord(saved)) continue;
-      offsets[id] = Object.fromEntries(
-        Object.entries(saved)
-          .filter((entry): entry is [string, Raw] => isRecord(entry[1]))
-          .map(([part, offset]) => [
-            part,
-            { x: num(offset.x, 0, -400, 400), y: num(offset.y, 0, -480, 480) },
-          ]),
-      );
+      offsets[id] = reviveOffsets(raw.offsets[id]);
     }
   }
   const pinned = Array.isArray(raw.pinned) ? raw.pinned : [];
@@ -176,8 +231,9 @@ function reviveState(raw: unknown): GeneratorState | null {
     designId: text(raw.designId, "", 60) || base.designId,
     seed,
     // Artes salvas antes dos estilos existirem sao todas classicas.
-    style: raw.style === "brutal" ? "brutal" : "classic",
+    style: oneOf(raw.style, ["brutal", "bootleg", "classic"], "classic"),
     brutal: reviveBrutal(raw.brutal, seed),
+    bootleg: reviveBootleg(raw.bootleg, seed),
     geometry: oneOf(raw.geometry, ["merkaba", "sriy"], base.geometry),
     layoutIndex: Math.floor(
       num(raw.layoutIndex, 0, 0, LAYOUT_NAMES.length - 1),

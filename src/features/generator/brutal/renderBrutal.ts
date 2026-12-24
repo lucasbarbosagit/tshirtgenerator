@@ -38,7 +38,16 @@ import {
 } from "./type";
 
 /** Textos que podem ser editados clicando na propria estampa. */
-export type TextField = "title" | "phrase" | "brand" | "note" | "seal" | "labels";
+export type TextField =
+  | "title"
+  | "phrase"
+  | "brand"
+  | "note"
+  | "seal"
+  | "labels"
+  | "name"
+  | "tribute"
+  | "detail";
 
 export interface ArtPart {
   id: string;

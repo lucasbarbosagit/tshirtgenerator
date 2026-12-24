@@ -1,5 +1,5 @@
 import { memo, useDeferredValue, useMemo, useState } from "react";
-import { usePhoto } from "./brutal/photos";
+import { useArtAssets } from "./assets";
 import { getArtName, renderArt } from "./renderArt";
 import { type GalleryEntry, type GeneratorState } from "./types";
 import { type GeneratorController } from "./useGeneratorState";
@@ -12,18 +12,16 @@ const Thumbnail = memo(function Thumbnail({
   state: GeneratorState;
 }) {
   const deferred = useDeferredValue(state);
-  const photo = usePhoto(
-    deferred.style === "brutal" ? deferred.brutal.photoId : null,
-  );
+  const assets = useArtAssets(deferred, "thumb");
   const src = useMemo(() => {
     const art = renderArt(deferred, {
-      photo,
+      ...assets,
       background: true,
       draft: true,
     }).markup;
     const svg = `<svg viewBox="0 0 400 480" width="400" height="480" xmlns="http://www.w3.org/2000/svg">${art}</svg>`;
     return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-  }, [deferred, photo]);
+  }, [deferred, assets]);
   return <img src={src} alt="" draggable={false} />;
 });
 

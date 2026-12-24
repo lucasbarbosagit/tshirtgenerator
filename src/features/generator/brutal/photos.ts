@@ -1,41 +1,18 @@
 import { useEffect, useSyncExternalStore } from "react";
+import {
+  assertPhotoFile,
+  createPhotoId,
+  withStore,
+} from "../photoDatabase";
 import { type ToneMap } from "./tone";
 
 // Fotos ficam apenas neste navegador (IndexedDB). O design guarda so o id.
 
 const MAX_SIDE = 560;
-const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
 const loaded = new Map<string, ToneMap>();
 const pending = new Map<string, Promise<ToneMap | null>>();
 const listeners = new Set<() => void>();
-
-function openDatabase() {
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("estampai", 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("photos");
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-async function withStore<T>(
-  mode: IDBTransactionMode,
-  run: (store: IDBObjectStore) => IDBRequest<T>,
-) {
-  const database = await openDatabase();
-  try {
-    return await new Promise<T>((resolve, reject) => {
-      const transaction = database.transaction("photos", mode);
-      const request = run(transaction.objectStore("photos"));
-      transaction.oncomplete = () => resolve(request.result);
-      transaction.onerror = () => reject(transaction.error);
-      transaction.onabort = () => reject(transaction.error);
-    });
-  } finally {
-    database.close();
-  }
-}
 
 /** Media de uma janela quadrada, usada para realcar o contraste local. */
 function boxBlur(source: Float32Array, width: number, height: number, r: number) {
@@ -111,16 +88,11 @@ function publish(id: string, map: ToneMap) {
 }
 
 export async function addPhoto(file: File): Promise<string> {
-  if (!file.type.startsWith("image/")) {
-    throw new Error("Escolha um arquivo de imagem");
-  }
-  if (file.size > MAX_FILE_BYTES) {
-    throw new Error("A foto passa de 25 MB");
-  }
+  assertPhotoFile(file);
   const map = await toToneMap(file).catch(() => {
     throw new Error("Não foi possível abrir essa imagem");
   });
-  const id = `foto-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const id = createPhotoId();
   publish(id, map);
   try {
     await withStore("readwrite", (store) => store.put(file, id));

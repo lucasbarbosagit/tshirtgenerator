@@ -54,6 +54,11 @@ export function ExportSection({ state, onMessage }: ExportSectionProps) {
         />
         Sem fundo (transparente)
       </label>
+      {transparent && state.style === "bootleg" && (
+        <p className="hint">
+          No PNG, os brilhos viram pontinhos para não mancharem na impressão.
+        </p>
+      )}
       <div className="button-row">
         <button
           type="button"

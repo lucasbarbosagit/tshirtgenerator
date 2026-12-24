@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { usePhoto } from "./brutal/photos";
+import { useArtAssets } from "./assets";
 import { TextHotspots, TextPopover } from "./brutal/TextEditing";
 import { ConfigPanel } from "./ConfigPanel";
 import { EditHandles } from "./EditHandles";
@@ -37,12 +37,10 @@ export function GeneratorWorkspace() {
     top: number;
   } | null>(null);
 
-  const photo = usePhoto(
-    state.style === "brutal" ? state.brutal.photoId : null,
-  );
+  const assets = useArtAssets(state, "preview");
   const art = useMemo(
-    () => renderArt(state, { photo, background: state.style === "classic" }),
-    [photo, state],
+    () => renderArt(state, { ...assets, background: state.style === "classic" }),
+    [assets, state],
   );
   // Objeto estavel: o React so reescreve o SVG quando a arte muda.
   const artHtml = useMemo(() => ({ __html: art.markup }), [art.markup]);

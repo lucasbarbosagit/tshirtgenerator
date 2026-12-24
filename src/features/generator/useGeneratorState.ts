@@ -1,4 +1,9 @@
 import { useEffect, useReducer } from "react";
+import {
+  pickBootDesign,
+  type BootDesign,
+  type BootPinKey,
+} from "./bootleg/design";
 import { pickDesign, type BrutalDesign, type PinKey } from "./brutal/design";
 import { designReducer } from "./designStore";
 import { loadStore, saveStore } from "./persistence";
@@ -30,11 +35,14 @@ function moveItem<T>(items: T[], from: number, to: number) {
 
 /** Deslocamentos das pecas da arte atual, em qualquer estilo. */
 function getOffsets(state: GeneratorState): Partial<Record<string, Offset>> {
-  return (
-    (state.style === "brutal"
-      ? state.brutal.offsets[state.brutal.composition]
-      : state.edits.offsets[getLayoutName(state.layoutIndex)]) ?? {}
-  );
+  switch (state.style) {
+    case "brutal":
+      return state.brutal.offsets[state.brutal.composition] ?? {};
+    case "bootleg":
+      return state.bootleg.offsets[state.bootleg.layout] ?? {};
+    case "classic":
+      return state.edits.offsets[getLayoutName(state.layoutIndex)] ?? {};
+  }
 }
 
 export function useGeneratorState() {
@@ -99,6 +107,7 @@ export function useGeneratorState() {
         seed,
         designId,
         brutal: pickDesign(seed, prev.brutal),
+        bootleg: pickBootDesign(seed, prev.bootleg),
       }));
     },
     setStyle: (style: StyleId) =>
@@ -123,6 +132,40 @@ export function useGeneratorState() {
           },
         };
       }, tag),
+    patchBootleg: (
+      values:
+        | Partial<BootDesign>
+        | ((design: BootDesign) => Partial<BootDesign>),
+      { tag, pin }: { tag?: string; pin?: BootPinKey } = {},
+    ) =>
+      edit((prev) => {
+        const { bootleg } = prev;
+        const next = typeof values === "function" ? values(bootleg) : values;
+        return {
+          ...prev,
+          bootleg: {
+            ...bootleg,
+            ...next,
+            pinned:
+              pin && !bootleg.pinned.includes(pin)
+                ? [...bootleg.pinned, pin]
+                : bootleg.pinned,
+          },
+        };
+      }, tag),
+    toggleBootPin: (key: BootPinKey) =>
+      edit((prev) => {
+        const { pinned } = prev.bootleg;
+        return {
+          ...prev,
+          bootleg: {
+            ...prev.bootleg,
+            pinned: pinned.includes(key)
+              ? pinned.filter((item) => item !== key)
+              : [...pinned, key],
+          },
+        };
+      }),
     togglePin: (key: PinKey) =>
       edit((prev) => {
         const { pinned } = prev.brutal;
@@ -148,6 +191,7 @@ export function useGeneratorState() {
         layoutIndex: prev.layoutIndex,
         brand: prev.brand,
         noBrand: prev.noBrand,
+        bootleg: pickBootDesign(prev.seed, { ...prev.bootleg, pinned: [] }),
         // Volta ao visual da seed, sem perder o que a pessoa escreveu ou enviou.
         brutal: {
           ...pickDesign(prev.seed, {
@@ -167,7 +211,9 @@ export function useGeneratorState() {
       edit((prev) =>
         prev.style === "brutal"
           ? { ...prev, brutal: { ...prev.brutal, offsets: {} } }
-          : { ...prev, edits: createDefaultEdits() },
+          : prev.style === "bootleg"
+            ? { ...prev, bootleg: { ...prev.bootleg, offsets: {} } }
+            : { ...prev, edits: createDefaultEdits() },
       ),
     offsets: getOffsets(state),
     setPartOffset: (part: string, offset: Offset, tag?: string) =>
@@ -183,6 +229,19 @@ export function useGeneratorState() {
               offsets: {
                 ...offsets,
                 [composition]: { ...offsets[composition], [part]: offset },
+              },
+            },
+          };
+        }
+        if (prev.style === "bootleg") {
+          const { offsets, layout } = prev.bootleg;
+          return {
+            ...prev,
+            bootleg: {
+              ...prev.bootleg,
+              offsets: {
+                ...offsets,
+                [layout]: { ...offsets[layout], [part]: offset },
               },
             },
           };

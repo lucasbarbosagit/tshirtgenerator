@@ -1,7 +1,8 @@
+import { SKULL_HEIGHT, SKULL_TONES, SKULL_WIDTH } from "./skullData";
 import { type ToneMap } from "./tone";
 
-// Imagens centrais proprias, geradas por codigo: nenhuma depende de banco de
-// imagens nem de direitos de terceiros.
+// Imagens centrais livres de direitos: a caveira parte de uma foto CC0 e as
+// outras sao geradas por codigo.
 
 export const IMAGE_IDS = [
   "skull",
@@ -159,18 +160,6 @@ function renderScene({ sdf, origin, target, focal, far, bounds, shade }: Scene) 
   });
 }
 
-const ellipsoid = (
-  x: number,
-  y: number,
-  z: number,
-  a: number,
-  b: number,
-  c: number,
-) => {
-  const k0 = length(x / a, y / b, z / c);
-  const k1 = length(x / (a * a), y / (b * b), z / (c * c));
-  return k1 === 0 ? -Math.min(a, b, c) : (k0 * (k0 - 1)) / k1;
-};
 const roundBox = (
   x: number,
   y: number,
@@ -189,135 +178,19 @@ const roundBox = (
     r
   );
 };
-const blend = (a: number, b: number, k: number) => {
-  const h = clamp01(0.5 + (0.5 * (b - a)) / k);
-  return b * (1 - h) + a * h - k * h * (1 - h);
-};
-const carve = (a: number, b: number, k: number) => -blend(-a, b, k);
-
-function capsule(a: Vec, b: Vec, r: number) {
-  const [ax, ay, az] = a;
-  const bx = b[0] - ax;
-  const by = b[1] - ay;
-  const bz = b[2] - az;
-  const squared = bx * bx + by * by + bz * bz;
-  return (x: number, y: number, z: number) => {
-    const dx = x - ax;
-    const dy = y - ay;
-    const dz = z - az;
-    const t = clamp01((dx * bx + dy * by + dz * bz) / squared);
-    return length(dx - bx * t, dy - by * t, dz - bz * t) - r;
-  };
-}
-
-function skull() {
-  const brow = capsule([0.09, 0.1, 0.62], [0.43, 0.2, 0.44], 0.062);
-  const browEdge = capsule([0.43, 0.2, 0.44], [0.52, 0.0, 0.33], 0.05);
-  const noseBone = capsule([0, 0.12, 0.6], [0, -0.1, 0.7], 0.045);
-  const cheek = capsule([0.27, -0.27, 0.52], [0.49, -0.15, 0.36], 0.075);
-  const arch = capsule([0.49, -0.15, 0.36], [0.55, 0.0, -0.12], 0.055);
-  const ramus = capsule([0.49, -0.14, 0.02], [0.42, -0.6, 0.14], 0.09);
-  const jawBody = capsule([0.42, -0.6, 0.14], [0.13, -0.86, 0.5], 0.095);
-
-  const sdf = (px: number, y: number, z: number) => {
-    const x = Math.abs(px);
-    // Longe da caveira basta uma casca simples: evita o calculo completo.
-    const hull = ellipsoid(x, y + 0.02, z, 0.86, 1.15, 0.98);
-    if (hull > 0.2) return hull;
-
-    // Cranio largo em cima, estreitando nas temporas.
-    let d = ellipsoid(x, y - 0.4, z + 0.14, 0.7, 0.56, 0.76);
-    d = blend(d, ellipsoid(x, y - 0.18, z - 0.22, 0.47, 0.42, 0.38), 0.12);
-    d = carve(d, ellipsoid(x - 0.72, y - 0.08, z - 0.34, 0.2, 0.3, 0.26), 0.1);
-    // Face.
-    d = blend(d, brow(x, y, z), 0.07);
-    d = blend(d, browEdge(x, y, z), 0.05);
-    d = blend(d, noseBone(x, y, z), 0.07);
-    d = blend(d, ellipsoid(x, y + 0.36, z - 0.38, 0.25, 0.21, 0.25), 0.09);
-    d = blend(d, cheek(x, y, z), 0.08);
-    d = blend(d, arch(x, y, z), 0.14);
-    // Mandibula mais estreita que as macas do rosto.
-    let jaw = blend(ramus(x, y, z), jawBody(x, y, z), 0.16);
-    jaw = blend(jaw, ellipsoid(x, y + 0.88, z - 0.5, 0.16, 0.1, 0.13), 0.09);
-    jaw = blend(jaw, ellipsoid(x - 0.09, y + 0.93, z - 0.55, 0.07, 0.05, 0.07), 0.05);
-    jaw = blend(jaw, ellipsoid(x, y + 0.74, z - 0.42, 0.21, 0.08, 0.17), 0.06);
-    d = blend(d, jaw, 0.025);
-
-    // Orbitas angulosas, caidas para fora.
-    const ox = x - 0.245;
-    const oy = y + 0.045;
-    const rx = ox * 0.95 - oy * 0.3;
-    const ry = ox * 0.3 + oy * 0.95;
-    d = carve(d, roundBox(rx, ry, z - 0.62, 0.165, 0.14, 0.32, 0.1), 0.035);
-    // Nariz em pera, com septo.
-    const flare = 0.045 + smooth(-0.14, -0.36, y) * 0.05;
-    d = carve(
-      d,
-      ellipsoid(x - flare * 0.75, y + 0.275, z - 0.7, flare, 0.125, 0.26),
-      0.02,
-    );
-    // Covinha abaixo da maca do rosto.
-    d = carve(d, ellipsoid(x - 0.31, y + 0.46, z - 0.56, 0.08, 0.13, 0.16), 0.07);
-
-    // Fundo escuro atras das orbitas e da boca: nada atravessa o cranio.
-    d = Math.min(d, ellipsoid(x, y + 0.45, z - 0.06, 0.42, 0.36, 0.26));
-    d = Math.min(d, ellipsoid(x - 0.27, y + 0.12, z - 0.1, 0.24, 0.24, 0.17));
-
-    // Dentes: raizes marcadas no osso e coroas pequenas.
-    const arc = 0.255;
-    const across = Math.asin(Math.min(1, x / arc)) * arc;
-    if (across < 0.33) {
-      const cell = 0.064;
-      const index = Math.floor(across / cell);
-      const local = across - (index + 0.5) * cell;
-      const depth = z - 0.365 - Math.sqrt(Math.max(0, arc * arc - x * x)) * 1.02;
-      const upper = index === 0 ? 0.062 : index === 2 ? 0.064 : 0.054;
-      const lower = index === 2 ? 0.05 : 0.044;
-      const drop = across * across * 0.35;
-      d = blend(d, roundBox(local, y + 0.575 - drop, depth, 0.03, upper, 0.035, 0.02), 0.014);
-      d = blend(d, roundBox(local, y + 0.683 - drop, depth + 0.012, 0.027, lower, 0.035, 0.018), 0.014);
-      d = blend(d, ellipsoid(local, y + 0.46 - drop, depth + 0.03, 0.02, 0.07, 0.03), 0.03);
-    }
-    return d * 0.8;
-  };
-
-  const light = normalize([-0.62, 0.62, 0.62]);
-  const fill = normalize([0.9, 0.05, 0.35]);
-  return renderScene({
-    sdf,
-    origin: [0.95, -0.1, 4.55],
-    target: [0, -0.02, 0],
-    focal: 4.9,
-    far: 6.4,
-    bounds: 1.22,
-    shade: ({ point, normal, ray, occlusion }) => {
-      const [x, y, z] = point;
-      const side = Math.abs(x);
-      const diffuse = Math.max(0, dot(normal, light));
-      const bounce = Math.max(0, dot(normal, fill)) * 0.2;
-      const rim = (1 + dot(normal, ray)) ** 3;
-      // Suturas e poros do osso.
-      const seam = Math.abs(y - 0.62 - (fbm(x * 7, z * 7, 3) - 0.45) * 0.35);
-      const crack = Math.abs(x + 0.2 + (fbm(y * 8, 3, 3) - 0.45) * 0.4);
-      const lines =
-        smooth(0.016, 0, seam) * 0.5 +
-        smooth(0.014, 0, crack) * smooth(0.32, 0.42, y) * smooth(0.8, 0.6, y) * 0.55;
-      const pores = (fbm(x * 16, y * 16 + z * 6, 3) - 0.42) * 0.3;
-      const ox = side - 0.245;
-      const oy = y + 0.045;
-      const socket =
-        smooth(1.12, 0.8, Math.max(Math.abs(ox * 0.95 - oy * 0.3) / 0.17, Math.abs(ox * 0.3 + oy * 0.95) / 0.145)) *
-        smooth(0.56, 0.42, z);
-      const nose =
-        smooth(1.1, 0.85, length(side / 0.13, (y + 0.275) / 0.13)) * smooth(0.62, 0.52, z);
-      const mouth =
-        smooth(-0.3, -0.38, y) * smooth(-0.82, -0.74, y) * smooth(0.44, 0.38, side) *
-        smooth(0.34, 0.27, z);
-      const hollow = Math.max(socket, nose, mouth);
-      const bone = 0.08 + diffuse ** 1.15 * 1.12 + bounce + pores * (0.3 + diffuse) - lines;
-      return (1 - hollow) * (bone * occlusion ** 1.5 + rim * 0.18);
-    },
-  });
+function skull(): ToneMap {
+  const packed = atob(SKULL_TONES);
+  const size = SKULL_WIDTH * SKULL_HEIGHT;
+  const tone = new Float32Array(size);
+  const alpha = new Float32Array(size);
+  for (let i = 0; i < size; i += 1) {
+    const byte = packed.charCodeAt(i >> 1);
+    const level = i % 2 === 0 ? byte >> 4 : byte & 15;
+    if (level === 0) continue;
+    tone[i] = (level - 1) / 14;
+    alpha[i] = 1;
+  }
+  return { width: SKULL_WIDTH, height: SKULL_HEIGHT, tone, alpha };
 }
 
 function tower() {

@@ -1,3 +1,4 @@
+import { BootlegPanel } from "./bootleg/BootlegPanel";
 import { BrutalPanel } from "./brutal/BrutalPanel";
 import { OptionGroup, Section, Slider } from "./controls";
 import {
@@ -11,7 +12,8 @@ import {
 import { type GeneratorController } from "./useGeneratorState";
 
 const STYLES: { value: StyleId; label: string }[] = [
-  { value: "brutal", label: "Neo-brutalism" },
+  { value: "brutal", label: "Brutalism" },
+  { value: "bootleg", label: "Bootleg" },
   { value: "classic", label: "Clássicos" },
 ];
 
@@ -55,6 +57,7 @@ export function ConfigPanel({ generator, onMessage }: ConfigPanelProps) {
       <Section title="Estilo">
         <OptionGroup
           label="Coleção"
+          columns={3}
           options={STYLES}
           value={state.style}
           onChange={generator.setStyle}
@@ -130,6 +133,8 @@ export function ConfigPanel({ generator, onMessage }: ConfigPanelProps) {
           </Section>
 
         </>
+      ) : state.style === "bootleg" ? (
+        <BootlegPanel generator={generator} onMessage={onMessage} />
       ) : (
         <BrutalPanel generator={generator} onMessage={onMessage} />
       )}

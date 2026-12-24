@@ -1,6 +1,7 @@
+import { type BootDesign } from "./bootleg/design";
 import { type BrutalDesign } from "./brutal/design";
 
-export type StyleId = "brutal" | "classic";
+export type StyleId = "brutal" | "bootleg" | "classic";
 
 export type GeometryType = "merkaba" | "sriy";
 
@@ -97,6 +98,7 @@ export interface GeneratorState {
   designId: string;
   style: StyleId;
   brutal: BrutalDesign;
+  bootleg: BootDesign;
   seed: number;
   geometry: GeometryType;
   layoutIndex: number;

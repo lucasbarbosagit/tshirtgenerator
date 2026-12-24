@@ -1,4 +1,5 @@
 import { type GeneratorController } from "../useGeneratorState";
+import { BOOT_TEXT_LIMITS } from "../bootleg/design";
 import { TEXT_LIMITS } from "./design";
 import { type TextField } from "./renderBrutal";
 
@@ -8,7 +9,13 @@ const FIELD_LABELS: Record<Exclude<TextField, "labels">, string> = {
   brand: "Assinatura",
   note: "Texto pequeno",
   seal: "Selo",
+  name: "Nome",
+  tribute: "Frase",
+  detail: "Linha pequena",
 };
+
+const LIMITS = { ...TEXT_LIMITS, ...BOOT_TEXT_LIMITS };
+const UPPERCASE: TextField[] = ["title", "brand", "seal", "name", "detail"];
 
 interface TextFieldsProps {
   generator: GeneratorController;
@@ -23,7 +30,7 @@ export function TextFields({
   fields,
   autoFocus = false,
 }: TextFieldsProps) {
-  const { state, patch, patchBrutal } = generator;
+  const { state, patch, patchBrutal, patchBootleg } = generator;
   const design = state.brutal;
 
   return fields.map((field, position) => {
@@ -65,6 +72,10 @@ export function TextFields({
         patch({ brand: value.toUpperCase(), noBrand: false }, "brand");
         return;
       }
+      if (field === "name" || field === "tribute" || field === "detail") {
+        patchBootleg({ [field]: value }, { tag: field });
+        return;
+      }
       patchBrutal(
         { [field]: value },
         {
@@ -74,7 +85,12 @@ export function TextFields({
         },
       );
     };
-    const value = field === "brand" ? state.brand : design[field];
+    const value =
+      field === "brand"
+        ? state.brand
+        : field === "name" || field === "tribute" || field === "detail"
+          ? state.bootleg[field]
+          : design[field];
 
     return (
       <label key={field} className="field">
@@ -93,8 +109,8 @@ export function TextFields({
         ) : (
           <input
             type="text"
-            className={field === "phrase" ? undefined : "uppercase"}
-            maxLength={TEXT_LIMITS[field]}
+            className={UPPERCASE.includes(field) ? "uppercase" : undefined}
+            maxLength={LIMITS[field]}
             autoFocus={focus}
             value={value}
             onFocus={(event) => {
