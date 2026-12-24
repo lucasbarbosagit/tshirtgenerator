@@ -68,13 +68,13 @@ function labelRegions(
   test: (index: number) => boolean,
 ) {
   const labels = new Int32Array(width * height);
-  const regions: { size: number; touchesEdge: boolean }[] = [
-    { size: 0, touchesEdge: false },
+  const regions: { size: number; touchesEdge: boolean; indexes: number[] }[] = [
+    { size: 0, touchesEdge: false, indexes: [] },
   ];
   for (let start = 0; start < labels.length; start += 1) {
     if (labels[start] !== 0 || !test(start)) continue;
     const id = regions.length;
-    const region = { size: 0, touchesEdge: false };
+    const region = { size: 0, touchesEdge: false, indexes: [] as number[] };
     regions.push(region);
     const stack = [start];
     labels[start] = id;
@@ -83,6 +83,7 @@ function labelRegions(
       const x = index % width;
       const y = (index - x) / width;
       region.size += 1;
+      region.indexes.push(index);
       if (x === 0 || y === 0 || x === width - 1 || y === height - 1) {
         region.touchesEdge = true;
       }
@@ -110,11 +111,15 @@ function cleanMatte(matte: Float32Array, width: number, height: number) {
     if (inside.labels[i] !== 0 && size < largest * 0.08) matte[i] = 0;
   }
   const outside = labelRegions(width, height, (i) => matte[i] <= 0.85);
-  for (let i = 0; i < matte.length; i += 1) {
-    if (outside.labels[i] === 0) continue;
-    const { size, touchesEdge } = outside.regions[outside.labels[i]];
-    // Vaos grandes costumam ser reais, como entre o braco e o corpo.
-    if (!touchesEdge && size < largest * 0.02) matte[i] = 1;
+  for (const { size, touchesEdge, indexes } of outside.regions) {
+    if (size === 0 || touchesEdge) continue;
+    const doubt =
+      indexes.reduce((sum, index) => sum + matte[index], 0) / size;
+    // Vaos grandes e vazios costumam ser reais, como entre o braco e o corpo.
+    // Roupa muito clara deixa o modelo em duvida, sem chegar a zero.
+    if (size < largest * 0.02 || (size < largest * 0.1 && doubt > 0.2)) {
+      for (const index of indexes) matte[index] = 1;
+    }
   }
 }
 

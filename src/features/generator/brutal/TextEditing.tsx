@@ -6,6 +6,7 @@ import { TextFields } from "./TextFields";
 
 interface TextHotspotsProps {
   parts: ArtPart[];
+  artHeight: number;
   offsets: Partial<Record<string, Offset>>;
   onEditText: (part: ArtPart, anchor: HTMLElement) => void;
 }
@@ -13,11 +14,12 @@ interface TextHotspotsProps {
 /** Areas clicaveis sobre os textos, fora do modo de mover pecas. */
 export function TextHotspots({
   parts,
+  artHeight,
   offsets,
   onEditText,
 }: TextHotspotsProps) {
   return (
-    <div className="edit-handles">
+    <div className="edit-handles" style={{ aspectRatio: 400 / artHeight }}>
       {parts
         .filter((part) => part.fields)
         .map((part) => {
@@ -31,9 +33,9 @@ export function TextHotspots({
               title="Clique para editar o texto"
               style={{
                 left: `${((part.x + offset.x) / 400) * 100}%`,
-                top: `${((part.y + offset.y) / 480) * 100}%`,
+                top: `${((part.y + offset.y) / artHeight) * 100}%`,
                 width: `${(part.w / 400) * 100}%`,
-                height: `${(part.h / 480) * 100}%`,
+                height: `${(part.h / artHeight) * 100}%`,
               }}
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => onEditText(part, event.currentTarget)}

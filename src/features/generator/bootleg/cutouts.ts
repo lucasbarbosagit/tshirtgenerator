@@ -16,6 +16,8 @@ interface Cutout {
   width: number;
   height: number;
   cuts: CutoutImage["cuts"];
+  /** Onde o recorte fica na foto inteira. */
+  frame: { x: number; y: number };
   blob: Blob;
   previewUrl: string;
   thumbUrl: string;
@@ -34,7 +36,7 @@ export const subscribeCutouts = (listener: () => void) => {
 };
 export const getCutoutVersion = () => version;
 
-const keyOf = ({ id, mode }: BootPhoto) => `${id}:${mode}`;
+const keyOf = ({ id, mode, edit }: BootPhoto) => edit ?? `${id}:${mode}`;
 
 function drawToCanvas(
   source: CanvasImageSource,
@@ -113,15 +115,20 @@ function findSubject(canvas: HTMLCanvasElement) {
   };
 }
 
-async function createCutout(file: Blob, mode: CutMode): Promise<Cutout> {
+async function decode(file: Blob) {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  let canvas = drawToCanvas(
+  const canvas = drawToCanvas(
     bitmap,
     { x: 0, y: 0, w: bitmap.width, h: bitmap.height },
     scale,
   );
   bitmap.close();
+  return canvas;
+}
+
+async function createCutout(file: Blob, mode: CutMode): Promise<Cutout> {
+  let canvas = await decode(file);
 
   let subject = findSubject(canvas);
   // Arquivo que ja chega recortado nao passa pelo modelo.
@@ -144,6 +151,7 @@ async function createCutout(file: Blob, mode: CutMode): Promise<Cutout> {
     width: cropped.width,
     height: cropped.height,
     cuts: subject.cuts,
+    frame: { x: subject.box.x, y: subject.box.y },
     blob,
     previewUrl: URL.createObjectURL(blob),
     thumbUrl: thumb.toDataURL("image/png"),
@@ -172,13 +180,63 @@ function load(key: string, create: () => Promise<Cutout | null>) {
   return task;
 }
 
+async function readBlob(id: string) {
+  const file = await withStore<unknown>("readonly", (store) => store.get(id));
+  return file instanceof Blob ? file : null;
+}
+
 export function loadCutout(photo: BootPhoto) {
   return load(keyOf(photo), async () => {
-    const file = await withStore<unknown>("readonly", (store) =>
-      store.get(photo.id),
-    );
-    return file instanceof Blob ? createCutout(file, photo.mode) : null;
+    const edited = photo.edit ? await readBlob(photo.edit) : null;
+    if (edited) return createCutout(edited, "none");
+    const file = await readBlob(photo.id);
+    return file ? createCutout(file, photo.mode) : null;
   });
+}
+
+export interface EditableCutout {
+  original: HTMLCanvasElement;
+  /** Opaca onde a foto aparece. */
+  mask: HTMLCanvasElement;
+}
+
+export async function openForEditing(
+  photo: BootPhoto,
+): Promise<EditableCutout> {
+  const [file, cutout] = await Promise.all([
+    readBlob(photo.id),
+    loadCutout(photo),
+  ]);
+  if (!file || !cutout) throw new Error("Foto nao encontrada");
+  const original = await decode(file);
+  const mask = document.createElement("canvas");
+  mask.width = original.width;
+  mask.height = original.height;
+  const bitmap = await createImageBitmap(cutout.blob);
+  mask.getContext("2d")?.drawImage(bitmap, cutout.frame.x, cutout.frame.y);
+  bitmap.close();
+  return { original, mask };
+}
+
+/** Guarda a correcao como um recorte novo, para o desfazer continuar valendo. */
+export async function saveEdit(
+  photo: BootPhoto,
+  { original, mask }: EditableCutout,
+): Promise<BootPhoto> {
+  const canvas = document.createElement("canvas");
+  canvas.width = original.width;
+  canvas.height = original.height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Canvas 2D indisponivel");
+  context.drawImage(mask, 0, 0);
+  context.globalCompositeOperation = "source-in";
+  context.drawImage(original, 0, 0);
+  const blob = await toBlob(canvas);
+  const edited: BootPhoto = { ...photo, edit: `${createPhotoId()}-corte` };
+  const key = keyOf(edited);
+  await load(key, () => createCutout(blob, "none"));
+  await withStore("readwrite", (store) => store.put(blob, key));
+  return edited;
 }
 
 /** Exemplo exibido enquanto nenhuma foto foi enviada. */

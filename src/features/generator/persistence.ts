@@ -25,22 +25,17 @@ import {
 import { IMAGE_IDS } from "./brutal/imagery";
 import { TREATMENTS } from "./brutal/tone";
 import { BRUTAL_FONTS } from "./brutal/type";
-import { LAYOUT_PARTS } from "./parts";
-import { createDefaultEdits, createInitialState } from "./presets";
 import { createStore, type DesignStore } from "./designStore";
+import { createInitialState, createSide } from "./presets";
 import {
-  LAYOUT_NAMES,
-  type DesignEdits,
   type GalleryEntry,
-  type GeneratorLayer,
   type GeneratorState,
-  type LayerProps,
   type Offset,
+  type SideDesign,
 } from "./types";
 
 // Nome antigo mantido para nao perder o historico ja salvo.
 const STORAGE_KEY = "stmpd-generator:v1";
-const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 type Raw = Record<string, unknown>;
 
@@ -60,77 +55,6 @@ function oneOf<T>(value: unknown, options: readonly T[], fallback: T): T {
 
 function text(value: unknown, fallback: string, maxLength: number) {
   return typeof value === "string" ? value.slice(0, maxLength) : fallback;
-}
-
-function reviveProps(raw: unknown, defaults: LayerProps = {}): LayerProps {
-  if (!isRecord(raw)) return defaults;
-  return Object.fromEntries(
-    Object.entries(defaults).map(([key, fallback]) => {
-      const value = raw[key];
-      if (typeof fallback === "number") {
-        return [key, num(value, fallback, 0, 100)];
-      }
-      return [
-        key,
-        typeof value === "string" && HEX_COLOR.test(value) ? value : fallback,
-      ];
-    }),
-  );
-}
-
-function reviveLayers(
-  raw: unknown,
-  defaults: GeneratorLayer[],
-): GeneratorLayer[] {
-  if (!Array.isArray(raw)) return defaults;
-  const layers: GeneratorLayer[] = [];
-  raw.filter(isRecord).forEach((item) => {
-    const base = defaults.find((layer) => layer.id === item.id);
-    if (!base || layers.some((layer) => layer.id === base.id)) return;
-    layers.push({
-      ...base,
-      visible: item.visible !== false,
-      locked: item.locked === true,
-      props: reviveProps(item.props, base.props),
-    });
-  });
-  return layers.length === defaults.length ? layers : defaults;
-}
-
-function reviveEdits(raw: unknown): DesignEdits {
-  const edits = createDefaultEdits();
-  if (!isRecord(raw)) return edits;
-
-  if (isRecord(raw.offsets)) {
-    for (const layout of LAYOUT_NAMES) {
-      const saved = raw.offsets[layout];
-      if (!isRecord(saved)) continue;
-      for (const { id } of LAYOUT_PARTS[layout]) {
-        const offset = saved[id];
-        if (!isRecord(offset)) continue;
-        edits.offsets[layout] = {
-          ...edits.offsets[layout],
-          [id]: {
-            x: num(offset.x, 0, -400, 400),
-            y: num(offset.y, 0, -480, 480),
-          },
-        };
-      }
-    }
-  }
-
-  return {
-    offsets: edits.offsets,
-    geometryRotation: num(raw.geometryRotation, 0, 0, 355),
-    geometryScale: num(raw.geometryScale, 1, 0.4, 1.6),
-    accentColor:
-      typeof raw.accentColor === "string" && HEX_COLOR.test(raw.accentColor)
-        ? raw.accentColor
-        : null,
-    cosmosPalette: oneOf(raw.cosmosPalette, [0, 1, 2, 3, 4], null),
-    drakeTitle: text(raw.drakeTitle, "", 18),
-    drakeDesc: text(raw.drakeDesc, "", 190),
-  };
 }
 
 function reviveOffsets(raw: unknown): Record<string, Offset> {
@@ -163,6 +87,9 @@ function reviveBootleg(raw: unknown, seed: number): BootDesign {
       .map((photo) => ({
         id: text(photo.id, "", 60),
         mode: oneOf(photo.mode, CUT_MODES, "person"),
+        ...(typeof photo.edit === "string" && photo.edit !== ""
+          ? { edit: photo.edit.slice(0, 60) }
+          : {}),
       }))
       .filter((photo) => photo.id !== "")
       .slice(0, MAX_PHOTOS),
@@ -223,46 +150,41 @@ function reviveBrutal(raw: unknown, seed: number): BrutalDesign {
   };
 }
 
+function reviveSide(raw: Raw, fallback: SideDesign): SideDesign | null {
+  // Artes dos antigos layouts classicos nao existem mais no app.
+  if (raw.style !== "brutal" && raw.style !== "bootleg") return null;
+  const seed = Math.floor(num(raw.seed, fallback.seed, 0, 99999));
+  return {
+    kind: oneOf(raw.kind, ["art", "logo", "none"], fallback.kind),
+    style: raw.style,
+    seed,
+    brutal: reviveBrutal(raw.brutal, seed),
+    bootleg: reviveBootleg(raw.bootleg, seed),
+    scale: num(raw.scale, fallback.scale, 5, 150),
+    posX: num(raw.posX, fallback.posX, -400, 400),
+    posY: num(raw.posY, fallback.posY, -400, 400),
+  };
+}
+
 function reviveState(raw: unknown): GeneratorState | null {
   if (!isRecord(raw)) return null;
   const base = createInitialState();
-  const seed = Math.floor(num(raw.seed, base.seed, 0, 99999));
-  return {
+  const side = reviveSide(raw, base);
+  if (!side) return null;
+  const other = isRecord(raw.other) ? reviveSide(raw.other, base.other) : null;
+  const state: GeneratorState = {
+    ...side,
     designId: text(raw.designId, "", 60) || base.designId,
-    seed,
-    // Artes salvas antes dos estilos existirem sao todas classicas.
-    style: oneOf(raw.style, ["brutal", "bootleg", "classic"], "classic"),
-    brutal: reviveBrutal(raw.brutal, seed),
-    bootleg: reviveBootleg(raw.bootleg, seed),
-    geometry: oneOf(raw.geometry, ["merkaba", "sriy"], base.geometry),
-    layoutIndex: Math.floor(
-      num(raw.layoutIndex, 0, 0, LAYOUT_NAMES.length - 1),
-    ),
+    side: raw.side === "back" ? "back" : "front",
+    other: other ?? createSide(side.seed, "none"),
     brand: text(raw.brand, base.brand, 14),
     noBrand: raw.noBrand === true,
-    titleFont: oneOf(
-      raw.titleFont,
-      ["playfair", "bebas", "cormorant"],
-      base.titleFont,
-    ),
-    panelBg: oneOf(raw.panelBg, ["dark", "alt", "light"], base.panelBg),
-    presetIntensity: oneOf(
-      raw.presetIntensity,
-      ["soft", "balanced", "aggressive"],
-      base.presetIntensity,
-    ),
-    scale: num(raw.scale, base.scale, 5, 150),
-    posX: num(raw.posX, 0, -400, 400),
-    posY: num(raw.posY, 0, -400, 400),
-    detail: Math.round(num(raw.detail, base.detail, 1, 5)),
-    layers: reviveLayers(raw.layers, base.layers),
-    selectedLayerId: oneOf(
-      raw.selectedLayerId,
-      ["bg", "frame", "geometry", "brand", "meta"],
-      base.selectedLayerId,
-    ),
-    edits: reviveEdits(raw.edits),
   };
+  // Toda camiseta precisa de ao menos uma arte.
+  if (state.kind !== "art" && state.other.kind !== "art") {
+    return { ...state, kind: "art" };
+  }
+  return state;
 }
 
 export function loadStore(): DesignStore {
@@ -285,9 +207,7 @@ export function loadStore(): DesignStore {
           favorite: item.favorite === true,
         });
       }
-      const isOldSave = isRecord(saved.present) && !("style" in saved.present);
-      if (present && !isOldSave) return createStore(present, gallery);
-      if (present) return createStore(createInitialState(), gallery);
+      return createStore(present ?? createInitialState(), gallery);
     }
   } catch {
     // Dados ausentes ou corrompidos: comeca do zero.

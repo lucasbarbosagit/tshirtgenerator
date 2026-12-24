@@ -3,12 +3,9 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { type ArtPart } from "./renderArt";
+import { ART_WIDTH, type ArtPart } from "./renderArt";
 import { type Offset } from "./types";
 import { type GeneratorController } from "./useGeneratorState";
-
-const ART_WIDTH = 400;
-const ART_HEIGHT = 480;
 
 const ARROWS: Record<string, Offset> = {
   ArrowLeft: { x: -1, y: 0 },
@@ -29,6 +26,7 @@ interface DragSession {
 interface EditHandlesProps {
   generator: GeneratorController;
   parts: ArtPart[];
+  artHeight: number;
   selectedPart: string | null;
   onSelectPart: (part: string) => void;
   onEditText: (part: ArtPart, anchor: HTMLElement) => void;
@@ -37,6 +35,7 @@ interface EditHandlesProps {
 export function EditHandles({
   generator,
   parts,
+  artHeight,
   selectedPart,
   onSelectPart,
   onEditText,
@@ -100,7 +99,11 @@ export function EditHandles({
   };
 
   return (
-    <div className="edit-handles" ref={containerRef}>
+    <div
+      className="edit-handles"
+      ref={containerRef}
+      style={{ aspectRatio: ART_WIDTH / artHeight }}
+    >
       {parts.map((part) => {
         const offset = offsets[part.id] ?? { x: 0, y: 0 };
         return (
@@ -112,9 +115,9 @@ export function EditHandles({
             aria-label={`Mover ${part.label}`}
             style={{
               left: `${((part.x + offset.x) / ART_WIDTH) * 100}%`,
-              top: `${((part.y + offset.y) / ART_HEIGHT) * 100}%`,
+              top: `${((part.y + offset.y) / artHeight) * 100}%`,
               width: `${(part.w / ART_WIDTH) * 100}%`,
-              height: `${(part.h / ART_HEIGHT) * 100}%`,
+              height: `${(part.h / artHeight) * 100}%`,
             }}
             onFocus={() => onSelectPart(part.id)}
             onPointerDown={(event) => startDrag(event, part.id, offset)}

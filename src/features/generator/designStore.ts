@@ -21,7 +21,6 @@ export type DesignAction =
       tag?: string;
       at: number;
     }
-  | { type: "select-layer"; layerId: GeneratorState["selectedLayerId"] }
   | { type: "undo" }
   | { type: "redo" }
   | { type: "restore"; id: string }
@@ -91,15 +90,11 @@ function travel(
   past: GeneratorState[],
   future: GeneratorState[],
 ): DesignStore {
-  const present = {
-    ...target,
-    selectedLayerId: store.present.selectedLayerId,
-  };
   return {
     past,
-    present,
+    present: target,
     future,
-    gallery: syncGallery(store.gallery, present),
+    gallery: syncGallery(store.gallery, target),
     lastTag: null,
     lastAt: 0,
   };
@@ -117,11 +112,6 @@ export function designReducer(
         action.tag ?? null,
         action.at,
       );
-    case "select-layer":
-      return {
-        ...store,
-        present: { ...store.present, selectedLayerId: action.layerId },
-      };
     case "undo": {
       const target = store.past.at(-1);
       if (!target) return store;

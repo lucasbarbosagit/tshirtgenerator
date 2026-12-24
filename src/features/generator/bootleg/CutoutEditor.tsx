@@ -1,0 +1,241 @@
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import { OptionGroup, Slider } from "../controls";
+import { openForEditing, saveEdit, type EditableCutout } from "./cutouts";
+import { type BootPhoto } from "./design";
+
+type Tool = "restore" | "erase";
+
+const TOOLS: { value: Tool; label: string }[] = [
+  { value: "restore", label: "Restaurar" },
+  { value: "erase", label: "Apagar" },
+];
+
+const UNDO_LIMIT = 12;
+
+interface CutoutEditorProps {
+  photo: BootPhoto;
+  onSave: (photo: BootPhoto) => void;
+  onClose: () => void;
+  onError: (message: string) => void;
+}
+
+function getContext(canvas: HTMLCanvasElement) {
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Canvas 2D indisponivel");
+  return context;
+}
+
+function copyCanvas(source: HTMLCanvasElement) {
+  const copy = document.createElement("canvas");
+  copy.width = source.width;
+  copy.height = source.height;
+  getContext(copy).drawImage(source, 0, 0);
+  return copy;
+}
+
+/** Correcao manual do recorte: pinta de volta ou apaga partes da foto. */
+export function CutoutEditor({
+  photo,
+  onSave,
+  onClose,
+  onError,
+}: CutoutEditorProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const viewRef = useRef<HTMLCanvasElement>(null);
+  const editRef = useRef<EditableCutout | null>(null);
+  const undoRef = useRef<HTMLCanvasElement[]>([]);
+  const lastRef = useRef<{ x: number; y: number } | null>(null);
+  const [tool, setTool] = useState<Tool>("restore");
+  const [size, setSize] = useState(6);
+  const [isReady, setIsReady] = useState(false);
+  const [undoCount, setUndoCount] = useState(0);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const redraw = () => {
+    const view = viewRef.current;
+    const edit = editRef.current;
+    if (!view || !edit) return;
+    const { original, mask } = edit;
+    const context = getContext(view);
+    context.globalCompositeOperation = "source-over";
+    context.clearRect(0, 0, view.width, view.height);
+    context.drawImage(mask, 0, 0);
+    context.globalCompositeOperation = "source-in";
+    context.drawImage(original, 0, 0);
+    // A foto apagada ao fundo mostra o que ainda pode ser recuperado.
+    context.globalCompositeOperation = "destination-over";
+    context.globalAlpha = 0.28;
+    context.drawImage(original, 0, 0);
+    context.globalAlpha = 1;
+  };
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    let isCurrent = true;
+    openForEditing(photo)
+      .then((edit) => {
+        const view = viewRef.current;
+        if (!isCurrent || !view) return;
+        editRef.current = edit;
+        view.width = edit.original.width;
+        view.height = edit.original.height;
+        redraw();
+        setIsReady(true);
+      })
+      .catch(() => {
+        if (!isCurrent) return;
+        onError("Não foi possível abrir essa foto para corrigir");
+        onClose();
+      });
+    return () => {
+      isCurrent = false;
+    };
+    // Abre uma vez por foto; as funcoes do pai mudam a cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photo]);
+
+  const toImage = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const view = event.currentTarget;
+    const box = view.getBoundingClientRect();
+    return {
+      x: ((event.clientX - box.left) / box.width) * view.width,
+      y: ((event.clientY - box.top) / box.height) * view.height,
+    };
+  };
+
+  const paint = (to: { x: number; y: number }) => {
+    const edit = editRef.current;
+    if (!edit) return;
+    const { mask } = edit;
+    const from = lastRef.current ?? to;
+    const context = getContext(mask);
+    const radius = (Math.max(mask.width, mask.height) * size) / 200;
+    context.save();
+    context.globalCompositeOperation =
+      tool === "restore" ? "source-over" : "destination-out";
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    context.strokeStyle = "#fff";
+    // Borda macia, para o retoque nao aparecer.
+    context.filter = `blur(${Math.max(1, radius * 0.12).toFixed(1)}px)`;
+    context.lineWidth = radius * 2;
+    context.beginPath();
+    context.moveTo(from.x, from.y);
+    context.lineTo(to.x + 0.01, to.y);
+    context.stroke();
+    context.restore();
+    lastRef.current = to;
+    redraw();
+  };
+
+  const undo = () => {
+    const previous = undoRef.current.pop();
+    if (!previous || !editRef.current) return;
+    editRef.current.mask = previous;
+    setUndoCount(undoRef.current.length);
+    redraw();
+  };
+
+  const save = async () => {
+    if (!editRef.current) return;
+    setIsSaving(true);
+    try {
+      onSave(await saveEdit(photo, editRef.current));
+      onClose();
+    } catch (error) {
+      onError(error instanceof Error ? error.message : "Falha ao salvar");
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="cutout-editor"
+      aria-label="Corrigir recorte"
+      onClose={onClose}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+          event.preventDefault();
+          undo();
+        }
+      }}
+    >
+      <div className="cutout-stage">
+        {!isReady && <p className="hint">Abrindo a foto...</p>}
+        <canvas
+          ref={viewRef}
+          hidden={!isReady}
+          aria-label="Pinte sobre a foto para corrigir o recorte"
+          onPointerDown={(event) => {
+            if (event.button !== 0 || !editRef.current) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            undoRef.current = [
+              ...undoRef.current,
+              copyCanvas(editRef.current.mask),
+            ].slice(-UNDO_LIMIT);
+            setUndoCount(undoRef.current.length);
+            lastRef.current = null;
+            paint(toImage(event));
+          }}
+          onPointerMove={(event) => {
+            if (lastRef.current) paint(toImage(event));
+          }}
+          onPointerUp={() => {
+            lastRef.current = null;
+          }}
+          onPointerCancel={() => {
+            lastRef.current = null;
+          }}
+        />
+      </div>
+      <div className="cutout-tools">
+        <h2>Corrigir recorte</h2>
+        <p className="hint">
+          Pinte por cima da foto. A parte apagada é o que foi removido.
+        </p>
+        <OptionGroup
+          label="Pincel"
+          options={TOOLS}
+          value={tool}
+          onChange={setTool}
+        />
+        <Slider
+          label="Tamanho"
+          min={1}
+          max={25}
+          value={size}
+          onChange={setSize}
+        />
+        <button
+          type="button"
+          className="btn"
+          disabled={undoCount === 0}
+          onClick={undo}
+        >
+          ↶ Desfazer
+        </button>
+        <div className="button-row">
+          <button type="button" className="btn" onClick={onClose}>
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className="btn primary"
+            disabled={!isReady || undoCount === 0 || isSaving}
+            onClick={() => void save()}
+          >
+            {isSaving ? "Salvando..." : "Salvar"}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  );
+}

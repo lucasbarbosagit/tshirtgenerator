@@ -1,39 +1,35 @@
 ﻿# Estampaí
 
-A t-shirt art generator. Pick a style, write your text, use a photo or a built-in image, and export print-ready SVG or PNG files. The same seed always produces the same design.
+A t-shirt art generator. Pick a style, write your text, add your photos and export print-ready files for the front and back of the shirt. Everything runs in the browser, with no server.
 
-![Estampaí preview](docs/preview.png)
+![Estampaí editor](docs/preview.png)
 
----
+## Styles
+
+### Neo-brutalism
+
+Six compositions with heavy typography, halftone images and solid color blocks.
+
+![The six neo-brutalism compositions](docs/neo-brutalism.png)
+
+### Bootleg
+
+A 90s rap tee tribute: 1 to 5 photos with the background removed, a warped 3D name and a script phrase.
+
+![Bootleg style](docs/bootleg.png)
 
 ## Features
 
-- **Neo-brutalism style** — 6 compositions, 6 color palettes, 4 typefaces and 3 print treatments (dots, lines, xerox)
-- **Bootleg style** — 1 to 5 photos with the background removed in the browser, warped 3D name, script phrase, 4 layouts, 4 backdrops and 6 palettes
-- **Built-in images** — skull, building, eye, flower, chain and mountain
-- **Your photo** — converted to halftone in the browser; photos never leave the device
-- **Editable texts** — click any text on the shirt to change it in place
-- **Typed values** — every slider also accepts a typed number
-- **Piece number** — the seed is printed on every neo-brutalism composition
-- **Pinned choices** — keep the text, color or composition while generating new options
-- **Classic layouts** — Griffith, Bebop, Diagrama and Drake, with Merkaba and Sri Yantra geometries
-- **Seed-driven RNG** — type a seed of up to 5 digits to reproduce a design
-- **Art editing** — drag pieces on the shirt, rotate and scale the geometry, change accent color, palette and texts in the classic layouts
-- **Undo / redo** — up to 50 steps
+- **Front and back** — front only, back only, back with a chest logo, or art on both sides
+- **Seeds** — the same number always brings back the same visual choices
+- **Editable art** — click any text on the shirt to change it, or drag the pieces around
+- **Pinned choices** — keep the color or layout while generating new options
+- **Your photos** — converted to halftone or cut out on the device, never uploaded
+- **Cutout brush** — restore or erase parts of the photo when the automatic cutout misses
 - **History and favorites** — last 14 designs plus all favorites, saved in the browser
-- **Layer system** (classic) — visibility, lock, reorder, per-layer color/opacity/size/tracking
-- **Style presets** (classic) — soft / balanced / aggressive per layout
-- **Export** — SVG and PNG (1200, 2400 or 3600 px wide) with embedded fonts and optional transparent background
-
-## Stack
-
-- React + TypeScript + Vite
-- `src/features/generator/brutal/` — neo-brutalism style: design rules, imagery, halftone, typography and compositions
-- `src/features/generator/bootleg/` — bootleg style: photo cutouts, text warping and layouts
-- `src/features/generator/renderer.ts` — classic layouts
-- `src/features/generator/renderArt.ts` — single entry point that renders any style
-- `src/features/generator/designStore.ts` — design state, undo/redo and history
-- `src/features/generator/presets.ts` — default values and style presets
+- **Undo and redo** — up to 50 steps
+- **Export** — SVG and PNG (1200, 2400 or 3600 px wide), one file per printed side, with optional transparent background
+- **Print-safe glows** — translucent effects become solid dots in the transparent PNG
 
 ## Getting started
 
@@ -48,19 +44,34 @@ Build:
 npm run build
 ```
 
-## Usage
+The build in `dist/` is a static site and can be published on any static host.
 
-Work is saved automatically in the browser. Fonts come from Google Fonts, so exporting with the right fonts needs an internet connection.
+## Keyboard shortcuts
 
-Keyboard shortcuts:
+| Key | Action |
+|---|---|
+| `G` | Generate a new design |
+| `V` | Switch between front and back |
+| `E` | Toggle art editing (arrow keys move the focused piece, `Shift` moves 10 units) |
+| `F` | Favorite the current design |
+| `R` | Go back to the look of the seed |
+| `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo |
+| `+` / `-` / `0` | Zoom in, zoom out, reset zoom |
 
-- `G` — generate new seed
-- `E` — toggle art editing (arrow keys move the focused piece, `Shift` moves 10 units)
-- `F` — favorite the current design
-- `P` — apply style preset (classic layouts)
-- `R` — reset visual state
-- `Ctrl+Z` / `Ctrl+Shift+Z` — undo / redo
-- `+` / `-` / `0` — zoom in, zoom out, reset zoom (the mouse wheel also zooms)
+## Project structure
+
+React, TypeScript and Vite. All paths are inside `src/features/generator/`.
+
+| Path | Purpose |
+|---|---|
+| `brutal/` | Neo-brutalism: design rules, images, halftone, typography and compositions |
+| `bootleg/` | Bootleg: photo cutouts, text warping, layouts and the cutout brush |
+| `renderArt.ts` | Single entry point that renders any style |
+| `designStore.ts` | Undo, redo and history |
+| `presets.ts` | Front and back placement and default values |
+| `exporters.ts` | SVG and PNG export |
+
+Fonts come from Google Fonts, so exporting neo-brutalism art with the right fonts needs an internet connection.
 
 ## Credits
 

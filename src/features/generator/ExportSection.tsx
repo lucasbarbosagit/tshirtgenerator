@@ -3,6 +3,7 @@ import { OptionGroup, Section } from "./controls";
 import {
   exportArtAsPng,
   exportArtAsSvg,
+  getPrintedSides,
   PNG_WIDTHS,
   type ExportResult,
   type PngWidth,
@@ -21,14 +22,28 @@ export function ExportSection({ state, onMessage }: ExportSectionProps) {
   const [width, setWidth] = useState<PngWidth>(2400);
   const [busy, setBusy] = useState(false);
 
-  const run = async (format: string, task: () => Promise<ExportResult>) => {
+  const sides = getPrintedSides(state);
+  const hasGlow = sides.some(
+    (side) => side.kind === "art" && side.style === "bootleg",
+  );
+
+  const run = async (
+    format: string,
+    task: (side: GeneratorState) => Promise<ExportResult>,
+  ) => {
     setBusy(true);
     try {
-      const { fontsEmbedded } = await task();
+      let fontsEmbedded = true;
+      for (const side of sides) {
+        const result = await task(side);
+        fontsEmbedded = fontsEmbedded && result.fontsEmbedded;
+      }
+      const done =
+        sides.length > 1
+          ? `${format} da frente e das costas exportados`
+          : `${format} exportado`;
       onMessage(
-        fontsEmbedded
-          ? `${format} exportado`
-          : `${format} exportado sem as fontes: verifique a internet`,
+        fontsEmbedded ? done : `${done} sem as fontes: verifique a internet`,
       );
     } catch (error) {
       console.error(error);
@@ -54,7 +69,10 @@ export function ExportSection({ state, onMessage }: ExportSectionProps) {
         />
         Sem fundo (transparente)
       </label>
-      {transparent && state.style === "bootleg" && (
+      {sides.length > 1 && (
+        <p className="hint">Sai um arquivo para a frente e outro para as costas.</p>
+      )}
+      {transparent && hasGlow && (
         <p className="hint">
           No PNG, os brilhos viram pontinhos para não mancharem na impressão.
         </p>
@@ -64,7 +82,7 @@ export function ExportSection({ state, onMessage }: ExportSectionProps) {
           type="button"
           className="btn"
           disabled={busy}
-          onClick={() => run("SVG", () => exportArtAsSvg(state, { transparent }))}
+          onClick={() => run("SVG", (side) => exportArtAsSvg(side, { transparent }))}
         >
           SVG
         </button>
@@ -73,7 +91,9 @@ export function ExportSection({ state, onMessage }: ExportSectionProps) {
           className="btn"
           disabled={busy}
           onClick={() =>
-            run("PNG", () => exportArtAsPng(state, { transparent, width }))
+            run("PNG", (side) =>
+              exportArtAsPng(side, { transparent, width }),
+            )
           }
         >
           PNG

@@ -1,5 +1,6 @@
 import { memo, useDeferredValue, useMemo, useState } from "react";
 import { useArtAssets } from "./assets";
+import { showMainArt } from "./presets";
 import { getArtName, renderArt } from "./renderArt";
 import { type GalleryEntry, type GeneratorState } from "./types";
 import { type GeneratorController } from "./useGeneratorState";
@@ -34,8 +35,9 @@ function HistoryItem({
   isCurrent: boolean;
   generator: GeneratorController;
 }) {
-  const seed = String(entry.state.seed).padStart(5, "0");
-  const name = `${getArtName(entry.state)} ${seed}`;
+  const main = useMemo(() => showMainArt(entry.state), [entry.state]);
+  const seed = String(main.seed).padStart(5, "0");
+  const name = `${getArtName(main)} ${seed}`;
   return (
     <li className="history-item" data-current={isCurrent || undefined}>
       <button
@@ -46,7 +48,7 @@ function HistoryItem({
         title={name}
         onClick={() => generator.restoreDesign(entry.id)}
       >
-        <Thumbnail state={entry.state} />
+        <Thumbnail state={main} />
         <span>{seed}</span>
       </button>
       <button

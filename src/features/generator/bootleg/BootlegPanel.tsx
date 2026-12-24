@@ -2,6 +2,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { TextFields } from "../brutal/TextFields";
 import { OptionGroup, Section } from "../controls";
 import { type GeneratorController } from "../useGeneratorState";
+import { CutoutEditor } from "./CutoutEditor";
 import { type CutMode } from "./cutModes";
 import {
   addCutoutPhoto,
@@ -45,6 +46,7 @@ export function BootlegPanel({ generator, onMessage }: BootlegPanelProps) {
   const design = state.bootleg;
   const fileRef = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState("");
+  const [editing, setEditing] = useState<BootPhoto | null>(null);
   useSyncExternalStore(subscribeCutouts, getCutoutVersion);
 
   const describe = (error: unknown) =>
@@ -74,10 +76,10 @@ export function BootlegPanel({ generator, onMessage }: BootlegPanelProps) {
     setProgress("Refazendo o recorte...");
     await new Promise((resolve) => setTimeout(resolve, 60));
     try {
-      await loadCutout({ ...photo, mode });
+      await loadCutout({ id: photo.id, mode });
       patchBootleg((current) => ({
         photos: current.photos.map((item) =>
-          item.id === photo.id ? { ...item, mode } : item,
+          item.id === photo.id ? { id: item.id, mode } : item,
         ),
       }));
     } catch (error) {
@@ -186,6 +188,14 @@ export function BootlegPanel({ generator, onMessage }: BootlegPanelProps) {
                       Remover
                     </button>
                   </div>
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={!cutout || progress !== ""}
+                    onClick={() => setEditing(photo)}
+                  >
+                    Corrigir recorte
+                  </button>
                   {cutout && cutout.height < MIN_SHARP_HEIGHT && (
                     <p className="photo-warning">
                       Foto pequena: pode sair borrada na impressão.
@@ -196,6 +206,21 @@ export function BootlegPanel({ generator, onMessage }: BootlegPanelProps) {
             );
           })}
         </ul>
+        {editing && (
+          <CutoutEditor
+            key={editing.id}
+            photo={editing}
+            onError={onMessage}
+            onClose={() => setEditing(null)}
+            onSave={(edited) =>
+              patchBootleg((current) => ({
+                photos: current.photos.map((item) =>
+                  item.id === edited.id ? edited : item,
+                ),
+              }))
+            }
+          />
+        )}
       </Section>
 
       <Section title="Texto">

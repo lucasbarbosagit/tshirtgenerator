@@ -120,28 +120,6 @@ export function Slider({
   );
 }
 
-interface ColorFieldProps {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}
-
-export function ColorField({ label, value, onChange }: ColorFieldProps) {
-  return (
-    <label className="field">
-      <span className="field-label">
-        {label}
-        <output>{value}</output>
-      </span>
-      <input
-        type="color"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </label>
-  );
-}
-
 export function Section({
   title,
   action,

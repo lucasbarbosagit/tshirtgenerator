@@ -78,6 +78,8 @@ export const BOOT_TEXT_LIMITS = { name: 14, tribute: 32, detail: 28 };
 export interface BootPhoto {
   id: string;
   mode: CutMode;
+  /** Recorte corrigido a mao; substitui o automatico. */
+  edit?: string;
 }
 
 export interface BootDesign {

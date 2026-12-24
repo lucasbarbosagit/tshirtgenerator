@@ -1,7 +1,7 @@
 import { buildEmbeddedFontCss } from "./fontEmbedding";
 import { loadArtAssets } from "./assets";
-import { getLayoutName } from "./presets";
-import { renderArt } from "./renderArt";
+import { showSide } from "./presets";
+import { ART_WIDTH, renderArt } from "./renderArt";
 import { type GeneratorState } from "./types";
 
 export const PNG_WIDTHS = [1200, 2400, 3600] as const;
@@ -19,21 +19,36 @@ export interface ExportResult {
 function makeBaseFilename(state: GeneratorState) {
   const seed = String(state.seed).padStart(5, "0");
   const layout =
-    state.style === "brutal"
-      ? state.brutal.composition
-      : state.style === "bootleg"
-        ? `bootleg-${state.bootleg.layout}`
-        : `${getLayoutName(state.layoutIndex).toLowerCase()}-${state.geometry}`;
-  return `estampai-${layout}-${seed}`;
+    state.kind === "logo"
+      ? "logo"
+      : state.style === "brutal"
+        ? state.brutal.composition
+        : `bootleg-${state.bootleg.layout}`;
+  const side = state.side === "front" ? "frente" : "costas";
+  return `estampai-${seed}-${side}-${layout}`;
+}
+
+/** Um arquivo para cada lado estampado. */
+export function getPrintedSides(state: GeneratorState) {
+  return [showSide(state, "front"), showSide(state, "back")].filter(
+    (side) => side.kind !== "none",
+  );
 }
 
 async function makeSvgDocument(
   state: GeneratorState,
   { transparent }: ExportOptions,
-  size = "",
+  width?: number,
 ) {
   const assets = await loadArtAssets(state);
-  const art = renderArt(state, { ...assets, background: !transparent }).markup;
+  const { markup: art, height } = renderArt(state, {
+    ...assets,
+    background: !transparent,
+  });
+  const ratio = height / ART_WIDTH;
+  const size = width
+    ? ` width="${width}" height="${Math.round(width * ratio)}"`
+    : "";
 
   let fontCss = "";
   // O bootleg usa contornos: nao depende de fonte nenhuma.
@@ -45,8 +60,9 @@ async function makeSvgDocument(
   }
   const style = fontCss ? `<style>${fontCss}</style>` : "";
   return {
-    svg: `<svg viewBox="0 0 400 480"${size} xmlns="http://www.w3.org/2000/svg">${style}${art}</svg>`,
+    svg: `<svg viewBox="0 0 ${ART_WIDTH} ${height}"${size} xmlns="http://www.w3.org/2000/svg">${style}${art}</svg>`,
     fontsEmbedded: !needsFonts || fontCss !== "",
+    ratio,
   };
 }
 
@@ -113,12 +129,12 @@ export async function exportArtAsPng(
   options: ExportOptions & { width: PngWidth },
 ): Promise<ExportResult> {
   const { width, transparent } = options;
-  const height = width * 1.2;
-  const { svg, fontsEmbedded } = await makeSvgDocument(
+  const { svg, fontsEmbedded, ratio } = await makeSvgDocument(
     state,
     options,
-    ` width="${width}" height="${height}"`,
+    width,
   );
+  const height = Math.round(width * ratio);
   const sourceUrl = URL.createObjectURL(
     new Blob([svg], { type: "image/svg+xml" }),
   );
@@ -138,7 +154,7 @@ export async function exportArtAsPng(
       context.fillRect(0, 0, width, height);
     }
     context.drawImage(image, 0, 0, width, height);
-    if (transparent && state.style === "bootleg") screenTransparency(context);
+    if (transparent && state.kind === "art" && state.style === "bootleg") screenTransparency(context);
 
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(

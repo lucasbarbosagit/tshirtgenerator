@@ -7,12 +7,13 @@ import {
   type TextField,
 } from "./brutal/renderBrutal";
 import { type ToneMap } from "./brutal/tone";
-import { LAYOUT_PARTS } from "./parts";
-import { getLayoutName } from "./presets";
-import { renderGeneratorArt } from "./renderer";
-import { type GeneratorState } from "./types";
+import { LOGO_HEIGHT, renderLogo } from "./logo";
+import { type GeneratorState, type SideDesign } from "./types";
 
 export type { ArtPart, TextField };
+
+export const ART_WIDTH = 400;
+const ART_HEIGHT = 480;
 
 /** Imagens enviadas pela pessoa, ja prontas para cada estilo. */
 export interface ArtAssets {
@@ -20,62 +21,52 @@ export interface ArtAssets {
   cutouts: CutoutImage[];
 }
 
+export interface RenderedArt {
+  markup: string;
+  parts: ArtPart[];
+  height: number;
+}
+
 interface RenderOptions extends ArtAssets {
   background: boolean;
   draft?: boolean;
 }
 
-/** Ponto unico de renderizacao: cada estilo decide como desenhar a arte. */
-export function renderArt(
+function renderSide(
   state: GeneratorState,
-  { photo, cutouts, background, draft }: RenderOptions,
-): { markup: string; parts: ArtPart[] } {
-  const paper = background
-    ? '<rect width="400" height="480" fill="#0b0b0b"/>'
-    : "";
-  if (state.style === "bootleg") {
-    const { markup, parts } = renderBootleg({
-      design: state.bootleg,
-      seed: state.seed,
-      brand: state.noBrand ? "" : state.brand,
-      photos: cutouts,
-    });
-    return { markup: paper + markup, parts };
+  { photo, cutouts, draft }: RenderOptions,
+): RenderedArt {
+  const brand = state.noBrand ? "" : state.brand;
+  if (state.kind === "none") return { markup: "", parts: [], height: ART_HEIGHT };
+  if (state.kind === "logo") {
+    return { ...renderLogo(state, brand), height: LOGO_HEIGHT };
   }
-  if (state.style === "brutal") {
-    const { markup, parts } = renderBrutal({
-      design: state.brutal,
-      seed: state.seed,
-      brand: state.noBrand ? "" : state.brand,
-      photo,
-      draft,
-    });
-    return { markup: paper + markup, parts };
-  }
-
-  const layout = getLayoutName(state.layoutIndex);
-  const source = background
-    ? state
-    : {
-        ...state,
-        layers: state.layers.map((layer) =>
-          layer.id === "bg" ? { ...layer, visible: false } : layer,
-        ),
-      };
-  return {
-    markup: renderGeneratorArt(source, layout),
-    parts: LAYOUT_PARTS[layout],
-  };
+  const { seed } = state;
+  const art =
+    state.style === "bootleg"
+      ? renderBootleg({ design: state.bootleg, seed, brand, photos: cutouts })
+      : renderBrutal({ design: state.brutal, seed, brand, photo, draft });
+  return { ...art, height: ART_HEIGHT };
 }
 
-export function getArtName(state: GeneratorState) {
-  if (state.style === "classic") return getLayoutName(state.layoutIndex);
-  if (state.style === "bootleg") {
-    const layout = LAYOUTS.find((item) => item.id === state.bootleg.layout);
+/** Ponto unico de renderizacao: desenha o lado em edicao. */
+export function renderArt(
+  state: GeneratorState,
+  options: RenderOptions,
+): RenderedArt {
+  const art = renderSide(state, options);
+  if (!options.background) return art;
+  const paper = `<rect width="${ART_WIDTH}" height="${art.height}" fill="#0b0b0b"/>`;
+  return { ...art, markup: paper + art.markup };
+}
+
+export function getArtName(design: SideDesign) {
+  if (design.style === "bootleg") {
+    const layout = LAYOUTS.find((item) => item.id === design.bootleg.layout);
     return `Bootleg ${layout?.label ?? ""}`.trim();
   }
   return (
-    COMPOSITIONS.find((item) => item.id === state.brutal.composition)?.label ??
+    COMPOSITIONS.find((item) => item.id === design.brutal.composition)?.label ??
     "Arte"
   );
 }

@@ -16,10 +16,12 @@ export function useArtAssets(
   state: GeneratorState,
   size: CutoutSize,
 ): ArtAssets {
-  const isBootleg = state.style === "bootleg";
+  const isBootleg = state.kind === "art" && state.style === "bootleg";
   const { photos } = state.bootleg;
   const photo = usePhoto(
-    state.style === "brutal" ? state.brutal.photoId : null,
+    state.kind === "art" && state.style === "brutal"
+      ? state.brutal.photoId
+      : null,
   );
   const version = useSyncExternalStore(subscribeCutouts, getCutoutVersion);
 
@@ -34,6 +36,7 @@ export function useArtAssets(
 }
 
 export async function loadArtAssets(state: GeneratorState): Promise<ArtAssets> {
+  if (state.kind !== "art") return { photo: null, cutouts: [] };
   const { photoId } = state.brutal;
   return {
     photo:

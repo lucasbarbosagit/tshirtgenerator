@@ -6,7 +6,7 @@ import { EditHandles } from "./EditHandles";
 import { EditSection } from "./EditSection";
 import { ExportSection } from "./ExportSection";
 import { HistoryStrip } from "./HistoryStrip";
-import { LayersSection } from "./LayersSection";
+import { showMainArt } from "./presets";
 import { getArtName, renderArt, type ArtPart } from "./renderArt";
 import { SeedField } from "./SeedField";
 import { useGeneratorState } from "./useGeneratorState";
@@ -39,7 +39,7 @@ export function GeneratorWorkspace() {
 
   const assets = useArtAssets(state, "preview");
   const art = useMemo(
-    () => renderArt(state, { ...assets, background: state.style === "classic" }),
+    () => renderArt(state, { ...assets, background: false }),
     [assets, state],
   );
   // Objeto estavel: o React so reescreve o SVG quando a arte muda.
@@ -54,9 +54,9 @@ export function GeneratorWorkspace() {
   useEffect(() => {
     const shortcuts: Record<string, () => void> = {
       g: () => generator.generate(),
-      p: generator.applyStylePreset,
       r: generator.resetVisualState,
       e: () => setIsEditing((prev) => !prev),
+      v: () => generator.showSide(state.side === "front" ? "back" : "front"),
       f: () => generator.toggleFavorite(state.designId),
       "+": zoomIn,
       "=": zoomIn,
@@ -112,6 +112,9 @@ export function GeneratorWorkspace() {
     });
   };
 
+  const isFront = state.side === "front";
+  const mainArt = showMainArt(state);
+
   const artPlacement = {
     width: `${state.scale}%`,
     transform: `translate(calc(-50% + ${state.posX}px), ${state.posY}px)`,
@@ -150,6 +153,26 @@ export function GeneratorWorkspace() {
           >
             ✎ Editar arte
           </button>
+          <div className="side-switch" role="group" aria-label="Lado da camiseta">
+            <button
+              type="button"
+              className="btn"
+              aria-pressed={isFront}
+              title="Trocar de lado (V)"
+              onClick={() => generator.showSide("front")}
+            >
+              Frente
+            </button>
+            <button
+              type="button"
+              className="btn"
+              aria-pressed={!isFront}
+              title="Trocar de lado (V)"
+              onClick={() => generator.showSide("back")}
+            >
+              Costas
+            </button>
+          </div>
           <div className="zoom-controls">
             <button
               type="button"
@@ -194,16 +217,18 @@ export function GeneratorWorkspace() {
             }}
           >
             <img
-              src="/shirt.jpg"
+              src={isFront ? "/shirt.jpg" : "/shirt-back.webp"}
               className="shirt-img"
               alt=""
               draggable={false}
             />
             <div className="art-overlay" style={artPlacement}>
               <svg
-                viewBox="0 0 400 480"
+                viewBox={`0 0 400 ${art.height}`}
                 role="img"
-                aria-label={`Arte ${getArtName(state)}, seed ${state.seed}`}
+                aria-label={`${isFront ? "Frente" : "Costas"}: ${
+                  state.kind === "none" ? "sem estampa" : getArtName(state)
+                }`}
                 dangerouslySetInnerHTML={artHtml}
               />
             </div>
@@ -211,6 +236,7 @@ export function GeneratorWorkspace() {
               <div className="handles-overlay" style={artPlacement}>
                 <TextHotspots
                   parts={art.parts}
+                  artHeight={art.height}
                   offsets={generator.offsets}
                   onEditText={openTextEditor}
                 />
@@ -221,6 +247,7 @@ export function GeneratorWorkspace() {
                 <EditHandles
                   generator={generator}
                   parts={art.parts}
+                  artHeight={art.height}
                   selectedPart={selectedPart}
                   onSelectPart={setSelectedPart}
                   onEditText={openTextEditor}
@@ -261,7 +288,7 @@ export function GeneratorWorkspace() {
               {isFavorite ? "★ Favorita" : "☆ Favoritar"}
             </button>
           </div>
-          <SeedField seed={state.seed} onCommit={generator.generate} />
+          <SeedField seed={mainArt.seed} onCommit={generator.generate} />
           <button
             type="button"
             className="generate-btn"
@@ -272,7 +299,7 @@ export function GeneratorWorkspace() {
           </button>
         </section>
 
-        {isEditing && (
+        {isEditing && state.kind === "art" && (
           <EditSection
             generator={generator}
             parts={art.parts}
@@ -281,7 +308,6 @@ export function GeneratorWorkspace() {
           />
         )}
         <ExportSection state={state} onMessage={setMessage} />
-        {state.style === "classic" && <LayersSection generator={generator} />}
       </aside>
     </div>
   );

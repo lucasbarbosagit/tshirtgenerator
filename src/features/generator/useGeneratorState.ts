@@ -8,41 +8,40 @@ import { pickDesign, type BrutalDesign, type PinKey } from "./brutal/design";
 import { designReducer } from "./designStore";
 import { loadStore, saveStore } from "./persistence";
 import {
-  createDefaultEdits,
+  ART_PLACEMENT,
   createDesignId,
-  createInitialState,
-  DEFAULT_SCALE,
-  getLayoutName,
+  flipState,
+  getPlacement,
+  LOGO_PLACEMENT,
   randomSeed,
-  withStylePreset,
+  showSide,
+  withPlacement,
+  type Placement,
 } from "./presets";
 import {
-  type DesignEdits,
-  type GeneratorLayer,
   type GeneratorState,
-  type LayerId,
-  type LayerProps,
   type Offset,
+  type Side,
   type StyleId,
 } from "./types";
 
-function moveItem<T>(items: T[], from: number, to: number) {
-  const next = [...items];
-  const [item] = next.splice(from, 1);
-  next.splice(to, 0, item);
-  return next;
-}
-
 /** Deslocamentos das pecas da arte atual, em qualquer estilo. */
 function getOffsets(state: GeneratorState): Partial<Record<string, Offset>> {
-  switch (state.style) {
-    case "brutal":
-      return state.brutal.offsets[state.brutal.composition] ?? {};
-    case "bootleg":
-      return state.bootleg.offsets[state.bootleg.layout] ?? {};
-    case "classic":
-      return state.edits.offsets[getLayoutName(state.layoutIndex)] ?? {};
-  }
+  if (state.kind !== "art") return {};
+  const offsets =
+    state.style === "brutal"
+      ? state.brutal.offsets[state.brutal.composition]
+      : state.bootleg.offsets[state.bootleg.layout];
+  return offsets ?? {};
+}
+
+/** Aplica a mudanca no lado que tem arte, mesmo com o logo em edicao. */
+function updateArtSide(
+  state: GeneratorState,
+  update: (state: GeneratorState) => GeneratorState,
+) {
+  if (state.kind === "art" || state.other.kind !== "art") return update(state);
+  return flipState(update(flipState(state)));
 }
 
 export function useGeneratorState() {
@@ -67,24 +66,9 @@ export function useGeneratorState() {
   const patch = (values: Partial<GeneratorState>, tag?: string) =>
     edit((prev) => ({ ...prev, ...values }), tag);
 
-  const editLayer = (
-    layerId: LayerId,
-    update: (layer: GeneratorLayer) => GeneratorLayer,
-    tag?: string,
-  ) =>
-    edit(
-      (prev) => ({
-        ...prev,
-        layers: prev.layers.map((layer) =>
-          layer.id === layerId ? update(layer) : layer,
-        ),
-      }),
-      tag,
-    );
-
   return {
     state,
-    layoutName: getLayoutName(state.layoutIndex),
+    placement: getPlacement(state),
     gallery: store.gallery,
     canUndo: store.past.length > 0,
     canRedo: store.future.length > 0,
@@ -99,23 +83,46 @@ export function useGeneratorState() {
     removeDesign: (id: string) => dispatch({ type: "remove", id }),
     toggleFavorite: (id: string) => dispatch({ type: "toggle-favorite", id }),
 
+    showSide: (side: Side) => edit((prev) => showSide(prev, side), "side"),
+    setPlacement: (placement: Placement) =>
+      edit((prev) => withPlacement(prev, placement)),
+    resetPosition: () =>
+      edit((prev) => ({
+        ...prev,
+        ...(prev.kind === "logo" ? LOGO_PLACEMENT : ART_PLACEMENT),
+      })),
+
     /** Nova arte na galeria, com a seed informada ou uma sorteada. */
     generate: (seed = randomSeed()) => {
       const designId = createDesignId();
-      edit((prev) => ({
-        ...prev,
-        seed,
-        designId,
-        brutal: pickDesign(seed, prev.brutal),
-        bootleg: pickBootDesign(seed, prev.bootleg),
-      }));
+      edit((prev) => {
+        const next = updateArtSide(prev, (side) => ({
+          ...side,
+          seed,
+          brutal: pickDesign(seed, side.brutal),
+          bootleg: pickBootDesign(seed, side.bootleg),
+        }));
+        // O logo acompanha o numero e a cor da arte principal.
+        const { brutal, bootleg } = next.kind === "logo" ? next.other : next;
+        const follow = { seed, brutal, bootleg };
+        return {
+          ...next,
+          designId,
+          ...(next.kind === "logo" ? follow : {}),
+          other:
+            next.other.kind === "logo"
+              ? { ...next.other, ...follow }
+              : next.other,
+        };
+      });
     },
     setStyle: (style: StyleId) =>
-      edit((prev) =>
-        prev.style === style
-          ? prev
-          : { ...prev, style, scale: DEFAULT_SCALE[style], posX: 0, posY: 0 },
-      ),
+      edit((prev) => {
+        if (prev.style === style) return prev;
+        const other =
+          prev.other.kind === "logo" ? { ...prev.other, style } : prev.other;
+        return { ...prev, style, other };
+      }),
     /** Altera o design; `pin` impede que "Gerar novo" desfaca a escolha. */
     patchBrutal: (
       values: Partial<BrutalDesign>,
@@ -179,45 +186,33 @@ export function useGeneratorState() {
           },
         };
       }),
-    setLayoutIndex: (layoutIndex: number) =>
-      edit((prev) => withStylePreset({ ...prev, layoutIndex })),
-    applyStylePreset: () =>
-      edit((prev) => (prev.style === "classic" ? withStylePreset(prev) : prev)),
     resetVisualState: () =>
-      edit((prev) => ({
-        ...createInitialState(prev.seed, prev.style),
-        designId: prev.designId,
-        geometry: prev.geometry,
-        layoutIndex: prev.layoutIndex,
-        brand: prev.brand,
-        noBrand: prev.noBrand,
-        bootleg: pickBootDesign(prev.seed, { ...prev.bootleg, pinned: [] }),
-        // Volta ao visual da seed, sem perder o que a pessoa escreveu ou enviou.
-        brutal: {
-          ...pickDesign(prev.seed, {
-            ...prev.brutal,
+      edit((prev) =>
+        updateArtSide(prev, (side) => ({
+          ...side,
+          // Volta ao visual da seed, sem perder textos e fotos da pessoa.
+          bootleg: pickBootDesign(side.seed, { ...side.bootleg, pinned: [] }),
+          brutal: pickDesign(side.seed, {
+            ...side.brutal,
             wear: 1,
             imageZoom: 1,
             imageX: 0,
             imageY: 0,
-            pinned: prev.brutal.pinned.filter((key) => key === "text"),
+            pinned: side.brutal.pinned.filter((key) => key === "text"),
           }),
-        },
-      })),
+        })),
+      ),
 
-    patchEdits: (values: Partial<DesignEdits>, tag?: string) =>
-      edit((prev) => ({ ...prev, edits: { ...prev.edits, ...values } }), tag),
-    resetEdits: () =>
+    offsets: getOffsets(state),
+    resetOffsets: () =>
       edit((prev) =>
         prev.style === "brutal"
           ? { ...prev, brutal: { ...prev.brutal, offsets: {} } }
-          : prev.style === "bootleg"
-            ? { ...prev, bootleg: { ...prev.bootleg, offsets: {} } }
-            : { ...prev, edits: createDefaultEdits() },
+          : { ...prev, bootleg: { ...prev.bootleg, offsets: {} } },
       ),
-    offsets: getOffsets(state),
     setPartOffset: (part: string, offset: Offset, tag?: string) =>
       edit((prev) => {
+        if (prev.kind !== "art") return prev;
         const saved = getOffsets(prev)[part] ?? { x: 0, y: 0 };
         if (saved.x === offset.x && saved.y === offset.y) return prev;
         if (prev.style === "brutal") {
@@ -233,55 +228,18 @@ export function useGeneratorState() {
             },
           };
         }
-        if (prev.style === "bootleg") {
-          const { offsets, layout } = prev.bootleg;
-          return {
-            ...prev,
-            bootleg: {
-              ...prev.bootleg,
-              offsets: {
-                ...offsets,
-                [layout]: { ...offsets[layout], [part]: offset },
-              },
-            },
-          };
-        }
-        const layout = getLayoutName(prev.layoutIndex);
+        const { offsets, layout } = prev.bootleg;
         return {
           ...prev,
-          edits: {
-            ...prev.edits,
+          bootleg: {
+            ...prev.bootleg,
             offsets: {
-              ...prev.edits.offsets,
-              [layout]: { ...prev.edits.offsets[layout], [part]: offset },
+              ...offsets,
+              [layout]: { ...offsets[layout], [part]: offset },
             },
           },
         };
       }, tag),
-
-    selectLayer: (layerId: LayerId) =>
-      dispatch({ type: "select-layer", layerId }),
-    toggleLayerVisibility: (layerId: LayerId) =>
-      editLayer(layerId, (layer) =>
-        layer.locked ? layer : { ...layer, visible: !layer.visible },
-      ),
-    toggleLayerLock: (layerId: LayerId) =>
-      editLayer(layerId, (layer) => ({ ...layer, locked: !layer.locked })),
-    setLayerProps: (layerId: LayerId, props: LayerProps, tag?: string) =>
-      editLayer(
-        layerId,
-        (layer) => ({ ...layer, props: { ...layer.props, ...props } }),
-        tag,
-      ),
-    /** Move a camada para a posicao da camada de destino. */
-    reorderLayer: (layerId: LayerId, targetId: LayerId) =>
-      edit((prev) => {
-        const from = prev.layers.findIndex((layer) => layer.id === layerId);
-        const to = prev.layers.findIndex((layer) => layer.id === targetId);
-        if (from < 0 || to < 0 || from === to) return prev;
-        if (prev.layers[from].locked) return prev;
-        return { ...prev, layers: moveItem(prev.layers, from, to) };
-      }),
   };
 }
 
