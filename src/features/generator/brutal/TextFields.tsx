@@ -2,6 +2,7 @@ import { type GeneratorController } from "../useGeneratorState";
 import { BOOT_TEXT_LIMITS } from "../bootleg/design";
 import { METAL_TEXT_LIMITS } from "../metal/design";
 import { RETRO_TEXT_LIMITS } from "../retro/design";
+import { replaceWords, TYPO_TEXT_LIMITS } from "../typo/design";
 import { TEXT_LIMITS } from "./design";
 import { type TextField } from "./renderBrutal";
 
@@ -20,6 +21,10 @@ const FIELD_LABELS: Record<Exclude<TextField, "labels">, string> = {
   band: "Letreiro",
   verse: "Frase",
   dates: "Datas, uma por linha",
+  words: "Palavra ou frase",
+  caption: "Linha pequena",
+  grammar: "Classe da palavra",
+  definition: "Significado",
 };
 
 const LIMITS = {
@@ -27,8 +32,17 @@ const LIMITS = {
   ...BOOT_TEXT_LIMITS,
   ...RETRO_TEXT_LIMITS,
   ...METAL_TEXT_LIMITS,
+  ...TYPO_TEXT_LIMITS,
 };
-const SENTENCE_CASE: TextField[] = ["phrase", "tribute", "tagline", "verse"];
+const SENTENCE_CASE: TextField[] = [
+  "phrase",
+  "tribute",
+  "tagline",
+  "verse",
+  "words",
+  "caption",
+  "grammar",
+];
 
 interface TextFieldsProps {
   generator: GeneratorController;
@@ -43,8 +57,15 @@ export function TextFields({
   fields,
   autoFocus = false,
 }: TextFieldsProps) {
-  const { state, patch, patchBrutal, patchBootleg, patchRetro, patchMetal } =
-    generator;
+  const {
+    state,
+    patch,
+    patchBrutal,
+    patchBootleg,
+    patchRetro,
+    patchMetal,
+    patchTypo,
+  } = generator;
   const design = state.brutal;
 
   return fields.map((field, position) => {
@@ -105,6 +126,18 @@ export function TextFields({
         );
         return;
       }
+      if (field === "words") {
+        patchTypo(replaceWords(state.typo, value), { tag: field, pin: "text" });
+        return;
+      }
+      if (
+        field === "caption" ||
+        field === "grammar" ||
+        field === "definition"
+      ) {
+        patchTypo({ [field]: value }, { tag: field, pin: "text" });
+        return;
+      }
       patchBrutal(
         { [field]: value },
         {
@@ -123,12 +156,19 @@ export function TextFields({
             ? state.retro[field]
             : field === "band" || field === "verse" || field === "dates"
               ? state.metal[field]
-              : design[field];
+              : field === "words" ||
+                  field === "caption" ||
+                  field === "grammar" ||
+                  field === "definition"
+                ? state.typo[field]
+                : design[field];
 
     return (
       <label key={field} className="field">
         <span className="field-label">{FIELD_LABELS[field]}</span>
-        {field === "note" || field === "dates" ? (
+        {field === "note" ||
+        field === "dates" ||
+        field === "definition" ? (
           <textarea
             rows={field === "dates" ? 7 : 3}
             maxLength={LIMITS[field]}

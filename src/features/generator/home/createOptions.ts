@@ -24,6 +24,13 @@ import {
   RETRO_LAYOUTS,
   RETRO_PALETTES,
 } from "../retro/design";
+import {
+  getFittingFonts,
+  getFittingLayouts,
+  pickTypoCopy,
+  pickTypoDesign,
+  TYPO_PALETTES,
+} from "../typo/design";
 import { type GeneratorState } from "../types";
 import { type Brief } from "./parsePrompt";
 
@@ -38,7 +45,7 @@ export function createDesign(
   const base = createInitialState(seed);
   const at = <T>(items: readonly T[]) => items[turn % items.length];
 
-  let { brutal, bootleg, retro, metal } = base;
+  let { brutal, bootleg, retro, metal, typo } = base;
   if (brief.style === "brutal") {
     if (brief.title) {
       brutal = pickDesign(seed, {
@@ -99,6 +106,29 @@ export function createDesign(
     if (!brief.title) {
       metal = { ...metal, ...pickMetalCopy(metal.subject, seed) };
     }
+  } else if (brief.style === "typo") {
+    const wantsEntry = brief.typoLayout === "entry";
+    const texts = brief.title
+      ? {
+          words: brief.title,
+          caption: wantsEntry ? "" : (brief.phrase ?? ""),
+          grammar: "",
+          definition: wantsEntry ? (brief.phrase ?? "") : "",
+        }
+      : pickTypoCopy(turn);
+    const layouts = getFittingLayouts(texts);
+    const layout = brief.typoLayout ?? at(layouts);
+    // Na segunda volta das composicoes a letra tambem muda.
+    const fonts = getFittingFonts(texts.words, layout);
+    const lap = Math.floor(turn / (brief.typoLayout ? 1 : layouts.length));
+    typo = {
+      ...pickTypoDesign(seed, typo),
+      ...texts,
+      layout,
+      font: fonts[lap % fonts.length],
+      palette: brief.color ?? at(TYPO_PALETTES).id,
+      pinned: brief.typoPins,
+    };
   } else {
     bootleg = {
       ...pickBootDesign(seed),
@@ -119,6 +149,7 @@ export function createDesign(
     bootleg,
     retro,
     metal,
+    typo,
   };
   return brief.placement ? withPlacement(state, brief.placement) : state;
 }

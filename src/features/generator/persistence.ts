@@ -50,6 +50,15 @@ import {
   type RetroDesign,
 } from "./retro/design";
 import {
+  pickTypoDesign,
+  TYPO_FONTS,
+  TYPO_LAYOUTS,
+  TYPO_PALETTES,
+  TYPO_PIN_KEYS,
+  TYPO_TEXT_LIMITS,
+  type TypoDesign,
+} from "./typo/design";
+import {
   type GalleryEntry,
   type GeneratorState,
   type Offset,
@@ -184,6 +193,31 @@ function reviveMetal(raw: unknown, seed: number): MetalDesign {
   };
 }
 
+function reviveTypo(raw: unknown, seed: number): TypoDesign {
+  const base = pickTypoDesign(seed);
+  if (!isRecord(raw)) return base;
+  const saved = isRecord(raw.offsets) ? raw.offsets : {};
+  const pinned = Array.isArray(raw.pinned) ? raw.pinned : [];
+  return {
+    words: text(raw.words, base.words, TYPO_TEXT_LIMITS.words),
+    caption: text(raw.caption, base.caption, TYPO_TEXT_LIMITS.caption),
+    grammar: text(raw.grammar, base.grammar, TYPO_TEXT_LIMITS.grammar),
+    definition: text(
+      raw.definition,
+      base.definition,
+      TYPO_TEXT_LIMITS.definition,
+    ),
+    layout: oneOf(raw.layout, ids(TYPO_LAYOUTS), base.layout),
+    font: oneOf(raw.font, ids(TYPO_FONTS), base.font),
+    palette: oneOf(raw.palette, ids(TYPO_PALETTES), base.palette),
+    wear: num(raw.wear, 0, 0, 3),
+    pinned: TYPO_PIN_KEYS.filter((key) => pinned.includes(key)),
+    offsets: Object.fromEntries(
+      ids(TYPO_LAYOUTS).map((id) => [id, reviveOffsets(saved[id])]),
+    ),
+  };
+}
+
 function reviveBrutal(raw: unknown, seed: number): BrutalDesign {
   const base = pickDesign(seed);
   if (!isRecord(raw)) return base;
@@ -238,7 +272,7 @@ function reviveSide(raw: Raw, fallback: SideDesign): SideDesign | null {
   // Artes dos antigos layouts classicos nao existem mais no app.
   const style = oneOf<StyleId | null>(
     raw.style,
-    ["brutal", "metal", "retro", "bootleg"],
+    ["brutal", "typo", "metal", "retro", "bootleg"],
     null,
   );
   if (style === null) return null;
@@ -251,6 +285,7 @@ function reviveSide(raw: Raw, fallback: SideDesign): SideDesign | null {
     bootleg: reviveBootleg(raw.bootleg, seed),
     retro: reviveRetro(raw.retro, seed),
     metal: reviveMetal(raw.metal, seed),
+    typo: reviveTypo(raw.typo, seed),
     scale: num(raw.scale, fallback.scale, 5, 150),
     posX: num(raw.posX, fallback.posX, -400, 400),
     posY: num(raw.posY, fallback.posY, -400, 400),

@@ -16,6 +16,12 @@ Six compositions with heavy typography, halftone images and solid color blocks.
 
 ![The six neo-brutalism compositions](docs/neo-brutalism.png)
 
+### Text only
+
+Type a word or a sentence and it becomes the art. Six layouts share the same rules: one dominant element, two fonts and two colors at most, equal margins. The app only suggests layouts and typefaces that suit the length of the text, and the dictionary layout splits Portuguese words into syllables.
+
+![Text-only designs](docs/text-only.png)
+
 ### Gothic
 
 Metal band lettering grown from whatever word you type, with blades, roots and thorns. Four layouts, including a tour shirt with a list of dates.
@@ -89,6 +95,7 @@ React, TypeScript and Vite. All paths are inside `src/features/generator/`.
 | `metal/` | Gothic: lettering generator, symbols and compositions |
 | `retro/` | Retro: landscapes, palettes and compositions |
 | `shirt3d/` | 3D viewer, fabric textures and print placement |
+| `typo/` | Text only: typesetting, syllables and compositions |
 | `renderArt.ts` | Single entry point that renders any style |
 | `designStore.ts` | Undo, redo and history |
 | `presets.ts` | Front and back placement and default values |
@@ -104,3 +111,4 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Bootleg sample: *Girl with a Pearl Earring* by Johannes Vermeer, public domain
 - Background removal: MODNet and U-2-Netp, Apache 2.0 (see `public/models/README.md`)
 - Letter outlines: Anton, Bowlby One, Lobster, Shrikhand, Righteous, Alfa Slab One and Pirata One (SIL OFL 1.1), Yellowtail (Apache 2.0)
+- Text-only outlines: Anton, Inter Tight, DM Serif Display and Unbounded (SIL OFL 1.1)

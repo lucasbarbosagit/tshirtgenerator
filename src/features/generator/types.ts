@@ -3,8 +3,9 @@ import { type BrutalDesign } from "./brutal/design";
 import { type MetalDesign } from "./metal/design";
 import { type RetroDesign } from "./retro/design";
 import { type ShirtColorId } from "./shirtColors";
+import { type TypoDesign } from "./typo/design";
 
-export type StyleId = "brutal" | "metal" | "retro" | "bootleg";
+export type StyleId = "brutal" | "typo" | "metal" | "retro" | "bootleg";
 export type Side = "front" | "back";
 
 /** O que vai impresso em um lado da camiseta. */
@@ -23,6 +24,7 @@ export interface SideDesign {
   bootleg: BootDesign;
   retro: RetroDesign;
   metal: MetalDesign;
+  typo: TypoDesign;
   /** Tamanho e posicao da estampa na camiseta. */
   scale: number;
   posX: number;

@@ -29,6 +29,11 @@ import {
   type RetroPinKey,
 } from "./retro/design";
 import {
+  pickTypoDesign,
+  type TypoDesign,
+  type TypoPinKey,
+} from "./typo/design";
+import {
   type GeneratorState,
   type Offset,
   type Side,
@@ -47,6 +52,8 @@ function getOffsets(state: GeneratorState): Partial<Record<string, Offset>> {
       return state.retro.offsets[state.retro.layout] ?? {};
     case "metal":
       return state.metal.offsets[state.metal.layout] ?? {};
+    case "typo":
+      return state.typo.offsets[state.typo.layout] ?? {};
   }
 }
 
@@ -121,11 +128,12 @@ export function useGeneratorState() {
           bootleg: pickBootDesign(seed, side.bootleg),
           retro: pickRetroDesign(seed, side.retro),
           metal: pickMetalDesign(seed, side.metal),
+          typo: pickTypoDesign(seed, side.typo),
         }));
         // O logo acompanha o numero e a cor da arte principal.
-        const { brutal, bootleg, retro, metal } =
+        const { brutal, bootleg, retro, metal, typo } =
           next.kind === "logo" ? next.other : next;
-        const follow = { seed, brutal, bootleg, retro, metal };
+        const follow = { seed, brutal, bootleg, retro, metal, typo };
         return {
           ...next,
           designId,
@@ -237,6 +245,34 @@ export function useGeneratorState() {
           },
         };
       }),
+    patchTypo: (
+      values: Partial<TypoDesign>,
+      { tag, pin }: { tag?: string; pin?: TypoPinKey } = {},
+    ) =>
+      edit((prev) => {
+        const { pinned } = prev.typo;
+        return {
+          ...prev,
+          typo: {
+            ...prev.typo,
+            ...values,
+            pinned: pin && !pinned.includes(pin) ? [...pinned, pin] : pinned,
+          },
+        };
+      }, tag),
+    toggleTypoPin: (key: TypoPinKey) =>
+      edit((prev) => {
+        const { pinned } = prev.typo;
+        return {
+          ...prev,
+          typo: {
+            ...prev.typo,
+            pinned: pinned.includes(key)
+              ? pinned.filter((item) => item !== key)
+              : [...pinned, key],
+          },
+        };
+      }),
     toggleBootPin: (key: BootPinKey) =>
       edit((prev) => {
         const { pinned } = prev.bootleg;
@@ -279,6 +315,11 @@ export function useGeneratorState() {
             wear: 1,
             thorns: 2,
             pinned: side.metal.pinned.filter((key) => key === "text"),
+          }),
+          typo: pickTypoDesign(side.seed, {
+            ...side.typo,
+            wear: 0,
+            pinned: side.typo.pinned.filter((key) => key === "text"),
           }),
           brutal: pickDesign(side.seed, {
             ...side.brutal,
@@ -334,6 +375,19 @@ export function useGeneratorState() {
             ...prev,
             metal: {
               ...prev.metal,
+              offsets: {
+                ...offsets,
+                [layout]: { ...offsets[layout], [part]: offset },
+              },
+            },
+          };
+        }
+        if (prev.style === "typo") {
+          const { offsets, layout } = prev.typo;
+          return {
+            ...prev,
+            typo: {
+              ...prev.typo,
               offsets: {
                 ...offsets,
                 [layout]: { ...offsets[layout], [part]: offset },

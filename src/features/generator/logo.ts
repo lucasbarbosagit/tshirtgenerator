@@ -5,6 +5,7 @@ import { PALETTES } from "./brutal/design";
 import { type ArtPart } from "./brutal/renderBrutal";
 import { METAL_PALETTES } from "./metal/design";
 import { RETRO_PALETTES } from "./retro/design";
+import { TYPO_PALETTES } from "./typo/design";
 
 export const LOGO_HEIGHT = 120;
 
@@ -20,6 +21,12 @@ function logoColors(design: SideDesign) {
       METAL_PALETTES.find((item) => item.id === design.metal.palette) ??
       METAL_PALETTES[0];
     return { text: palette.bone, accent: palette.logo };
+  }
+  if (design.style === "typo") {
+    const palette =
+      TYPO_PALETTES.find((item) => item.id === design.typo.palette) ??
+      TYPO_PALETTES[0];
+    return { text: palette.main, accent: palette.accent };
   }
   if (design.style === "retro") {
     const { tones } =

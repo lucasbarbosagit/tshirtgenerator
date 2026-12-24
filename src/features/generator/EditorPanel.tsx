@@ -11,10 +11,12 @@ import { RetroArt, RetroText } from "./retro/RetroPanel";
 import { SeedField } from "./SeedField";
 import { STEPS, type StepId } from "./steps";
 import { type StyleId } from "./types";
+import { TypoArt, TypoText } from "./typo/TypoPanel";
 import { type GeneratorController } from "./useGeneratorState";
 
 const STYLES: { value: StyleId; label: string }[] = [
   { value: "brutal", label: "Brutalism" },
+  { value: "typo", label: "Só texto" },
   { value: "metal", label: "Gótico" },
   { value: "retro", label: "Retrô" },
   { value: "bootleg", label: "Bootleg" },
@@ -22,6 +24,7 @@ const STYLES: { value: StyleId; label: string }[] = [
 
 const PANELS = {
   brutal: { Art: BrutalArt, Text: BrutalText },
+  typo: { Art: TypoArt, Text: TypoText },
   metal: { Art: MetalArt, Text: MetalText },
   retro: { Art: RetroArt, Text: RetroText },
   bootleg: { Art: BootlegArt, Text: BootlegText },

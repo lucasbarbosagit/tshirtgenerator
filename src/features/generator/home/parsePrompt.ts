@@ -32,6 +32,13 @@ import {
   type RetroPinKey,
   type SceneId,
 } from "../retro/design";
+import {
+  TYPO_LAYOUTS,
+  TYPO_PALETTES,
+  TYPO_TEXT_LIMITS,
+  type TypoLayout,
+  type TypoPinKey,
+} from "../typo/design";
 import { type StyleId } from "../types";
 
 // Entende o pedido por palavras-chave, sem IA. O resultado (`Brief`) e o mesmo
@@ -49,6 +56,7 @@ export interface Brief {
   scene: SceneId | null;
   retroLayout: RetroLayout | null;
   metalLayout: MetalLayout | null;
+  typoLayout: TypoLayout | null;
   subject: SubjectId | null;
   hasWings: boolean;
   isMono: boolean;
@@ -57,6 +65,7 @@ export interface Brief {
   bootPins: BootPinKey[];
   retroPins: RetroPinKey[];
   metalPins: MetalPinKey[];
+  typoPins: TypoPinKey[];
   /** O que foi entendido, para mostrar a pessoa. */
   understood: string[];
   /** Pedidos que o gerador ainda nao atende. */
@@ -129,6 +138,24 @@ const METAL_COLORS: Vocabulary<string> = [
   ["plague", /\b(rox[oa]s?|violetas?)\b/],
 ];
 
+const TYPO_COLORS: Vocabulary<string> = [
+  ["red", /\bvermelh[oa]s?\b/],
+  ["butter", /\b(amarel[oa]s?|dourad[oa]s?)\b/],
+  ["blue", /\b(azul|azuis)\b/],
+  ["orange", /\blaranjas?\b/],
+  ["pink", /\b(rosa|pink)\b/],
+  ["bone", /\b(branc[oa]s?|preto e branco|pb|osso|bege)\b/],
+];
+
+const TYPO_LAYOUT_WORDS: Vocabulary<TypoLayout> = [
+  ["entry", /\b(dicionario|verbete|significado|definicao)\b/],
+  ["repeat", /\b(repetid[oa]s?|repetindo|repeticao|eco)\b/],
+  ["sliced", /\b(cortad[oa]s?|fatiad[oa]s?)\b/],
+  ["quiet", /\b(discret[oa]s?|minimalistas?|pequen[oa]s?|simples)\b/],
+  ["giant", /\b(gigantes?|enormes?|grandes?)\b/],
+  ["block", /\bblocos?\b/],
+];
+
 const METAL_LAYOUT_WORDS: Vocabulary<MetalLayout> = [
   ["tour", /\b(turne|datas|shows?|tour)\b/],
   ["logo", /\b(so o logo|so o nome|so letra|so escrito|logotipo)\b/],
@@ -181,6 +208,9 @@ const RETRO_WORDS =
 const BRUTAL_WORDS = /\b(neo[- ]?brutalis[mt][oa]?|brutalis[mt][oa]?|brutal)\b/;
 const BOOTLEG_WORDS =
   /\b(bootleg|rap|anos 90|homenagem|fotos?|nomes?|namorad[oa]|espos[oa]|marido|mae|pai|avo|filh[oa]s?|amig[oa]s?|casal|pets?|cachorr[oa]s?|gat[oa]s?|aniversario)\b/;
+
+const TYPO_WORDS =
+  /\b((so|somente|apenas) (o |um )?(texto|letras?|frases?|palavras?|escrit[oa])|tipografi(a|c[oa]s?)|lettering|frases?|verbete|dicionario|minimalistas?)\b/;
 
 /** Palavras que podem vir depois de "com" sem ser o assunto da imagem. */
 const NOT_A_SUBJECT = new Set(
@@ -243,6 +273,7 @@ const STYLE_LABELS: Record<StyleId, string> = {
   brutal: "Neo-brutalism",
   retro: "Retrô",
   metal: "Gótico",
+  typo: "Só texto",
   bootleg: "Bootleg",
 };
 
@@ -251,12 +282,18 @@ function findStyle(
   text: string,
   image: ImageId | null,
   scene: SceneId | null,
+  hasTitle: boolean,
 ): StyleId {
   if (BRUTAL_WORDS.test(text)) return "brutal";
   if (/\bbootleg\b/.test(text)) return "bootleg";
   if (METAL_WORDS.test(text)) return "metal";
   if (RETRO_WORDS.test(text)) return "retro";
+  if (TYPO_WORDS.test(text) && image === null) return "typo";
   if (BOOTLEG_WORDS.test(text) && image === null) return "bootleg";
+  // Pediu so um texto, sem nenhum desenho: a letra e a arte.
+  if (hasTitle && image === null && scene === null && !/\bcom\b/.test(text)) {
+    return find(text, LAYOUT_WORDS) || find(text, TREATMENTS) ? "brutal" : "typo";
+  }
   return scene !== null && image === null ? "retro" : "brutal";
 }
 
@@ -275,7 +312,7 @@ export function parsePrompt(prompt: string): Brief {
 
   const image = find(text, IMAGES);
   const scene = find(text, SCENE_WORDS);
-  const style = findStyle(text, image, scene);
+  const style = findStyle(text, image, scene, texts.length > 0);
   understood.push(STYLE_LABELS[style]);
 
   const [titleLimit, phraseLimit] = {
@@ -283,6 +320,7 @@ export function parsePrompt(prompt: string): Brief {
     bootleg: [BOOT_TEXT_LIMITS.name, BOOT_TEXT_LIMITS.tribute],
     retro: [RETRO_TEXT_LIMITS.headline, RETRO_TEXT_LIMITS.tagline],
     metal: [METAL_TEXT_LIMITS.band, METAL_TEXT_LIMITS.verse],
+    typo: [TYPO_TEXT_LIMITS.words, TYPO_TEXT_LIMITS.definition],
   }[style];
   const title = tidy(texts[0], titleLimit);
   const phrase = tidy(texts[1], phraseLimit);
@@ -295,6 +333,7 @@ export function parsePrompt(prompt: string): Brief {
     bootleg: { words: BOOT_COLORS, palettes: BOOT_PALETTES },
     retro: { words: RETRO_COLORS, palettes: RETRO_PALETTES },
     metal: { words: METAL_COLORS, palettes: METAL_PALETTES },
+    typo: { words: TYPO_COLORS, palettes: TYPO_PALETTES },
   }[style];
   const color = find(text, colors.words);
   const palettes: { id: string; label: string }[] = colors.palettes;
@@ -307,6 +346,8 @@ export function parsePrompt(prompt: string): Brief {
   const isBrutal = style === "brutal";
   const isRetro = style === "retro";
   const isMetal = style === "metal";
+  const isTypo = style === "typo";
+  const typoLayout = isTypo ? find(text, TYPO_LAYOUT_WORDS) : null;
   const metalLayout = isMetal ? find(text, METAL_LAYOUT_WORDS) : null;
   const subject =
     isMetal && (image === "skull" || image === "eye" || image === "flower")
@@ -329,6 +370,7 @@ export function parsePrompt(prompt: string): Brief {
     label(SCENES, isRetro ? scene : null),
     label(RETRO_LAYOUTS, retroLayout),
     label(METAL_LAYOUTS, metalLayout),
+    label(TYPO_LAYOUTS, typoLayout),
     label(PLACEMENTS, placement),
   ]) {
     if (found) understood.push(found);
@@ -336,6 +378,11 @@ export function parsePrompt(prompt: string): Brief {
 
   if (style === "bootleg") {
     notes.push("As fotos deste estilo entram no próximo passo, no editor.");
+  } else if (isTypo) {
+    if (image) notes.push("Este estilo é só letra: o desenho ficou de fora.");
+    if (typoLayout === "entry" && title && !phrase) {
+      notes.push("Escreva o significado no passo Texto do editor.");
+    }
   } else if (isRetro ? scene === null : isMetal ? !subject : !image) {
     const subject =
       /\b(?:(?:com|de)\s+(?:(?:um|uma|uns|umas)\s+)?|(?:um|uma)\s+)([a-z]{3,})/g;
@@ -374,6 +421,7 @@ export function parsePrompt(prompt: string): Brief {
     scene,
     retroLayout,
     metalLayout,
+    typoLayout,
     subject,
     hasWings,
     isMono,
@@ -401,6 +449,11 @@ export function parsePrompt(prompt: string): Brief {
       ...(color ? (["palette"] as const) : []),
       ...(subject ? (["subject"] as const) : []),
       ...(metalLayout ? (["layout"] as const) : []),
+    ],
+    typoPins: [
+      ...(title ? (["text"] as const) : []),
+      ...(color ? (["palette"] as const) : []),
+      ...(typoLayout ? (["layout"] as const) : []),
     ],
     understood,
     notes,

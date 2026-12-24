@@ -53,7 +53,11 @@ export type TextField =
   | "footnote"
   | "band"
   | "verse"
-  | "dates";
+  | "dates"
+  | "words"
+  | "caption"
+  | "grammar"
+  | "definition";
 
 export interface ArtPart {
   id: string;

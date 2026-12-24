@@ -12,6 +12,8 @@ import { METAL_LAYOUTS } from "./metal/design";
 import { renderMetal } from "./metal/renderMetal";
 import { RETRO_LAYOUTS } from "./retro/design";
 import { renderRetro } from "./retro/renderRetro";
+import { TYPO_LAYOUTS } from "./typo/design";
+import { renderTypo } from "./typo/renderTypo";
 import { type GeneratorState, type SideDesign } from "./types";
 
 export type { ArtPart, TextField };
@@ -54,7 +56,9 @@ function renderSide(
         ? renderRetro({ design: state.retro, ...input })
         : state.style === "metal"
           ? renderMetal({ design: state.metal, ...input })
-          : renderBrutal({ design: state.brutal, ...input });
+          : state.style === "typo"
+            ? renderTypo({ design: state.typo, seed, brand, draft })
+            : renderBrutal({ design: state.brutal, ...input });
   return { ...art, height: ART_HEIGHT };
 }
 
@@ -77,6 +81,10 @@ export function getArtName(design: SideDesign) {
   if (design.style === "metal") {
     const layout = METAL_LAYOUTS.find((item) => item.id === design.metal.layout);
     return `Gótico ${layout?.label ?? ""}`.trim();
+  }
+  if (design.style === "typo") {
+    const layout = TYPO_LAYOUTS.find((item) => item.id === design.typo.layout);
+    return `Só texto ${layout?.label ?? ""}`.trim();
   }
   if (design.style === "retro") {
     const layout = RETRO_LAYOUTS.find((item) => item.id === design.retro.layout);

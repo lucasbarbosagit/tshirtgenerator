@@ -13,7 +13,11 @@ import { type GeneratorState } from "./types";
 
 /** Foto unica, usada pelos estilos que viram reticula. */
 function getPhotoId(state: GeneratorState) {
-  if (state.kind !== "art" || state.style === "bootleg") return null;
+  if (
+    state.kind !== "art" ||
+    state.style === "bootleg" ||
+    state.style === "typo"
+  ) return null;
   return state[state.style].photoId;
 }
 

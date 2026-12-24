@@ -5,6 +5,7 @@ import {
   withStore,
 } from "../photoDatabase";
 import { type ToneMap } from "./tone";
+import { balanceTones } from "./toneBalance";
 
 // Fotos ficam apenas neste navegador (IndexedDB). O design guarda so o id.
 
@@ -13,34 +14,6 @@ const MAX_SIDE = 560;
 const loaded = new Map<string, ToneMap>();
 const pending = new Map<string, Promise<ToneMap | null>>();
 const listeners = new Set<() => void>();
-
-/** Media de uma janela quadrada, usada para realcar o contraste local. */
-function boxBlur(source: Float32Array, width: number, height: number, r: number) {
-  const pass = (input: Float32Array, horizontal: boolean) => {
-    const output = new Float32Array(input.length);
-    const length = horizontal ? width : height;
-    const lanes = horizontal ? height : width;
-    const at = (lane: number, i: number) =>
-      horizontal ? lane * width + i : i * width + lane;
-    for (let lane = 0; lane < lanes; lane += 1) {
-      let sum = 0;
-      let count = 0;
-      for (let i = -r; i < length; i += 1) {
-        if (i + r < length) {
-          sum += input[at(lane, i + r)];
-          count += 1;
-        }
-        if (i - r - 1 >= 0) {
-          sum -= input[at(lane, i - r - 1)];
-          count -= 1;
-        }
-        if (i >= 0) output[at(lane, i)] = sum / count;
-      }
-    }
-    return output;
-  };
-  return pass(pass(source, true), false);
-}
 
 async function toToneMap(file: Blob): Promise<ToneMap> {
   const bitmap = await createImageBitmap(file);
@@ -59,26 +32,14 @@ async function toToneMap(file: Blob): Promise<ToneMap> {
   const { data } = context.getImageData(0, 0, width, height);
   const gray = new Float32Array(width * height);
   const alpha = new Float32Array(width * height);
-  const visible: number[] = [];
   for (let i = 0; i < gray.length; i += 1) {
     gray[i] =
       (data[i * 4] * 0.299 + data[i * 4 + 1] * 0.587 + data[i * 4 + 2] * 0.114) /
       255;
     alpha[i] = data[i * 4 + 3] / 255;
-    if (alpha[i] >= 0.5) visible.push(gray[i]);
   }
 
-  // Niveis automaticos: reticula precisa de preto e branco de verdade.
-  visible.sort((a, b) => a - b);
-  const low = visible[Math.floor(visible.length * 0.02)] ?? 0;
-  const high = visible[Math.floor(visible.length * 0.98)] ?? 1;
-  const range = Math.max(0.05, high - low);
-  const blurred = boxBlur(gray, width, height, Math.round(MAX_SIDE / 28));
-  const tone = gray.map((value, i) => {
-    const boosted = value + (value - blurred[i]) * 0.6;
-    const level = Math.max(0, Math.min(1, (boosted - low) / range));
-    return level * level * (3 - 2 * level) * 0.55 + level * 0.45;
-  });
+  const tone = balanceTones(gray, alpha, width, height);
   return { width, height, tone, alpha };
 }
 

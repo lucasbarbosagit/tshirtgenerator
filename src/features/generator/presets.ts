@@ -2,6 +2,7 @@ import { pickBootDesign } from "./bootleg/design";
 import { pickDesign } from "./brutal/design";
 import { pickMetalDesign } from "./metal/design";
 import { pickRetroDesign } from "./retro/design";
+import { pickTypoDesign } from "./typo/design";
 import {
   type GeneratorState,
   type Side,
@@ -42,6 +43,7 @@ export function createSide(
     bootleg: pickBootDesign(seed),
     retro: pickRetroDesign(seed),
     metal: pickMetalDesign(seed),
+    typo: pickTypoDesign(seed),
     ...(kind === "logo" ? LOGO_PLACEMENT : ART_PLACEMENT),
   };
 }
@@ -59,7 +61,7 @@ export function createInitialState(seed = 20371): GeneratorState {
 }
 
 function toSideDesign(state: SideDesign): SideDesign {
-  const { kind, style, seed, brutal, bootleg, retro, metal } = state;
+  const { kind, style, seed, brutal, bootleg, retro, metal, typo } = state;
   const { scale, posX, posY } = state;
   return {
     kind,
@@ -69,6 +71,7 @@ function toSideDesign(state: SideDesign): SideDesign {
     bootleg,
     retro,
     metal,
+    typo,
     scale,
     posX,
     posY,
@@ -130,6 +133,7 @@ export function withPlacement(
           bootleg: pickBootDesign(seed, main.bootleg),
           retro: pickRetroDesign(seed, main.retro),
           metal: pickMetalDesign(seed, main.metal),
+          typo: pickTypoDesign(seed, main.typo),
         };
 
   const build = (a: SideDesign, b: SideDesign, side: Side) => {

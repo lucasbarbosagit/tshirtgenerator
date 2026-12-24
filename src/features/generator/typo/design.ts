@@ -1,0 +1,195 @@
+import { createRandom } from "../bootleg/design";
+import { type Offset } from "../types";
+
+export const TYPO_LAYOUTS = [
+  { id: "giant", label: "Gigante" },
+  { id: "block", label: "Bloco" },
+  { id: "quiet", label: "Discreta" },
+  { id: "repeat", label: "Repetida" },
+  { id: "sliced", label: "Cortada" },
+  { id: "entry", label: "Dicionário" },
+] as const;
+export type TypoLayout = (typeof TYPO_LAYOUTS)[number]["id"];
+
+export const TYPO_FONTS = [
+  { id: "condensed", label: "Estreita" },
+  { id: "grotesk", label: "Limpa" },
+  { id: "wide", label: "Larga" },
+  { id: "serif", label: "Clássica" },
+] as const;
+export type TypoFont = (typeof TYPO_FONTS)[number]["id"];
+
+export interface TypoPalette {
+  id: string;
+  label: string;
+  /** Elemento dominante. */
+  main: string;
+  /** Um unico detalhe por arte. */
+  accent: string;
+}
+
+export const TYPO_PALETTES: TypoPalette[] = [
+  { id: "bone", label: "Osso", main: "#f2eee3", accent: "#f2eee3" },
+  { id: "red", label: "Osso e vermelho", main: "#f2eee3", accent: "#f0341f" },
+  { id: "butter", label: "Amarelo", main: "#ffd447", accent: "#f2eee3" },
+  { id: "blue", label: "Osso e azul", main: "#f2eee3", accent: "#6f8dff" },
+  { id: "orange", label: "Laranja", main: "#ff6a2b", accent: "#f2eee3" },
+  { id: "pink", label: "Rosa", main: "#ffa6cf", accent: "#f2eee3" },
+];
+
+export const TYPO_PIN_KEYS = ["text", "layout", "font", "palette"] as const;
+export type TypoPinKey = (typeof TYPO_PIN_KEYS)[number];
+
+export const TYPO_TEXT_LIMITS = {
+  words: 80,
+  caption: 40,
+  grammar: 30,
+  definition: 110,
+};
+
+export interface TypoTexts {
+  words: string;
+  caption: string;
+  /** Classe da palavra e significado, usados so no Dicionario. */
+  grammar: string;
+  definition: string;
+}
+
+export interface TypoDesign extends TypoTexts {
+  layout: TypoLayout;
+  font: TypoFont;
+  palette: string;
+  wear: number;
+  pinned: TypoPinKey[];
+  offsets: Partial<Record<TypoLayout, Partial<Record<string, Offset>>>>;
+}
+
+const phrase = (words: string, caption = ""): TypoTexts => ({
+  words,
+  caption,
+  grammar: "",
+  definition: "",
+});
+const word = (
+  words: string,
+  caption: string,
+  grammar: string,
+  definition: string,
+): TypoTexts => ({ words, caption, grammar, definition });
+
+// Placas, avisos e palavras do dia a dia. Nada de frase motivacional.
+const COPY: TypoTexts[] = [
+  word("Gambiarra", "Provisório desde 2011", "substantivo feminino", "Conserto provisório que ninguém mais troca."),
+  word("Feriado", "Volto na terça", "substantivo masculino", "Dia em que o banco fecha e a praia enche."),
+  word("Preguiça", "Depois eu faço", "substantivo feminino", "Falta de vontade de começar. Também um bicho que dorme muito."),
+  word("Cafuné", "Só mais um pouco", "substantivo masculino", "Carinho feito com a ponta dos dedos na cabeça de alguém."),
+  word("Perrengue", "Rendeu história", "substantivo masculino", "Aperto que só tem graça depois que passa."),
+  word("Maresia", "Enferruja tudo", "substantivo feminino", "Cheiro de mar. Também o que acaba com a bicicleta de quem mora perto dele."),
+  word("Boteco", "Aberto até o último", "substantivo masculino", "Bar pequeno, de mesa na calçada e copo americano."),
+  phrase("Fiado só amanhã", "A gerência"),
+  phrase("Volto já", "Saí às 14h"),
+  phrase("Só mais cinco minutos", "06:55"),
+  phrase("Cuidado com o degrau"),
+  phrase("Hoje não", "Amanhã a gente vê"),
+  phrase("Empurre", "Puxe"),
+  phrase("Entrada pelos fundos", "Toque a campainha"),
+];
+
+export const pickTypoCopy = (seed: number) => COPY[seed % COPY.length];
+
+/**
+ * Texto escrito pela pessoa: o que sobrou da sugestao anterior sai junto,
+ * para a linha pequena nao falar de outra palavra.
+ */
+export function replaceWords(current: TypoTexts, words: string): TypoTexts {
+  const old = COPY.find((copy) => copy.words === current.words);
+  const drop = (key: "caption" | "grammar" | "definition") =>
+    old && old[key] === current[key] ? "" : current[key];
+  return {
+    words,
+    caption: drop("caption"),
+    grammar: drop("grammar"),
+    definition: drop("definition"),
+  };
+}
+
+const splitWords = (text: string) => text.trim().split(/\s+/).filter(Boolean);
+
+/** Composicoes que ficam boas com esse texto. */
+export function getFittingLayouts({
+  words,
+  definition,
+}: Pick<TypoTexts, "words" | "definition">): TypoLayout[] {
+  const list = splitWords(words);
+  const { length } = list.join(" ");
+  if (list.length <= 1) {
+    return [
+      "giant",
+      "repeat",
+      ...(length >= 3 ? (["sliced"] as const) : []),
+      ...(definition.trim() ? (["entry"] as const) : []),
+      "quiet",
+    ];
+  }
+  return [
+    "block",
+    "giant",
+    "quiet",
+    ...(length <= 26 ? (["sliced"] as const) : []),
+    ...(length <= 12 ? (["repeat"] as const) : []),
+  ];
+}
+
+/** Letra larga em palavra comprida vira tira fina: ai sobram as estreitas. */
+export function getFittingFonts(
+  words: string,
+  layout: TypoLayout,
+): TypoFont[] {
+  if (layout === "entry") return ["serif", "grotesk"];
+  if (layout === "quiet") return ["grotesk", "serif", "wide"];
+  const longest = Math.max(0, ...splitWords(words).map((item) => item.length));
+  if (layout === "giant" && longest > 6) return ["condensed"];
+  if (layout === "block") return ["condensed", "grotesk", "wide", "serif"];
+  if (layout === "sliced") {
+    return longest > 5 ? ["condensed"] : ["condensed", "grotesk"];
+  }
+  return longest > 8 ? ["condensed", "grotesk"] : ["condensed", "grotesk", "wide"];
+}
+
+export function pickTypoDesign(
+  seed: number,
+  current?: TypoDesign,
+): TypoDesign {
+  const random = createRandom(seed + 26);
+  // Todos os sorteios acontecem sempre, para fixar um item nao mudar os outros.
+  const [forLayout, forFont, forPalette] = [random(), random(), random()];
+  const pick = <T>(items: readonly T[], roll: number) =>
+    items[Math.floor(roll * items.length)];
+  const keep = (key: TypoPinKey) => current?.pinned.includes(key) ?? false;
+
+  const texts: TypoTexts =
+    current && keep("text") ? current : pickTypoCopy(seed);
+  const layout =
+    current && keep("layout")
+      ? current.layout
+      : pick(getFittingLayouts(texts), forLayout);
+
+  return {
+    words: texts.words,
+    caption: texts.caption,
+    grammar: texts.grammar,
+    definition: texts.definition,
+    layout,
+    font:
+      current && keep("font")
+        ? current.font
+        : pick(getFittingFonts(texts.words, layout), forFont),
+    palette:
+      current && keep("palette")
+        ? current.palette
+        : pick(TYPO_PALETTES, forPalette).id,
+    wear: current?.wear ?? 0,
+    pinned: current?.pinned ?? [],
+    offsets: {},
+  };
+}
