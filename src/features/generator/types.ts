@@ -56,7 +56,41 @@ export interface GeneratorLayer {
   props?: LayerProps;
 }
 
+/** Pecas da arte que podem ser arrastadas no modo de edicao. */
+export type PartId =
+  | "geometry"
+  | "brand"
+  | "tech"
+  | "title"
+  | "panels"
+  | "bar"
+  | "footer"
+  | "formula"
+  | "infobox"
+  | "scene"
+  | "labels";
+
+export interface Offset {
+  x: number;
+  y: number;
+}
+
+export interface DesignEdits {
+  offsets: Partial<Record<LayoutType, Partial<Record<PartId, Offset>>>>;
+  /** Graus somados a rotacao sorteada pela seed. */
+  geometryRotation: number;
+  /** Multiplicador sobre a escala sorteada pela seed. */
+  geometryScale: number;
+  /** null = cor sorteada pela seed (Diagrama). */
+  accentColor: string | null;
+  /** null = paleta sorteada pela seed (Drake). */
+  cosmosPalette: number | null;
+  drakeTitle: string;
+  drakeDesc: string;
+}
+
 export interface GeneratorState {
+  designId: string;
   seed: number;
   geometry: GeometryType;
   layoutIndex: number;
@@ -71,4 +105,11 @@ export interface GeneratorState {
   detail: number;
   layers: GeneratorLayer[];
   selectedLayerId: LayerId;
+  edits: DesignEdits;
+}
+
+export interface GalleryEntry {
+  id: string;
+  state: GeneratorState;
+  favorite: boolean;
 }

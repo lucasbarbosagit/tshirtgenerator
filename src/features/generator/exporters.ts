@@ -1,23 +1,52 @@
-import { type GeneratorState, type LayoutType } from "./types";
+import { buildEmbeddedFontCss } from "./fontEmbedding";
+import { getLayoutName } from "./presets";
+import { renderGeneratorArt } from "./renderer";
+import { type GeneratorState } from "./types";
 
-function sanitizeName(value: string) {
-  return value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9-_]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+export const PNG_WIDTHS = [1200, 2400, 3600] as const;
+export type PngWidth = (typeof PNG_WIDTHS)[number];
+
+export interface ExportOptions {
+  transparent: boolean;
 }
 
-function makeBaseFilename(state: GeneratorState, layoutName: LayoutType) {
+export interface ExportResult {
+  /** false quando as fontes nao puderam ser baixadas (ex.: sem internet). */
+  fontsEmbedded: boolean;
+}
+
+function makeBaseFilename(state: GeneratorState) {
   const seed = String(state.seed).padStart(5, "0");
-  const geo = sanitizeName(state.geometry);
-  const layout = sanitizeName(layoutName);
-  return `stmpd-${geo}-${layout}-${seed}`;
+  const layout = getLayoutName(state.layoutIndex).toLowerCase();
+  return `stmpd-${state.geometry}-${layout}-${seed}`;
 }
 
-function makeSvgDocument(artMarkup: string) {
-  return `<svg viewBox="0 0 400 480" xmlns="http://www.w3.org/2000/svg">${artMarkup}</svg>`;
+async function makeSvgDocument(
+  state: GeneratorState,
+  { transparent }: ExportOptions,
+  size = "",
+) {
+  const source = transparent
+    ? {
+        ...state,
+        layers: state.layers.map((layer) =>
+          layer.id === "bg" ? { ...layer, visible: false } : layer,
+        ),
+      }
+    : state;
+  const art = renderGeneratorArt(source, getLayoutName(state.layoutIndex));
+
+  let fontCss = "";
+  try {
+    fontCss = await buildEmbeddedFontCss(art);
+  } catch (error) {
+    console.warn("Exportando sem fontes embutidas", error);
+  }
+  const style = fontCss ? `<style>${fontCss}</style>` : "";
+  return {
+    svg: `<svg viewBox="0 0 400 480"${size} xmlns="http://www.w3.org/2000/svg">${style}${art}</svg>`,
+    fontsEmbedded: fontCss !== "",
+  };
 }
 
 function triggerDownload(blob: Blob, filename: string) {
@@ -28,65 +57,62 @@ function triggerDownload(blob: Blob, filename: string) {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(href);
+  window.setTimeout(() => URL.revokeObjectURL(href), 1000);
 }
 
-export function exportArtAsSvg(
-  artMarkup: string,
+export async function exportArtAsSvg(
   state: GeneratorState,
-  layoutName: LayoutType,
-) {
-  const svg = makeSvgDocument(artMarkup);
-  const filename = `${makeBaseFilename(state, layoutName)}.svg`;
-  triggerDownload(new Blob([svg], { type: "image/svg+xml" }), filename);
+  options: ExportOptions,
+): Promise<ExportResult> {
+  const { svg, fontsEmbedded } = await makeSvgDocument(state, options);
+  triggerDownload(
+    new Blob([svg], { type: "image/svg+xml" }),
+    `${makeBaseFilename(state)}.svg`,
+  );
+  return { fontsEmbedded };
 }
 
 export async function exportArtAsPng(
-  artMarkup: string,
   state: GeneratorState,
-  layoutName: LayoutType,
-  width = 1200,
-  height = 1440,
-) {
-  const svg = makeSvgDocument(artMarkup);
+  options: ExportOptions & { width: PngWidth },
+): Promise<ExportResult> {
+  const { width, transparent } = options;
+  const height = width * 1.2;
+  const { svg, fontsEmbedded } = await makeSvgDocument(
+    state,
+    options,
+    ` width="${width}" height="${height}"`,
+  );
   const sourceUrl = URL.createObjectURL(
     new Blob([svg], { type: "image/svg+xml" }),
   );
 
   try {
-    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () =>
-        reject(new Error("Falha ao carregar SVG para exportacao PNG"));
-      img.src = sourceUrl;
-    });
+    const image = new Image();
+    image.src = sourceUrl;
+    await image.decode();
 
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      throw new Error("Canvas 2D indisponivel para exportacao PNG");
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas 2D indisponivel");
+    if (!transparent) {
+      context.fillStyle = "#000";
+      context.fillRect(0, 0, width, height);
     }
+    context.drawImage(image, 0, 0, width, height);
 
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, width, height);
-    ctx.drawImage(image, 0, 0, width, height);
-
-    const pngBlob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((blob) => {
-        if (!blob) {
-          reject(new Error("Falha ao gerar PNG"));
-          return;
-        }
-        resolve(blob);
-      }, "image/png");
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (result) =>
+          result ? resolve(result) : reject(new Error("Falha ao gerar PNG")),
+        "image/png",
+      );
     });
-
-    const filename = `${makeBaseFilename(state, layoutName)}.png`;
-    triggerDownload(pngBlob, filename);
+    triggerDownload(blob, `${makeBaseFilename(state)}-${width}px.png`);
   } finally {
     URL.revokeObjectURL(sourceUrl);
   }
+  return { fontsEmbedded };
 }

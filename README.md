@@ -10,16 +10,20 @@ A seed-based t-shirt design generator for **STMPD RCRDS**. Each seed produces a 
 
 - **4 layouts** — Griffith, Bebop, Diagrama, Drake
 - **2 geometries** — Merkaba, Sri Yantra
-- **Seed-driven RNG** — reproducible designs from a 5-digit seed
+- **Seed-driven RNG** — type a seed of up to 5 digits to reproduce a design
+- **Art editing** — drag pieces on the shirt, rotate and scale the geometry, change accent color, palette and texts
+- **Undo / redo** — up to 50 steps
+- **History and favorites** — last 14 designs plus all favorites, saved in the browser
 - **Layer system** — visibility, lock, reorder, per-layer color/opacity/size/tracking
-- **Style presets** — Soft / Balanced / Aggressive per layout
-- **Export** — SVG and PNG
+- **Style presets** — soft / balanced / aggressive per layout
+- **Export** — SVG and PNG (1200, 2400 or 3600 px wide) with embedded fonts and optional transparent background
 
 ## Stack
 
 - React + TypeScript + Vite
-- SVG renderer (`renderer.ts`) — generates all art as SVG strings
-- Legacy HTML version preserved in `public/legacy/` as visual reference
+- `src/features/generator/renderer.ts` — generates all art as SVG strings
+- `src/features/generator/designStore.ts` — design state, undo/redo and history
+- `src/features/generator/presets.ts` — default values and style presets
 
 ## Getting started
 
@@ -36,9 +40,14 @@ npm run build
 
 ## Usage
 
-The app opens in **Legacy** mode by default (the original HTML generator). Switch to **React** mode to use the new component-based version with the layer panel and export tools.
+Work is saved automatically in the browser. Fonts come from Google Fonts, so exporting with the right fonts needs an internet connection.
 
-Use keyboard shortcuts in React mode:
+Keyboard shortcuts:
+
 - `G` — generate new seed
+- `E` — toggle art editing (arrow keys move the focused piece, `Shift` moves 10 units)
+- `F` — favorite the current design
 - `P` — apply style preset
 - `R` — reset visual state
+- `Ctrl+Z` / `Ctrl+Shift+Z` — undo / redo
+- `+` / `-` / `0` — zoom in, zoom out, reset zoom (the mouse wheel also zooms)

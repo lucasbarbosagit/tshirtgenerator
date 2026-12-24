@@ -1,0 +1,130 @@
+import {
+  useRef,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import { LAYOUT_PARTS } from "./parts";
+import { type Offset, type PartId } from "./types";
+import { type GeneratorController } from "./useGeneratorState";
+
+const ART_WIDTH = 400;
+const ART_HEIGHT = 480;
+
+const ARROWS: Record<string, Offset> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+};
+
+interface DragSession {
+  part: PartId;
+  tag: string;
+  startX: number;
+  startY: number;
+  origin: Offset;
+  unitsPerPixel: number;
+}
+
+interface EditHandlesProps {
+  generator: GeneratorController;
+  selectedPart: PartId | null;
+  onSelectPart: (part: PartId) => void;
+}
+
+export function EditHandles({
+  generator,
+  selectedPart,
+  onSelectPart,
+}: EditHandlesProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<DragSession | null>(null);
+  const { state, layoutName, setPartOffset } = generator;
+  const offsets = state.edits.offsets[layoutName] ?? {};
+
+  const startDrag = (
+    event: ReactPointerEvent<HTMLButtonElement>,
+    part: PartId,
+    origin: Offset,
+  ) => {
+    if (event.button !== 0 || !containerRef.current) return;
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    onSelectPart(part);
+    dragRef.current = {
+      part,
+      // Tag unica por arraste: o movimento inteiro e um passo de desfazer.
+      tag: `drag:${part}:${event.timeStamp}`,
+      startX: event.clientX,
+      startY: event.clientY,
+      origin,
+      unitsPerPixel:
+        ART_WIDTH / containerRef.current.getBoundingClientRect().width,
+    };
+  };
+
+  const moveDrag = (event: ReactPointerEvent) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    setPartOffset(
+      drag.part,
+      {
+        x: Math.round(
+          drag.origin.x + (event.clientX - drag.startX) * drag.unitsPerPixel,
+        ),
+        y: Math.round(
+          drag.origin.y + (event.clientY - drag.startY) * drag.unitsPerPixel,
+        ),
+      },
+      drag.tag,
+    );
+  };
+
+  const endDrag = () => {
+    dragRef.current = null;
+  };
+
+  const nudge = (event: ReactKeyboardEvent, part: PartId, offset: Offset) => {
+    const arrow = ARROWS[event.key];
+    if (!arrow) return;
+    event.preventDefault();
+    const step = event.shiftKey ? 10 : 1;
+    setPartOffset(
+      part,
+      { x: offset.x + arrow.x * step, y: offset.y + arrow.y * step },
+      `nudge:${part}`,
+    );
+  };
+
+  return (
+    <div className="edit-handles" ref={containerRef}>
+      {LAYOUT_PARTS[layoutName].map((part) => {
+        const offset = offsets[part.id] ?? { x: 0, y: 0 };
+        return (
+          <button
+            key={part.id}
+            type="button"
+            className="edit-handle"
+            data-selected={part.id === selectedPart || undefined}
+            aria-label={`Mover ${part.label}`}
+            style={{
+              left: `${((part.x + offset.x) / ART_WIDTH) * 100}%`,
+              top: `${((part.y + offset.y) / ART_HEIGHT) * 100}%`,
+              width: `${(part.w / ART_WIDTH) * 100}%`,
+              height: `${(part.h / ART_HEIGHT) * 100}%`,
+            }}
+            onFocus={() => onSelectPart(part.id)}
+            onPointerDown={(event) => startDrag(event, part.id, offset)}
+            onPointerMove={moveDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onDoubleClick={() => setPartOffset(part.id, { x: 0, y: 0 })}
+            onKeyDown={(event) => nudge(event, part.id, offset)}
+          >
+            <span>{part.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

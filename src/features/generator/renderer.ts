@@ -1,4 +1,17 @@
-import { type GeneratorState, type LayoutType } from "./types";
+import {
+  type GeneratorState,
+  type LayerId,
+  type LayoutType,
+  type PartId,
+} from "./types";
+
+function escapeXml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
 function mkRng(seed: number) {
   let s = seed >>> 0;
@@ -128,6 +141,8 @@ function drawSriya(
     }
   }
 
+  o += `<circle cx="${cx}" cy="${cy}" r="${(r * 0.58).toFixed(2)}" fill="none" stroke="${col}" stroke-width="${(sw * 0.5).toFixed(2)}" opacity=".55"/>`;
+
   const upTris = [0.54, 0.4, 0.27, 0.16];
   const downTris = [0.6, 0.46, 0.34, 0.22, 0.11];
 
@@ -198,6 +213,7 @@ function buildCosmosScene(
   w: number,
   h: number,
   uid: string,
+  forcedPalette: number | null,
 ): string {
   let o = "";
 
@@ -208,7 +224,9 @@ function buildCosmosScene(
     ["#08060f", "#120a20"],
     ["#0a0c04", "#161a06"],
   ];
-  const pal = pals[Math.floor(r() * pals.length)];
+  // Sempre consome o sorteio: trocar a paleta nao muda o resto da cena.
+  const seededPalette = Math.floor(r() * pals.length);
+  const pal = pals[forcedPalette ?? seededPalette] ?? pals[seededPalette];
 
   const nebCols = ["#1a3a6a", "#2a1a6a", "#0a3a2a", "#4a1a0a", "#1a1a5a"];
   const nebCol = nebCols[Math.floor(r() * nebCols.length)];
@@ -336,9 +354,9 @@ export function renderGeneratorArt(
   const seedText = String(state.seed).padStart(5, "0");
   const geoLabel = state.geometry === "merkaba" ? "MERKABA" : "SRI YANTRA";
   const style = layoutName.toLowerCase();
-  const layerVisible = (id: GeneratorState["layers"][number]["id"]) =>
+  const layerVisible = (id: LayerId) =>
     state.layers.find((layer) => layer.id === id)?.visible ?? true;
-  const layerProps = (id: GeneratorState["layers"][number]["id"]) =>
+  const layerProps = (id: LayerId) =>
     state.layers.find((layer) => layer.id === id)?.props;
 
   const frameStroke = layerProps("frame")?.strokeColor || "#ffffff";
@@ -367,29 +385,37 @@ export function renderGeneratorArt(
       family: "'Bebas Neue',sans-serif",
       weight: "400",
       style: "normal",
-      ls: "4",
+      ls: "2",
     },
     playfair: {
       family: "'Playfair Display',serif",
-      weight: "700",
-      style: "normal",
-      ls: "2",
+      weight: "900",
+      style: "italic",
+      ls: "-1",
     },
     cormorant: {
       family: "'Cormorant Garamond',serif",
-      weight: "400",
+      weight: "300",
       style: "italic",
       ls: "3",
     },
   };
   const F = FONT_MAP[state.titleFont] || FONT_MAP.bebas;
 
-  let bg = `<rect width="400" height="480" fill="${bgColor}" opacity="${bgOpacity.toFixed(2)}"/>`;
+  const bg = `<rect width="400" height="480" fill="${bgColor}" opacity="${bgOpacity.toFixed(2)}"/>`;
   let frame = "";
   let geometry = "";
   let brand = "";
   const meta = `<text x="24" y="466" font-family="'Share Tech Mono',monospace" font-size="${metaSize.toFixed(2)}" letter-spacing="${metaTracking.toFixed(2)}" fill="${metaColor}" opacity="${metaOpacity.toFixed(2)}">${footerText}</text>`;
-  const brandText = state.brand || "STMPD";
+  const brandRaw = state.noBrand ? "" : state.brand.trim();
+  const brandText = escapeXml(brandRaw);
+  const { edits } = state;
+  const offsets = edits.offsets[layoutName] ?? {};
+  const part = (id: PartId, markup: string) => {
+    const offset = offsets[id];
+    if (!offset || (offset.x === 0 && offset.y === 0)) return markup;
+    return `<g transform="translate(${offset.x},${offset.y})">${markup}</g>`;
+  };
 
   if (style === "griffith") {
     const BX = 52,
@@ -407,9 +433,9 @@ export function renderGeneratorArt(
     const rawCX = BX + BW * 0.52 + (GR() - 0.5) * 2 * maxDrift + state.posX; // R3
     const rawCY =
       BY + BH * 0.46 + (GR() - 0.5) * 2 * maxDrift * 0.7 + state.posY; // R4
-    const baseRot = Math.floor(GR() * 72) * 5; // R5
+    const baseRot = Math.floor(GR() * 72) * 5 + edits.geometryRotation; // R5
     const baseSw = 0.6 + GR() * 1.2; // R6
-    const geoR_raw = Math.min(BW, BH) * baseScale * scaleMult;
+    const geoR_raw = Math.min(BW, BH) * baseScale * scaleMult * edits.geometryScale;
     const safeX1 = BX + 8,
       safeX2 = BX + BW - 8;
     const safeY1 = BY + 8,
@@ -431,45 +457,48 @@ export function renderGeneratorArt(
       state.geometry === "merkaba"
         ? drawMerkaba(geoCX, geoCY, geoR, state.detail, finalSw, geometryColor)
         : drawSriya(geoCX, geoCY, geoR, state.detail, finalSw, geometryColor);
-    geometry = `<g transform="rotate(${baseRot},${geoCX.toFixed(1)},${geoCY.toFixed(1)})" opacity="${geometryOpacity.toFixed(2)}">${geoContent}</g>`;
+    geometry = part(
+      "geometry",
+      `<g transform="rotate(${baseRot},${geoCX.toFixed(1)},${geoCY.toFixed(1)})" opacity="${geometryOpacity.toFixed(2)}">${geoContent}</g>`,
+    );
 
     frame += `<rect x="${BX}" y="${BY}" width="${BW}" height="${BH}" fill="none" stroke="${frameStroke}" stroke-width="${(1 * frameStrokeScale).toFixed(2)}" opacity="${frameOpacity.toFixed(2)}"/>`;
     frame += `<rect x="${BX + 5}" y="${BY + 5}" width="${BW - 10}" height="${BH - 10}" fill="none" stroke="${frameStroke}" stroke-width="${(0.2 * frameStrokeScale).toFixed(2)}" opacity="${(frameOpacity * 0.2).toFixed(2)}"/>`;
-    const ss = seedText.slice(0, 2);
     const techLines = [
       `SACRED GEOMETRY // ${geoLabel}`,
       `\u03C6 = 1.6180339887  \u03C0 = 3.14159`,
       ``,
       `PATTERN: RADIAL SYMMETRY`,
-      `SYM: ${sym}   DIM: \u221E   REF: ${ss}`,
+      `SYM: ${sym}   DIM: \u221E   REF: ${seedText}`,
     ];
+    let tech = "";
     techLines.forEach((line, i) => {
       if (!line) return;
-      frame += `<text x="${BX + 10}" y="${BY + 16 + i * 11}" font-family="'Share Tech Mono',monospace" font-size="6" fill="${frameStroke}" opacity="${(i === 0 ? frameOpacity * 0.65 : frameOpacity * 0.35).toFixed(2)}">${line}</text>`;
+      tech += `<text x="${BX + 10}" y="${BY + 16 + i * 11}" font-family="'Share Tech Mono',monospace" font-size="6" fill="${frameStroke}" opacity="${(i === 0 ? frameOpacity * 0.65 : frameOpacity * 0.35).toFixed(2)}">${line}</text>`;
     });
+    frame += part("tech", tech);
     frame += `<line x1="${BX}" y1="${sepY}" x2="${BX + BW}" y2="${sepY}" stroke="${frameStroke}" stroke-width="${(0.6 * frameStrokeScale).toFixed(2)}" opacity="${(frameOpacity * 0.3).toFixed(2)}"/>`;
-    frame += `<text x="${BX + BW - 10}" y="${BY + BH - 10}" font-family="'Bebas Neue',sans-serif" font-size="52" fill="${frameStroke}" opacity="${(frameOpacity * 0.08).toFixed(2)}" text-anchor="end" letter-spacing="-1">${ss}</text>`;
+    frame += `<text x="${BX + BW - 10}" y="${BY + BH - 10}" font-family="'Bebas Neue',sans-serif" font-size="52" fill="${frameStroke}" opacity="${(frameOpacity * 0.08).toFixed(2)}" text-anchor="end" letter-spacing="-1">${seedText}</text>`;
     const sideLabel =
       state.geometry === "merkaba"
         ? "MERKABA SACRED SERIES"
         : "SRI YANTRA SACRED SERIES";
     frame += `<text x="${BX + BW - 8}" y="${BY + BH / 2}" font-family="'Share Tech Mono',monospace" font-size="6" fill="${frameStroke}" opacity="${(frameOpacity * 0.2).toFixed(2)}" text-anchor="middle" transform="rotate(90,${BX + BW - 8},${BY + BH / 2})" letter-spacing="3">${sideLabel}</text>`;
     frame += `<text x="${BX + 10}" y="${sepY + 18}" font-family="'Share Tech Mono',monospace" font-size="5.8" fill="${frameStroke}" opacity="${(frameOpacity * 0.45).toFixed(2)}" letter-spacing="1">HANDMADE IN BRAZIL</text>`;
-    frame += `<text x="${BX + 10}" y="${sepY + 30}" font-family="'Share Tech Mono',monospace" font-size="5.5" fill="${frameStroke}" opacity="${(frameOpacity * 0.28).toFixed(2)}">${geoLabel} \u2014 S\u00C9RIE ${ss}</text>`;
+    frame += `<text x="${BX + 10}" y="${sepY + 30}" font-family="'Share Tech Mono',monospace" font-size="5.5" fill="${frameStroke}" opacity="${(frameOpacity * 0.28).toFixed(2)}">${geoLabel} \u2014 S\u00C9RIE ${seedText}</text>`;
     frame += `<text x="${BX}" y="462" font-family="'Share Tech Mono',monospace" font-size="5" fill="${frameStroke}" opacity="${(frameOpacity * 0.18).toFixed(2)}" letter-spacing="1.5">stmpd.co</text>`;
     frame += `<text x="${BX + BW}" y="462" font-family="'Share Tech Mono',monospace" font-size="5" fill="${frameStroke}" opacity="${(frameOpacity * 0.18).toFixed(2)}" text-anchor="end">NO.${seedText}</text>`;
   }
 
   if (style === "bebop") {
-    const titleText =
-      !state.noBrand && state.brand && state.brand.trim()
-        ? state.brand.trim()
-        : geoLabel;
+    const titleText = brandRaw || geoLabel;
     const tlen = titleText.length;
     const tfs = tlen <= 5 ? 64 : tlen <= 8 ? 52 : tlen <= 11 ? 42 : 34;
     const titleY = Math.round(22 + tfs * 0.85);
-    frame += `<text x="22" y="${titleY}" font-family="${F.family}" font-size="${tfs}" font-weight="${F.weight}" font-style="${F.style}" fill="${frameStroke}" letter-spacing="${F.ls}">${titleText}</text>`;
-    frame += `<text x="24" y="${titleY + 16}" font-family="'Share Tech Mono',monospace" font-size="7.5" fill="${frameStroke}" opacity="${(frameOpacity * 0.55).toFixed(2)}" letter-spacing="2">${geoLabel}</text>`;
+    const title = `<text x="22" y="${titleY}" font-family="${F.family}" font-size="${tfs}" font-weight="${F.weight}" font-style="${F.style}" fill="${brandColor}" opacity="${Math.min(1, brandOpacity / 0.9).toFixed(2)}" letter-spacing="${F.ls}">${escapeXml(titleText)}</text>`;
+    const subtitle = `<text x="24" y="${titleY + 16}" font-family="'Share Tech Mono',monospace" font-size="7.5" fill="${frameStroke}" opacity="${(frameOpacity * 0.55).toFixed(2)}" letter-spacing="2">${geoLabel}</text>`;
+    brand = part("title", title);
+    frame += part("title", subtitle);
 
     const rBlock = [
       `NO. ${seedText}`,
@@ -500,14 +529,15 @@ export function renderGeneratorArt(
       { x: colR_x, y: panelTop + panelH + 6, w: colR_w, h: panelH },
     ];
 
+    let panels = "";
     allPanels.forEach((p, i) => {
       const prng = mkRng(state.seed + i * 4999 + 1);
       const P = () => prng();
       const pcx = p.x + p.w / 2;
       const pcy = p.y + p.h / 2;
       const scaleBase = i < 2 ? 0.6 + P() * 0.28 : 0.5 + P() * 0.25;
-      const maxR = (Math.min(p.w, p.h) / 2) * scaleBase;
-      const rotDeg = Math.floor(P() * 24) * 15;
+      const maxR = (Math.min(p.w, p.h) / 2) * scaleBase * edits.geometryScale;
+      const rotDeg = Math.floor(P() * 24) * 15 + edits.geometryRotation;
       const pSw = (0.45 + P() * 0.95) * geometryStrokeScale;
       const pDet = [
         state.detail,
@@ -525,20 +555,24 @@ export function renderGeneratorArt(
       const bgFill = whiteBg ? "#fff" : "#000";
       const labelCo = whiteBg ? "#000" : frameStroke;
       const clipId = `bbc${state.seed}i${i}`;
-      frame += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h.toFixed(1)}" fill="${bgFill}"/>`;
-      frame += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h.toFixed(1)}" fill="none" stroke="${frameStroke}" stroke-width=".8"/>`;
-      frame += `<defs><clipPath id="${clipId}"><rect x="${p.x + 1}" y="${p.y + 1}" width="${p.w - 2}" height="${(p.h - 2).toFixed(1)}"/></clipPath></defs>`;
+      panels += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h.toFixed(1)}" fill="${bgFill}"/>`;
+      panels += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h.toFixed(1)}" fill="none" stroke="${frameStroke}" stroke-width=".8"/>`;
+      panels += `<defs><clipPath id="${clipId}"><rect x="${p.x + 1}" y="${p.y + 1}" width="${p.w - 2}" height="${(p.h - 2).toFixed(1)}"/></clipPath></defs>`;
       const rotAttr = rotDeg
         ? ` transform="rotate(${rotDeg},${pcx.toFixed(1)},${pcy.toFixed(1)})"`
         : "";
-      frame += `<g clip-path="url(#${clipId})"${rotAttr}>`;
-      frame +=
+      panels += `<g clip-path="url(#${clipId})"${rotAttr}>`;
+      panels +=
         state.geometry === "merkaba"
           ? drawMerkaba(pcx, pcy, maxR, pDet, pSw, geoCo)
           : drawSriya(pcx, pcy, maxR, pDet, pSw, geoCo);
-      frame += `</g>`;
-      frame += `<text x="${p.x + 5}" y="${(p.y + p.h - 5).toFixed(1)}" font-family="'Share Tech Mono',monospace" font-size="5.2" fill="${labelCo}" opacity=".4">${panelLabels[i]}</text>`;
+      panels += `</g>`;
+      panels += `<text x="${p.x + 5}" y="${(p.y + p.h - 5).toFixed(1)}" font-family="'Share Tech Mono',monospace" font-size="5.2" fill="${labelCo}" opacity=".4">${panelLabels[i]}</text>`;
     });
+    geometry = part(
+      "panels",
+      `<g opacity="${geometryOpacity.toFixed(2)}">${panels}</g>`,
+    );
 
     const vtx = colR_x + colR_w + 14;
     const vty_mid = panelTop + totalH / 2;
@@ -553,14 +587,14 @@ export function renderGeneratorArt(
     frame += `<text x="22" y="${footY + 14}" font-family="'Share Tech Mono',monospace" font-size="5.5" fill="${frameStroke}" opacity="${(frameOpacity * 0.22).toFixed(2)}" letter-spacing="1.5">HANDMADE IN BRAZIL</text>`;
     frame += `<text x="378" y="${footY + 14}" font-family="'Share Tech Mono',monospace" font-size="5.5" fill="${frameStroke}" opacity="${(frameOpacity * 0.22).toFixed(2)}" text-anchor="end">stmpd.co // NO.${seedText}</text>`;
 
-    geometry = ""; // geometry embedded in panels above
   }
 
   if (style === "diagrama") {
     const ACCENTS = ["#39ff6e", "#00cfff", "#ff6b00", "#ff3c6e", "#c8ff00"];
     const diagRng = mkRng(state.seed);
     const DRi = (a: number, b: number) => Math.floor(a + diagRng() * (b - a));
-    const ac = ACCENTS[DRi(0, ACCENTS.length)];
+    const seededAccent = ACCENTS[DRi(0, ACCENTS.length)];
+    const ac = edits.accentColor ?? seededAccent;
     const subjectId = `${String.fromCharCode(65 + DRi(0, 26))}${String.fromCharCode(65 + DRi(0, 26))}${DRi(10, 99)}${String.fromCharCode(65 + DRi(0, 26))}${DRi(100, 999)}`;
     const altCode = `ALT_${DRi(10, 99)}${String.fromCharCode(65 + DRi(0, 26))}${DRi(1000, 9999)}.${String.fromCharCode(65 + DRi(0, 26))}${DRi(10, 99)}`;
     const errCount = DRi(0, 5);
@@ -569,27 +603,30 @@ export function renderGeneratorArt(
     const freq = `${DRi(100, 999)}.${DRi(10, 99)}`;
 
     const tfs = geoLabel.length <= 8 ? 34 : geoLabel.length <= 14 ? 28 : 22;
-    frame += `<text x="20" y="${14 + tfs * 0.78}" font-family="'Bebas Neue',sans-serif" font-size="${tfs}" fill="${frameStroke}" letter-spacing="6">${geoLabel}</text>`;
+    const title = `<text x="20" y="${14 + tfs * 0.78}" font-family="'Bebas Neue',sans-serif" font-size="${tfs}" fill="${frameStroke}" letter-spacing="6">${geoLabel}</text>`;
+    frame += part("title", title);
 
-    const bar1Y = Math.round(14 + tfs * 0.78 + 5);
-    frame += `<rect x="20" y="${bar1Y}" width="360" height="13" fill="${ac}"/>`;
+    const bar1Y = 14 + tfs * 0.78 + 5;
+    let bar = "";
+    bar += `<rect x="20" y="${bar1Y}" width="360" height="13" fill="${ac}"/>`;
     const nBlocks = 18;
     const nFilled = Math.round((progress / 100) * nBlocks);
     let barStr = "";
     for (let i = 0; i < nBlocks; i++)
       barStr += i < nFilled ? "\u2588" : "\u2591";
-    frame += `<text x="26" y="${bar1Y + 9.5}" font-family="'Share Tech Mono',monospace" font-size="6.5" fill="#000">/STATUS&gt;</text>`;
-    frame += `<text x="112" y="${bar1Y + 9.5}" font-family="'Share Tech Mono',monospace" font-size="6" fill="#000">${barStr}</text>`;
-    frame += `<text x="287" y="${bar1Y + 9.5}" font-family="'Share Tech Mono',monospace" font-size="6.5" fill="#000">/TEST PROGRESS&gt;</text>`;
-    frame += `<text x="378" y="${bar1Y + 9.5}" font-family="'Share Tech Mono',monospace" font-size="6.5" fill="#000" text-anchor="end">${progress}%</text>`;
+    bar += `<text x="26" y="${bar1Y + 9.5}" font-family="'Share Tech Mono',monospace" font-size="6.5" fill="#000">/STATUS&gt;</text>`;
+    bar += `<text x="112" y="${bar1Y + 9.5}" font-family="'Share Tech Mono',monospace" font-size="6" fill="#000">${barStr}</text>`;
+    bar += `<text x="287" y="${bar1Y + 9.5}" font-family="'Share Tech Mono',monospace" font-size="6.5" fill="#000">/TEST PROGRESS&gt;</text>`;
+    bar += `<text x="378" y="${bar1Y + 9.5}" font-family="'Share Tech Mono',monospace" font-size="6.5" fill="#000" text-anchor="end">${progress}%</text>`;
 
     const idY = bar1Y + 20;
-    frame += `<rect x="20" y="${idY - 9}" width="178" height="12" fill="${ac}" opacity=".12"/>`;
-    frame += `<rect x="20" y="${idY - 9}" width="178" height="12" fill="none" stroke="${ac}" stroke-width=".5"/>`;
-    frame += `<text x="26" y="${idY}" font-family="'Share Tech Mono',monospace" font-size="5.8" fill="${ac}">/SUBJECT ID&gt; ${subjectId}</text>`;
-    frame += `<rect x="202" y="${idY - 9}" width="178" height="12" fill="${ac}" opacity=".12"/>`;
-    frame += `<rect x="202" y="${idY - 9}" width="178" height="12" fill="none" stroke="${ac}" stroke-width=".5"/>`;
-    frame += `<text x="208" y="${idY}" font-family="'Share Tech Mono',monospace" font-size="5.8" fill="${ac}">${altCode}</text>`;
+    bar += `<rect x="20" y="${idY - 9}" width="178" height="12" fill="${ac}" opacity=".12"/>`;
+    bar += `<rect x="20" y="${idY - 9}" width="178" height="12" fill="none" stroke="${ac}" stroke-width=".5"/>`;
+    bar += `<text x="26" y="${idY}" font-family="'Share Tech Mono',monospace" font-size="5.8" fill="${ac}">/SUBJECT ID&gt; ${subjectId}</text>`;
+    bar += `<rect x="202" y="${idY - 9}" width="178" height="12" fill="${ac}" opacity=".12"/>`;
+    bar += `<rect x="202" y="${idY - 9}" width="178" height="12" fill="none" stroke="${ac}" stroke-width=".5"/>`;
+    bar += `<text x="208" y="${idY}" font-family="'Share Tech Mono',monospace" font-size="5.8" fill="${ac}">${altCode}</text>`;
+    frame += part("bar", bar);
 
     const areaX = 20,
       areaY = idY + 6,
@@ -606,14 +643,14 @@ export function renderGeneratorArt(
       gcy = areaY + areaH / 2;
     const cappedDetail =
       state.geometry === "sriy" ? Math.min(state.detail, 3) : state.detail;
-    const diagGeoR = Math.min(areaW, areaH) * 0.42;
+    const diagGeoR = Math.min(areaW, areaH) * 0.42 * edits.geometryScale;
     const diagSw = (0.8 + cappedDetail * 0.14) * geometryStrokeScale;
     const diagContent =
       state.geometry === "merkaba"
         ? drawMerkaba(gcx, gcy, diagGeoR, cappedDetail, diagSw, ac)
         : drawSriya(gcx, gcy, diagGeoR, cappedDetail, diagSw, ac);
     const clipId = `dc${state.seed}`;
-    geometry = `<defs><clipPath id="${clipId}"><rect x="${areaX + 1}" y="${areaY + 1}" width="${areaW - 2}" height="${areaH - 2}"/></clipPath></defs><g clip-path="url(#${clipId})" opacity="${geometryOpacity.toFixed(2)}">${diagContent}</g>`;
+    geometry = `<defs><clipPath id="${clipId}"><rect x="${areaX + 1}" y="${areaY + 1}" width="${areaW - 2}" height="${areaH - 2}"/></clipPath></defs><g clip-path="url(#${clipId})" opacity="${geometryOpacity.toFixed(2)}">${part("geometry", `<g transform="rotate(${edits.geometryRotation},${gcx},${gcy})">${diagContent}</g>`)}</g>`;
 
     const mkLabs = [
       {
@@ -680,13 +717,68 @@ export function renderGeneratorArt(
       const lx2 = lb.lx + lb.dir * 36;
       frame += `<line x1="${lb.lx}" y1="${lb.ly}" x2="${lx2}" y2="${lb.ly}" stroke="${ac}" stroke-width=".7" opacity=".8"/>`;
       frame += `<circle cx="${lb.lx}" cy="${lb.ly}" r="2.2" fill="${ac}" opacity=".9"/>`;
-      frame += `<text x="${lx2 + lb.dir * 3}" y="${lb.ly - 3}" font-family="'Share Tech Mono',monospace" font-size="5.2" fill="${ac}" text-anchor="${anchor}" opacity=".85">${lb.name}</text>`;
-      frame += `<text x="${lx2 + lb.dir * 3}" y="${lb.ly + 6}" font-family="'Share Tech Mono',monospace" font-size="4.5" fill="${ac}" text-anchor="${anchor}" opacity=".55">${lb.sub}</text>`;
+      frame += `<text x="${lb.lx + lb.dir * 6}" y="${lb.ly - 5}" font-family="'Share Tech Mono',monospace" font-size="6.5" fill="${frameStroke}" text-anchor="${anchor}">${lb.name}</text>`;
+      frame += `<text x="${lb.lx + lb.dir * 6}" y="${lb.ly + 9}" font-family="'Share Tech Mono',monospace" font-size="5.5" fill="${ac}" text-anchor="${anchor}" opacity=".85">${lb.sub}</text>`;
     });
 
-    const freqY = areaY + areaH + 8;
-    frame += `<rect x="20" y="${freqY}" width="360" height="13" fill="none" stroke="${ac}" stroke-width=".5" opacity=".4"/>`;
-    frame += `<text x="26" y="${freqY + 9}" font-family="'Share Tech Mono',monospace" font-size="5.2" fill="${ac}" opacity=".7">FREQ: ${freq} MHz  ERRORS: ${errCount}  SEED: ${seedText}</text>`;
+    let footer = "";
+    // ── 6. BARRA INFERIOR DE STATUS ───────────────────────────────────
+    const bb=areaY+areaH+7;
+    footer += `<rect x="20" y="${bb}" width="360" height="13" fill="none" stroke="${ac}" stroke-width=".6"/>`;
+    footer += `<text x="26"  y="${bb+9}" font-family="'Share Tech Mono',monospace" font-size="5.8" fill="${ac}">FREQ: ${freq} MHz</text>`;
+    footer += `<text x="136" y="${bb+9}" font-family="'Share Tech Mono',monospace" font-size="5.5" fill="${ac}">//ERRORS FOUND: ${errCount} // &lt;STARTING PROTOCOL...</text>`;
+    footer += `<rect x="314" y="${bb+1}" width="64" height="11" fill="${ac}" opacity=".18"/>`;
+    footer += `<rect x="314" y="${bb+1}" width="64" height="11" fill="none" stroke="${ac}" stroke-width=".6"/>`;
+    footer += `<text x="346"  y="${bb+9}" font-family="'Share Tech Mono',monospace" font-size="5.5" fill="${ac}" text-anchor="middle">▲ CHECK LOGS ⊙</text>`;
+  
+    // ── 7. RODAPÉ — 3 elementos lado a lado ──────────────────────────
+    // Tudo junto, calculado a partir da barra inferior
+    const footTop = bb + 20;
+  
+    // Linha separadora
+    footer += `<line x1="20" y1="${footTop}" x2="380" y2="${footTop}" stroke="${ac}" stroke-width=".5" opacity=".3"/>`;
+  
+    // Elemento 1 (esquerda) — hexágono ícone
+    const hcx=62, hcy=footTop+26, hr=20;
+    for(let i=0;i<6;i++){
+      const a1=i/6*Math.PI*2-Math.PI/6, a2=(i+1)/6*Math.PI*2-Math.PI/6;
+      footer += `<line x1="${(hcx+hr*Math.cos(a1)).toFixed(1)}" y1="${(hcy+hr*Math.sin(a1)).toFixed(1)}" x2="${(hcx+hr*Math.cos(a2)).toFixed(1)}" y2="${(hcy+hr*Math.sin(a2)).toFixed(1)}" stroke="${ac}" stroke-width="1.3"/>`;
+      footer += `<line x1="${hcx}" y1="${hcy}" x2="${(hcx+hr*Math.cos(a1)).toFixed(1)}" y2="${(hcy+hr*Math.sin(a1)).toFixed(1)}" stroke="${ac}" stroke-width=".5" opacity=".3"/>`;
+    }
+    footer += `<circle cx="${hcx}" cy="${hcy}" r="3" fill="${ac}"/>`;
+    const ico1 = state.geometry === "merkaba" ? ['TETRAHEDRON','SYMMETRY'] : ['YANTRA','CORE'];
+    footer += `<text x="${hcx}" y="${hcy+30}" font-family="'Share Tech Mono',monospace" font-size="5.5" fill="${ac}" text-anchor="middle">${ico1[0]}</text>`;
+    footer += `<text x="${hcx}" y="${hcy+39}" font-family="'Share Tech Mono',monospace" font-size="5.5" fill="${ac}" text-anchor="middle">${ico1[1]}</text>`;
+  
+    // Elemento 2 (centro) — crosshair
+    const scx=196, scy=footTop+26, sr=17;
+    footer += `<circle cx="${scx}" cy="${scy}" r="${sr}"    fill="none" stroke="${ac}" stroke-width="1.3"/>`;
+    footer += `<circle cx="${scx}" cy="${scy}" r="${sr*.5}"  fill="none" stroke="${ac}" stroke-width=".6" opacity=".55"/>`;
+    footer += `<circle cx="${scx}" cy="${scy}" r="2.8"       fill="${ac}"/>`;
+    footer += `<line x1="${scx-sr-5}" y1="${scy}" x2="${scx+sr+5}" y2="${scy}" stroke="${ac}" stroke-width=".5" opacity=".35"/>`;
+    footer += `<line x1="${scx}" y1="${scy-sr-5}" x2="${scx}" y2="${scy+sr+5}" stroke="${ac}" stroke-width=".5" opacity=".35"/>`;
+    const ico2 = state.geometry === "merkaba" ? ['MERKABA','ORIGIN'] : ['SRI YANTRA','BINDU'];
+    footer += `<text x="${scx}" y="${scy+27}" font-family="'Share Tech Mono',monospace" font-size="5.5" fill="${ac}" text-anchor="middle">${ico2[0]}</text>`;
+    footer += `<text x="${scx}" y="${scy+36}" font-family="'Share Tech Mono',monospace" font-size="5.5" fill="${ac}" text-anchor="middle">${ico2[1]}</text>`;
+  
+    // Elemento 3 (direita) — bloco de texto descritivo
+    // Calcula largura e altura do box para o texto SEMPRE caber dentro
+    const descLines = state.geometry === "merkaba"
+      ? ['MERKABA IS A DIVINE LIGHT','VEHICLE USED BY ASCENDED','MASTERS TO CONNECT WITH','THE HIGHER REALMS. THE WORD','MER-KA-BA MEANS:','LIGHT — SPIRIT — BODY']
+      : ['SRI YANTRA IS A SACRED','GEOMETRY IN THE TANTRIC','TRADITION. NINE INTERLOCKING','TRIANGLES SURROUND A CENTRAL','POINT KNOWN AS BINDU —','THE POINT OF CREATION.'];
+    const lineH=8.5, descPad=5;
+    const boxW=116, boxH=descLines.length*lineH+descPad*2;
+    const dx=263, dy=footTop+8;
+    footer += `<rect x="${dx}" y="${dy}" width="${boxW}" height="${boxH}" fill="${ac}" opacity=".07"/>`;
+    footer += `<rect x="${dx}" y="${dy}" width="${boxW}" height="${boxH}" fill="none" stroke="${ac}" stroke-width=".5" opacity=".4"/>`;
+    // ClipPath para texto nunca sair da caixa
+    footer += `<defs><clipPath id="dctxt${state.seed}"><rect x="${dx+1}" y="${dy+1}" width="${boxW-2}" height="${boxH-2}"/></clipPath></defs>`;
+    footer += `<g clip-path="url(#dctxt${state.seed})">`;
+    descLines.forEach((l,i)=>{
+      footer += `<text x="${dx+descPad}" y="${dy+descPad+7+i*lineH}" font-family="'Share Tech Mono',monospace" font-size="4.9" fill="${frameStroke}" opacity=".7">${l}</text>`;
+    });
+    footer += `</g>`;
+    frame += part("footer", footer);
 
     frame += `<line x1="20" y1="466" x2="380" y2="466" stroke="${frameStroke}" stroke-width=".3" opacity="${(frameOpacity * 0.42).toFixed(2)}"/>`;
     frame += `<text x="24" y="474" font-family="'Share Tech Mono',monospace" font-size="4.8" fill="${frameStroke}" opacity="${(frameOpacity * 0.45).toFixed(2)}">SACRED GEOMETRY SERIES // ${geoLabel} // NO.${seedText}</text>`;
@@ -710,37 +802,43 @@ export function renderGeneratorArt(
     const ftY = lbY + lbH + 4;
 
     // Title
-    frame += `<line x1="15" y1="8" x2="385" y2="8" stroke="${ac}" stroke-width=".7"/>`;
-    frame += `<text x="200" y="22" font-family="'Bebas Neue',sans-serif" font-size="10" fill="${ac}" text-anchor="middle" letter-spacing="8" opacity=".9">THE</text>`;
-    frame += `<text x="200" y="52" font-family="'Bebas Neue',sans-serif" font-size="38" fill="${ac}" text-anchor="middle" letter-spacing="6">${drakeData.title}</text>`;
-    frame += `<line x1="15" y1="57" x2="385" y2="57" stroke="${ac}" stroke-width=".7"/>`;
-    frame += `<line x1="15" y1="59" x2="385" y2="59" stroke="${ac}" stroke-width=".25" opacity=".4"/>`;
+    const titleText = edits.drakeTitle.trim() || drakeData.title;
+    const titleSize = Math.min(38, (38 * 11) / titleText.length);
+    let title = `<line x1="15" y1="8" x2="385" y2="8" stroke="${ac}" stroke-width=".7"/>`;
+    title += `<text x="200" y="22" font-family="'Bebas Neue',sans-serif" font-size="10" fill="${ac}" text-anchor="middle" letter-spacing="8" opacity=".9">THE</text>`;
+    title += `<text x="200" y="52" font-family="'Bebas Neue',sans-serif" font-size="${titleSize.toFixed(1)}" fill="${ac}" text-anchor="middle" letter-spacing="6">${escapeXml(titleText)}</text>`;
+    title += `<line x1="15" y1="57" x2="385" y2="57" stroke="${ac}" stroke-width=".7"/>`;
+    title += `<line x1="15" y1="59" x2="385" y2="59" stroke="${ac}" stroke-width=".25" opacity=".4"/>`;
+    frame += part("title", title);
 
     // Formula
+    let formulaArt = "";
     const syms = drakeData.vars.map((v) => v.sym);
     const formula = `N = ${syms[0]} × ${syms[1]} × ${syms[2]} × ${syms[3]} × ${syms[4]} × ${syms[5]} × ${syms[6]} × L`;
-    frame += `<rect x="15" y="${fY}" width="370" height="22" fill="#0d2a45"/>`;
-    frame += `<rect x="15" y="${fY}" width="370" height="22" fill="none" stroke="#3a7bbf" stroke-width=".7"/>`;
-    frame += `<text x="200" y="${fY + 15}" font-family="'Share Tech Mono',monospace" font-size="8.5" fill="#d8eeff" text-anchor="middle" letter-spacing="1.5">${formula}</text>`;
+    formulaArt += `<rect x="15" y="${fY}" width="370" height="22" fill="#0d2a45"/>`;
+    formulaArt += `<rect x="15" y="${fY}" width="370" height="22" fill="none" stroke="#3a7bbf" stroke-width=".7"/>`;
+    formulaArt += `<text x="200" y="${fY + 15}" font-family="'Share Tech Mono',monospace" font-size="8.5" fill="#d8eeff" text-anchor="middle" letter-spacing="1.5">${formula}</text>`;
+    frame += part("formula", formulaArt);
 
     // Infobox
-    frame += `<rect x="15" y="${ibY}" width="370" height="${ibH}" fill="#040404" stroke="#1a1a1a" stroke-width=".5"/>`;
-    frame += `<line x1="165" y1="${ibY + 4}" x2="165" y2="${ibY + ibH - 4}" stroke="#1e1e1e" stroke-width=".5"/>`;
+    let infobox = "";
+    infobox += `<rect x="15" y="${ibY}" width="370" height="${ibH}" fill="#040404" stroke="#1a1a1a" stroke-width=".5"/>`;
+    infobox += `<line x1="165" y1="${ibY + 4}" x2="165" y2="${ibY + ibH - 4}" stroke="#1e1e1e" stroke-width=".5"/>`;
 
     // Description text (left column, wrap at 19 chars, lh=7)
-    const descWords = drakeData.desc.split(" ");
+    const descWords = (edits.drakeDesc.trim() || drakeData.desc).split(/\s+/);
     const descLines: string[] = [];
     let descCur = "";
     descWords.forEach((w) => {
       const t = descCur ? descCur + " " + w : w;
-      if (t.length > 19) {
+      if (t.length > 19 && descCur) {
         descLines.push(descCur);
         descCur = w;
       } else descCur = t;
     });
     if (descCur) descLines.push(descCur);
     descLines.slice(0, 10).forEach((ln, i) => {
-      frame += `<text x="22" y="${ibY + 10 + i * 7}" font-family="'Share Tech Mono',monospace" font-size="5.6" fill="#ccc">${ln}</text>`;
+      infobox += `<text x="22" y="${ibY + 10 + i * 7}" font-family="'Share Tech Mono',monospace" font-size="5.6" fill="#ccc">${escapeXml(ln)}</text>`;
     });
 
     // Var grid (right column: 4 cols × 2 rows, gx0=170, cellW=49, cellH=36)
@@ -752,50 +850,62 @@ export function renderGeneratorArt(
       const row = Math.floor(i / 4);
       const cx = gx0 + col * cellW;
       const cy = ibY + 2 + row * cellH;
-      frame += `<rect x="${cx}" y="${cy}" width="${cellW - 2}" height="${cellH - 2}" fill="#070707" stroke="#181818" stroke-width=".4"/>`;
-      frame += `<text x="${cx + (cellW - 2) / 2}" y="${cy + 14}" font-family="'Bebas Neue',sans-serif" font-size="14" fill="${ac}" text-anchor="middle" letter-spacing="1">${v.sym}</text>`;
-      frame += `<text x="${cx + (cellW - 2) / 2}" y="${cy + 23}" font-family="'Share Tech Mono',monospace" font-size="4" fill="#aaa" text-anchor="middle" letter-spacing=".3">${v.name}</text>`;
-      frame += `<text x="${cx + (cellW - 2) / 2}" y="${cy + 30}" font-family="'Share Tech Mono',monospace" font-size="3.4" fill="#555" text-anchor="middle">${v.sub}</text>`;
+      infobox += `<rect x="${cx}" y="${cy}" width="${cellW - 2}" height="${cellH - 2}" fill="#070707" stroke="#181818" stroke-width=".4"/>`;
+      infobox += `<text x="${cx + (cellW - 2) / 2}" y="${cy + 14}" font-family="'Bebas Neue',sans-serif" font-size="14" fill="${ac}" text-anchor="middle" letter-spacing="1">${v.sym}</text>`;
+      infobox += `<text x="${cx + (cellW - 2) / 2}" y="${cy + 23}" font-family="'Share Tech Mono',monospace" font-size="4" fill="#aaa" text-anchor="middle" letter-spacing=".3">${v.name}</text>`;
+      infobox += `<text x="${cx + (cellW - 2) / 2}" y="${cy + 30}" font-family="'Share Tech Mono',monospace" font-size="3.4" fill="#555" text-anchor="middle">${v.sub}</text>`;
     });
+    frame += part("infobox", infobox);
 
     // Cosmos scene
-    frame += `<rect x="15" y="${imY}" width="370" height="${imH}" fill="#000" stroke="#1a2a3a" stroke-width=".8"/>`;
-    frame += buildCosmosScene(dr, 15, imY, 370, imH, uid);
-    frame += `<text x="200" y="${imY + 16}" font-family="'Bebas Neue',sans-serif" font-size="11" fill="#fff" text-anchor="middle" letter-spacing="6" opacity=".8">${drakeData.subtitle}</text>`;
+    let scene = "";
+    scene += `<rect x="15" y="${imY}" width="370" height="${imH}" fill="#000" stroke="#1a2a3a" stroke-width=".8"/>`;
+    scene += buildCosmosScene(
+      dr,
+      15,
+      imY,
+      370,
+      imH,
+      uid,
+      edits.cosmosPalette,
+    );
+    scene += `<text x="200" y="${imY + 16}" font-family="'Bebas Neue',sans-serif" font-size="11" fill="#fff" text-anchor="middle" letter-spacing="6" opacity=".8">${drakeData.subtitle}</text>`;
+    geometry = part("scene", `<g opacity="${geometryOpacity.toFixed(2)}">${scene}</g>`);
 
     // Labels (first 4 vars)
+    let labels = "";
     drakeData.vars.slice(0, 4).forEach((v, i) => {
       const lx = 15 + i * (lbW + 2);
-      frame += `<rect x="${lx}" y="${lbY}" width="${lbW}" height="${lbH}" fill="#050505" stroke="${ac}" stroke-width=".5" stroke-opacity=".2"/>`;
-      frame += `<text x="${lx + lbW / 2}" y="${lbY + 12}" font-family="'Bebas Neue',sans-serif" font-size="12" fill="${ac}" text-anchor="middle" letter-spacing="1">${v.sym}</text>`;
-      frame += `<text x="${lx + lbW / 2}" y="${lbY + 20}" font-family="'Share Tech Mono',monospace" font-size="4.5" fill="#aaa" text-anchor="middle" letter-spacing=".4">${v.name}</text>`;
-      frame += `<text x="${lx + lbW / 2}" y="${lbY + 27}" font-family="'Share Tech Mono',monospace" font-size="3.6" fill="#555" text-anchor="middle">${v.sub}</text>`;
+      labels += `<rect x="${lx}" y="${lbY}" width="${lbW}" height="${lbH}" fill="#050505" stroke="${ac}" stroke-width=".5" stroke-opacity=".2"/>`;
+      labels += `<text x="${lx + lbW / 2}" y="${lbY + 12}" font-family="'Bebas Neue',sans-serif" font-size="12" fill="${ac}" text-anchor="middle" letter-spacing="1">${v.sym}</text>`;
+      labels += `<text x="${lx + lbW / 2}" y="${lbY + 20}" font-family="'Share Tech Mono',monospace" font-size="4.5" fill="#aaa" text-anchor="middle" letter-spacing=".4">${v.name}</text>`;
+      labels += `<text x="${lx + lbW / 2}" y="${lbY + 27}" font-family="'Share Tech Mono',monospace" font-size="3.6" fill="#555" text-anchor="middle">${v.sub}</text>`;
     });
+    frame += part("labels", labels);
 
     // Footer
     frame += `<line x1="15" y1="${ftY}" x2="385" y2="${ftY}" stroke="${ac}" stroke-width=".3" opacity=".35"/>`;
     frame += `<text x="15" y="${ftY + 7}" font-family="'Share Tech Mono',monospace" font-size="4.2" fill="${ac}" opacity=".45">SACRED GEOMETRY SERIES // ${drakeData.title} // NO.${seedText}</text>`;
     frame += `<line x1="15" y1="478" x2="385" y2="478" stroke="${ac}" stroke-width=".6"/>`;
-    geometry = ""; // Drake has no sacred geometry
   }
 
-  if (!state.noBrand) {
+  if (brandRaw) {
+    const sizeFactor = brandSize / 11;
+    const trackingFactor = brandTracking / 5;
     if (style === "griffith") {
       const sepY2 = 372;
       const availH = sepY2 - 22 - 10; // 340
-      const charCount = brandText.length;
+      const charCount = brandRaw.length;
       let fs = Math.min(88, Math.floor(availH / Math.max(1, charCount * 0.8)));
       fs = Math.max(28, fs);
       const tx = 52 + 16; // 68
       const ty_mid = 22 + (sepY2 - 22) / 2; // 197
-      brand = `<text x="${tx}" y="${ty_mid}" font-family="${F.family}" font-size="${fs}" font-weight="${F.weight}" font-style="${F.style}" fill="${brandColor}" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90,${tx},${ty_mid})" letter-spacing="${F.ls}" opacity="${brandOpacity.toFixed(2)}">${brandText}</text>`;
-    } else if (style === "bebop") {
-      brand = ""; // title at top already shows brand
+      const vertical = `<text x="${tx}" y="${ty_mid}" font-family="${F.family}" font-size="${(fs * sizeFactor).toFixed(1)}" font-weight="${F.weight}" font-style="${F.style}" fill="${brandColor}" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90,${tx},${ty_mid})" letter-spacing="${(Number(F.ls) * trackingFactor).toFixed(2)}" opacity="${brandOpacity.toFixed(2)}">${brandText}</text>`;
+      brand = part("brand", vertical);
     } else if (style === "diagrama") {
-      brand = `<rect x="26" y="438" width="128" height="16" fill="none" stroke="${brandColor}" stroke-width="0.35" opacity="${(brandOpacity * 0.65).toFixed(2)}"/>`;
-      brand += `<text x="32" y="449" font-family="'Share Tech Mono',monospace" font-size="${(brandSize * 0.68).toFixed(2)}" fill="${brandColor}" letter-spacing="${(brandTracking * 0.55).toFixed(2)}" opacity="${brandOpacity.toFixed(2)}">${brandText}</text>`;
-    } else {
-      brand = `<text x="385" y="418" font-family="'Bebas Neue',sans-serif" font-size="9" fill="${brandColor}" opacity="${(brandOpacity * 0.3).toFixed(2)}" text-anchor="end" letter-spacing="3">${brandText.toUpperCase()}</text>`;
+      brand = `<text x="380" y="474" font-family="'Bebas Neue',sans-serif" font-size="${(9 * sizeFactor).toFixed(2)}" fill="${brandColor}" opacity="${(brandOpacity * 0.33).toFixed(2)}" text-anchor="end" letter-spacing="${(4 * trackingFactor).toFixed(2)}">${brandText}</text>`;
+    } else if (style === "drake") {
+      brand = `<text x="385" y="418" font-family="'Bebas Neue',sans-serif" font-size="${(9 * sizeFactor).toFixed(2)}" fill="${brandColor}" opacity="${(brandOpacity * 0.3).toFixed(2)}" text-anchor="end" letter-spacing="${(3 * trackingFactor).toFixed(2)}">${brandText}</text>`;
     }
   }
 

@@ -1,0 +1,178 @@
+import { LAYOUT_PARTS } from "./parts";
+import { createDefaultEdits, createInitialState } from "./presets";
+import { createStore, type DesignStore } from "./designStore";
+import {
+  LAYOUT_NAMES,
+  type DesignEdits,
+  type GalleryEntry,
+  type GeneratorLayer,
+  type GeneratorState,
+  type LayerProps,
+} from "./types";
+
+const STORAGE_KEY = "stmpd-generator:v1";
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+type Raw = Record<string, unknown>;
+
+function isRecord(value: unknown): value is Raw {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function num(value: unknown, fallback: number, min: number, max: number) {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(min, Math.min(max, value))
+    : fallback;
+}
+
+function oneOf<T>(value: unknown, options: readonly T[], fallback: T): T {
+  return options.includes(value as T) ? (value as T) : fallback;
+}
+
+function text(value: unknown, fallback: string, maxLength: number) {
+  return typeof value === "string" ? value.slice(0, maxLength) : fallback;
+}
+
+function reviveProps(raw: unknown, defaults: LayerProps = {}): LayerProps {
+  if (!isRecord(raw)) return defaults;
+  return Object.fromEntries(
+    Object.entries(defaults).map(([key, fallback]) => {
+      const value = raw[key];
+      if (typeof fallback === "number") {
+        return [key, num(value, fallback, 0, 100)];
+      }
+      return [
+        key,
+        typeof value === "string" && HEX_COLOR.test(value) ? value : fallback,
+      ];
+    }),
+  );
+}
+
+function reviveLayers(
+  raw: unknown,
+  defaults: GeneratorLayer[],
+): GeneratorLayer[] {
+  if (!Array.isArray(raw)) return defaults;
+  const layers: GeneratorLayer[] = [];
+  raw.filter(isRecord).forEach((item) => {
+    const base = defaults.find((layer) => layer.id === item.id);
+    if (!base || layers.some((layer) => layer.id === base.id)) return;
+    layers.push({
+      ...base,
+      visible: item.visible !== false,
+      locked: item.locked === true,
+      props: reviveProps(item.props, base.props),
+    });
+  });
+  return layers.length === defaults.length ? layers : defaults;
+}
+
+function reviveEdits(raw: unknown): DesignEdits {
+  const edits = createDefaultEdits();
+  if (!isRecord(raw)) return edits;
+
+  if (isRecord(raw.offsets)) {
+    for (const layout of LAYOUT_NAMES) {
+      const saved = raw.offsets[layout];
+      if (!isRecord(saved)) continue;
+      for (const { id } of LAYOUT_PARTS[layout]) {
+        const offset = saved[id];
+        if (!isRecord(offset)) continue;
+        edits.offsets[layout] = {
+          ...edits.offsets[layout],
+          [id]: {
+            x: num(offset.x, 0, -400, 400),
+            y: num(offset.y, 0, -480, 480),
+          },
+        };
+      }
+    }
+  }
+
+  return {
+    offsets: edits.offsets,
+    geometryRotation: num(raw.geometryRotation, 0, 0, 355),
+    geometryScale: num(raw.geometryScale, 1, 0.4, 1.6),
+    accentColor:
+      typeof raw.accentColor === "string" && HEX_COLOR.test(raw.accentColor)
+        ? raw.accentColor
+        : null,
+    cosmosPalette: oneOf(raw.cosmosPalette, [0, 1, 2, 3, 4], null),
+    drakeTitle: text(raw.drakeTitle, "", 18),
+    drakeDesc: text(raw.drakeDesc, "", 190),
+  };
+}
+
+function reviveState(raw: unknown): GeneratorState | null {
+  if (!isRecord(raw)) return null;
+  const base = createInitialState();
+  return {
+    designId: text(raw.designId, "", 60) || base.designId,
+    seed: Math.floor(num(raw.seed, base.seed, 0, 99999)),
+    geometry: oneOf(raw.geometry, ["merkaba", "sriy"], base.geometry),
+    layoutIndex: Math.floor(
+      num(raw.layoutIndex, 0, 0, LAYOUT_NAMES.length - 1),
+    ),
+    brand: text(raw.brand, base.brand, 14),
+    noBrand: raw.noBrand === true,
+    titleFont: oneOf(
+      raw.titleFont,
+      ["playfair", "bebas", "cormorant"],
+      base.titleFont,
+    ),
+    panelBg: oneOf(raw.panelBg, ["dark", "alt", "light"], base.panelBg),
+    presetIntensity: oneOf(
+      raw.presetIntensity,
+      ["soft", "balanced", "aggressive"],
+      base.presetIntensity,
+    ),
+    scale: num(raw.scale, base.scale, 10, 90),
+    posX: num(raw.posX, 0, -200, 200),
+    posY: num(raw.posY, 0, -200, 200),
+    detail: Math.round(num(raw.detail, base.detail, 1, 5)),
+    layers: reviveLayers(raw.layers, base.layers),
+    selectedLayerId: oneOf(
+      raw.selectedLayerId,
+      ["bg", "frame", "geometry", "brand", "meta"],
+      base.selectedLayerId,
+    ),
+    edits: reviveEdits(raw.edits),
+  };
+}
+
+export function loadStore(): DesignStore {
+  try {
+    const saved: unknown = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) ?? "null",
+    );
+    if (isRecord(saved)) {
+      const present = reviveState(saved.present);
+      const gallery: GalleryEntry[] = [];
+      for (const item of Array.isArray(saved.gallery) ? saved.gallery : []) {
+        if (!isRecord(item)) continue;
+        const state = reviveState(item.state);
+        if (!state || gallery.some((entry) => entry.id === state.designId)) {
+          continue;
+        }
+        gallery.push({
+          id: state.designId,
+          state,
+          favorite: item.favorite === true,
+        });
+      }
+      if (present) return createStore(present, gallery);
+    }
+  } catch {
+    // Dados ausentes ou corrompidos: comeca do zero.
+  }
+  return createStore(createInitialState());
+}
+
+export function saveStore({ present, gallery }: DesignStore) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ present, gallery }));
+  } catch {
+    // Armazenamento bloqueado ou cheio: o app segue funcionando sem salvar.
+  }
+}
