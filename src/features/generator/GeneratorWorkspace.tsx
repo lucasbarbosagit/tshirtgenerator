@@ -9,7 +9,7 @@ import { HistoryStrip } from "./HistoryStrip";
 import { showMainArt } from "./presets";
 import { getArtName, renderArt, type ArtPart } from "./renderArt";
 import { SeedField } from "./SeedField";
-import { useGeneratorState } from "./useGeneratorState";
+import { type GeneratorController } from "./useGeneratorState";
 import { useZoomPan } from "./useZoomPan";
 import "./generator.css";
 
@@ -23,8 +23,11 @@ function isTextField(target: EventTarget | null) {
   );
 }
 
-export function GeneratorWorkspace() {
-  const generator = useGeneratorState();
+interface GeneratorWorkspaceProps {
+  generator: GeneratorController;
+}
+
+export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
   const { state, isFavorite, undo, redo } = generator;
   const { canvasRef, view, isPanning, zoomIn, zoomOut, resetZoom, panHandlers } =
     useZoomPan();

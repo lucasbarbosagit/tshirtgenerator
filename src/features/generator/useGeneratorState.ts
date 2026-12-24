@@ -79,6 +79,9 @@ export function useGeneratorState() {
     patch,
     undo: () => dispatch({ type: "undo" }),
     redo: () => dispatch({ type: "redo" }),
+    /** Abre uma arte pronta, vinda da tela inicial. */
+    openDesign: (design: GeneratorState) =>
+      edit(() => ({ ...design, designId: createDesignId() })),
     restoreDesign: (id: string) => dispatch({ type: "restore", id }),
     removeDesign: (id: string) => dispatch({ type: "remove", id }),
     toggleFavorite: (id: string) => dispatch({ type: "toggle-favorite", id }),
