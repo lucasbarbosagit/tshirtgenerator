@@ -4,7 +4,7 @@ A t-shirt art generator. Pick a style, write your text, add your photos and expo
 
 ![Estampaí home screen](docs/home.png)
 
-Type something like `Neo-brutalism vermelho com caveira, escrito "Sem freio"`, pick one of six designs and adjust it in the editor:
+Type something like `Neo-brutalism vermelho com caveira, escrito "Memento mori"`, pick one of six designs and adjust it in the editor:
 
 ![Estampaí editor](docs/preview.png)
 
@@ -16,6 +16,18 @@ Six compositions with heavy typography, halftone images and solid color blocks.
 
 ![The six neo-brutalism compositions](docs/neo-brutalism.png)
 
+### Gothic
+
+Metal band lettering grown from whatever word you type, with blades, roots and thorns. Four layouts, including a tour shirt with a list of dates.
+
+![Gothic designs](docs/gothic.png)
+
+### Retro
+
+Travel souvenirs from the 70s: striped suns, landscapes, layered lettering and screen-print shading, with real Brazilian places as starting texts.
+
+![Retro designs](docs/retro.png)
+
 ### Bootleg
 
 A 90s rap tee tribute: 1 to 5 photos with the background removed, a warped 3D name and a script phrase.
@@ -25,6 +37,8 @@ A 90s rap tee tribute: 1 to 5 photos with the background removed, a warped 3D na
 ## Features
 
 - **Describe it in words** — the home screen understands style, colors, images, texts and placement in Portuguese, using keywords and no AI
+- **3D shirt** — turn it around, pick one of six fabric colors and save a 2000 px mockup photo
+- **Three-step editor** — art, text and shirt, with fine adjustments under "Mais opções"
 - **Front and back** — front only, back only, back with a chest logo, or art on both sides
 - **Seeds** — the same number always brings back the same visual choices
 - **Editable art** — click any text on the shirt to change it, or drag the pieces around
@@ -72,6 +86,9 @@ React, TypeScript and Vite. All paths are inside `src/features/generator/`.
 | `brutal/` | Neo-brutalism: design rules, images, halftone, typography and compositions |
 | `bootleg/` | Bootleg: photo cutouts, text warping, layouts and the cutout brush |
 | `home/` | Home screen: request parsing, design options and shirt cards |
+| `metal/` | Gothic: lettering generator, symbols and compositions |
+| `retro/` | Retro: landscapes, palettes and compositions |
+| `shirt3d/` | 3D viewer, fabric textures and print placement |
 | `renderArt.ts` | Single entry point that renders any style |
 | `designStore.ts` | Undo, redo and history |
 | `presets.ts` | Front and back placement and default values |
@@ -79,9 +96,11 @@ React, TypeScript and Vite. All paths are inside `src/features/generator/`.
 
 Fonts come from Google Fonts, so exporting neo-brutalism art with the right fonts needs an internet connection.
 
+The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` to rebuild `public/models/shirt.json` after changing the pattern or the folds.
+
 ## Credits
 
 - Skull: based on [Gray190](https://commons.wikimedia.org/wiki/File:Gray190.png), an engraving by Henry Vandyke Carter for *Anatomy of the Human Body* (1918), public domain
 - Bootleg sample: *Girl with a Pearl Earring* by Johannes Vermeer, public domain
 - Background removal: MODNet and U-2-Netp, Apache 2.0 (see `public/models/README.md`)
-- Letter outlines: Anton, Bowlby One and Lobster (SIL OFL 1.1), Yellowtail (Apache 2.0)
+- Letter outlines: Anton, Bowlby One, Lobster, Shrikhand, Righteous, Alfa Slab One and Pirata One (SIL OFL 1.1), Yellowtail (Apache 2.0)

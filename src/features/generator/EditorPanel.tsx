@@ -1,0 +1,223 @@
+import { BootlegArt, BootlegText } from "./bootleg/BootlegPanel";
+import { BrutalArt, BrutalText } from "./brutal/BrutalPanel";
+import { TextFields } from "./brutal/TextFields";
+import { OptionGroup, Section, Slider } from "./controls";
+import { ExportSection } from "./ExportSection";
+import { MetalArt, MetalText } from "./metal/MetalPanel";
+import { MoreOptions, Swatches } from "./panelParts";
+import { SHIRT_COLORS, type ShirtColorId } from "./shirtColors";
+import { PLACEMENTS, showMainArt } from "./presets";
+import { RetroArt, RetroText } from "./retro/RetroPanel";
+import { SeedField } from "./SeedField";
+import { STEPS, type StepId } from "./steps";
+import { type StyleId } from "./types";
+import { type GeneratorController } from "./useGeneratorState";
+
+const STYLES: { value: StyleId; label: string }[] = [
+  { value: "brutal", label: "Brutalism" },
+  { value: "metal", label: "Gótico" },
+  { value: "retro", label: "Retrô" },
+  { value: "bootleg", label: "Bootleg" },
+];
+
+const PANELS = {
+  brutal: { Art: BrutalArt, Text: BrutalText },
+  metal: { Art: MetalArt, Text: MetalText },
+  retro: { Art: RetroArt, Text: RetroText },
+  bootleg: { Art: BootlegArt, Text: BootlegText },
+};
+
+const PLACEMENT_OPTIONS = PLACEMENTS.map(({ id, label }) => ({
+  value: id,
+  label,
+}));
+
+interface EditorPanelProps {
+  generator: GeneratorController;
+  step: StepId;
+  onStepChange: (step: StepId) => void;
+  onMessage: (message: string) => void;
+  onColorChange: (color: ShirtColorId) => void;
+}
+
+export function EditorPanel({
+  generator,
+  step,
+  onStepChange,
+  onMessage,
+  onColorChange,
+}: EditorPanelProps) {
+  const { state } = generator;
+  const { Art, Text } = PANELS[state.style];
+
+  return (
+    <aside className="gen-panel" aria-label="Edição da camiseta">
+      <div className="step-tabs" role="tablist" aria-label="Etapas">
+        {STEPS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`step-${id}`}
+            aria-selected={id === step}
+            aria-controls="step-panel"
+            onClick={() => onStepChange(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div
+        className="step-body"
+        role="tabpanel"
+        id="step-panel"
+        aria-labelledby={`step-${step}`}
+      >
+        {step === "art" &&
+          (state.kind === "art" ? (
+            <>
+              <Section title="Estilo">
+                <OptionGroup
+                  label="Coleção"
+                  options={STYLES}
+                  value={state.style}
+                  onChange={generator.setStyle}
+                />
+              </Section>
+              <Art generator={generator} onMessage={onMessage} />
+            </>
+          ) : (
+            <OtherSideNotice generator={generator} />
+          ))}
+        {step === "text" &&
+          (state.kind === "art" ? (
+            <>
+              <Text generator={generator} />
+              <p className="hint panel-hint">
+                Você também pode clicar em qualquer texto da estampa.
+              </p>
+            </>
+          ) : state.kind === "logo" ? (
+            <Section title="Logo no peito">
+              <TextFields generator={generator} fields={["brand"]} />
+              <p className="hint">
+                O número e as cores acompanham a arte das costas.
+              </p>
+            </Section>
+          ) : (
+            <OtherSideNotice generator={generator} />
+          ))}
+        {step === "shirt" && (
+          <ShirtStep
+            generator={generator}
+            onMessage={onMessage}
+            onColorChange={onColorChange}
+          />
+        )}
+      </div>
+
+      <div className="panel-footer">
+        <SeedField
+          seed={showMainArt(state).seed}
+          onCommit={generator.generate}
+        />
+        <button
+          type="button"
+          className="generate-btn"
+          title="Nova seed (G)"
+          onClick={() => generator.generate()}
+        >
+          Gerar novo
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+function OtherSideNotice({ generator }: { generator: GeneratorController }) {
+  const { state, showSide } = generator;
+  const isFront = state.side === "front";
+  return (
+    <Section title={state.kind === "logo" ? "Logo no peito" : "Lado vazio"}>
+      <p className="hint">
+        A arte principal está {isFront ? "nas costas" : "na frente"}.
+      </p>
+      <button
+        type="button"
+        className="btn"
+        onClick={() => showSide(isFront ? "back" : "front")}
+      >
+        {isFront ? "Ir para as costas" : "Ir para a frente"}
+      </button>
+    </Section>
+  );
+}
+
+function ShirtStep({
+  generator,
+  onMessage,
+  onColorChange,
+}: Pick<EditorPanelProps, "generator" | "onMessage" | "onColorChange">) {
+  const { state, patch } = generator;
+  return (
+    <>
+      <Section title="Camiseta">
+        <Swatches
+          items={SHIRT_COLORS.map(({ id, label, hex }) => ({
+            id,
+            label,
+            background: hex,
+          }))}
+          value={state.shirtColor}
+          onChange={(id) => onColorChange(id as ShirtColorId)}
+        />
+      </Section>
+      <Section title="Estampa">
+        <OptionGroup
+          label="Onde estampar"
+          options={PLACEMENT_OPTIONS}
+          value={generator.placement}
+          onChange={generator.setPlacement}
+        />
+        {state.kind !== "none" && (
+          <MoreOptions>
+            <Slider
+              label="Escala"
+              min={5}
+              max={90}
+              value={state.scale}
+              unit="%"
+              typedRange={[5, 150]}
+              onChange={(scale) => patch({ scale }, "scale")}
+            />
+            <Slider
+              label="Horizontal"
+              min={-200}
+              max={200}
+              value={state.posX}
+              typedRange={[-400, 400]}
+              onChange={(posX) => patch({ posX }, "posX")}
+            />
+            <Slider
+              label="Vertical"
+              min={-200}
+              max={200}
+              value={state.posY}
+              typedRange={[-400, 400]}
+              onChange={(posY) => patch({ posY }, "posY")}
+            />
+            <button
+              type="button"
+              className="btn"
+              onClick={generator.resetPosition}
+            >
+              Posição padrão
+            </button>
+          </MoreOptions>
+        )}
+      </Section>
+      <ExportSection state={state} onMessage={onMessage} />
+    </>
+  );
+}

@@ -23,7 +23,7 @@ function makeBaseFilename(state: GeneratorState) {
       ? "logo"
       : state.style === "brutal"
         ? state.brutal.composition
-        : `bootleg-${state.bootleg.layout}`;
+        : `${state.style}-${state[state.style].layout}`;
   const side = state.side === "front" ? "frente" : "costas";
   return `estampai-${seed}-${side}-${layout}`;
 }
@@ -51,7 +51,7 @@ async function makeSvgDocument(
     : "";
 
   let fontCss = "";
-  // O bootleg usa contornos: nao depende de fonte nenhuma.
+  // Os outros estilos usam contornos: nao dependem de fonte nenhuma.
   const needsFonts = art.includes("<text");
   try {
     if (needsFonts) fontCss = await buildEmbeddedFontCss(art);
@@ -66,7 +66,7 @@ async function makeSvgDocument(
   };
 }
 
-function triggerDownload(blob: Blob, filename: string) {
+export function downloadBlob(blob: Blob, filename: string) {
   const href = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = href;
@@ -82,7 +82,7 @@ export async function exportArtAsSvg(
   options: ExportOptions,
 ): Promise<ExportResult> {
   const { svg, fontsEmbedded } = await makeSvgDocument(state, options);
-  triggerDownload(
+  downloadBlob(
     new Blob([svg], { type: "image/svg+xml" }),
     `${makeBaseFilename(state)}.svg`,
   );
@@ -124,10 +124,11 @@ function screenTransparency(context: CanvasRenderingContext2D) {
   }
 }
 
-export async function exportArtAsPng(
+/** Desenha o lado em edicao em um canvas, com fontes e fotos embutidas. */
+export async function drawArtCanvas(
   state: GeneratorState,
-  options: ExportOptions & { width: PngWidth },
-): Promise<ExportResult> {
+  options: ExportOptions & { width: number },
+) {
   const { width, transparent } = options;
   const { svg, fontsEmbedded, ratio } = await makeSvgDocument(
     state,
@@ -138,7 +139,6 @@ export async function exportArtAsPng(
   const sourceUrl = URL.createObjectURL(
     new Blob([svg], { type: "image/svg+xml" }),
   );
-
   try {
     const image = new Image();
     image.src = sourceUrl;
@@ -154,18 +154,29 @@ export async function exportArtAsPng(
       context.fillRect(0, 0, width, height);
     }
     context.drawImage(image, 0, 0, width, height);
-    if (transparent && state.kind === "art" && state.style === "bootleg") screenTransparency(context);
-
-    const blob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (result) =>
-          result ? resolve(result) : reject(new Error("Falha ao gerar PNG")),
-        "image/png",
-      );
-    });
-    triggerDownload(blob, `${makeBaseFilename(state)}-${width}px.png`);
+    return { canvas, context, fontsEmbedded };
   } finally {
     URL.revokeObjectURL(sourceUrl);
   }
+}
+
+export async function exportArtAsPng(
+  state: GeneratorState,
+  options: ExportOptions & { width: PngWidth },
+): Promise<ExportResult> {
+  const { canvas, context, fontsEmbedded } = await drawArtCanvas(
+    state,
+    options,
+  );
+  const hasGlow = state.kind === "art" && state.style === "bootleg";
+  if (options.transparent && hasGlow) screenTransparency(context);
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (result) =>
+        result ? resolve(result) : reject(new Error("Falha ao gerar PNG")),
+      "image/png",
+    );
+  });
+  downloadBlob(blob, `${makeBaseFilename(state)}-${options.width}px.png`);
   return { fontsEmbedded };
 }

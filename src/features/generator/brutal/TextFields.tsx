@@ -1,5 +1,7 @@
 import { type GeneratorController } from "../useGeneratorState";
 import { BOOT_TEXT_LIMITS } from "../bootleg/design";
+import { METAL_TEXT_LIMITS } from "../metal/design";
+import { RETRO_TEXT_LIMITS } from "../retro/design";
 import { TEXT_LIMITS } from "./design";
 import { type TextField } from "./renderBrutal";
 
@@ -12,10 +14,21 @@ const FIELD_LABELS: Record<Exclude<TextField, "labels">, string> = {
   name: "Nome",
   tribute: "Frase",
   detail: "Linha pequena",
+  headline: "Título",
+  tagline: "Frase",
+  footnote: "Linha pequena",
+  band: "Letreiro",
+  verse: "Frase",
+  dates: "Datas, uma por linha",
 };
 
-const LIMITS = { ...TEXT_LIMITS, ...BOOT_TEXT_LIMITS };
-const UPPERCASE: TextField[] = ["title", "brand", "seal", "name", "detail"];
+const LIMITS = {
+  ...TEXT_LIMITS,
+  ...BOOT_TEXT_LIMITS,
+  ...RETRO_TEXT_LIMITS,
+  ...METAL_TEXT_LIMITS,
+};
+const SENTENCE_CASE: TextField[] = ["phrase", "tribute", "tagline", "verse"];
 
 interface TextFieldsProps {
   generator: GeneratorController;
@@ -30,7 +43,8 @@ export function TextFields({
   fields,
   autoFocus = false,
 }: TextFieldsProps) {
-  const { state, patch, patchBrutal, patchBootleg } = generator;
+  const { state, patch, patchBrutal, patchBootleg, patchRetro, patchMetal } =
+    generator;
   const design = state.brutal;
 
   return fields.map((field, position) => {
@@ -76,6 +90,21 @@ export function TextFields({
         patchBootleg({ [field]: value }, { tag: field });
         return;
       }
+      if (
+        field === "headline" ||
+        field === "tagline" ||
+        field === "footnote"
+      ) {
+        patchRetro({ [field]: value }, { tag: field, pin: "text" });
+        return;
+      }
+      if (field === "band" || field === "verse" || field === "dates") {
+        patchMetal(
+          { [field]: value },
+          { tag: field, pin: field === "dates" ? undefined : "text" },
+        );
+        return;
+      }
       patchBrutal(
         { [field]: value },
         {
@@ -90,15 +119,19 @@ export function TextFields({
         ? state.brand
         : field === "name" || field === "tribute" || field === "detail"
           ? state.bootleg[field]
-          : design[field];
+          : field === "headline" || field === "tagline" || field === "footnote"
+            ? state.retro[field]
+            : field === "band" || field === "verse" || field === "dates"
+              ? state.metal[field]
+              : design[field];
 
     return (
       <label key={field} className="field">
         <span className="field-label">{FIELD_LABELS[field]}</span>
-        {field === "note" ? (
+        {field === "note" || field === "dates" ? (
           <textarea
-            rows={3}
-            maxLength={TEXT_LIMITS.note}
+            rows={field === "dates" ? 7 : 3}
+            maxLength={LIMITS[field]}
             autoFocus={focus}
             value={value}
             onFocus={(event) => {
@@ -109,7 +142,7 @@ export function TextFields({
         ) : (
           <input
             type="text"
-            className={UPPERCASE.includes(field) ? "uppercase" : undefined}
+            className={SENTENCE_CASE.includes(field) ? undefined : "uppercase"}
             maxLength={LIMITS[field]}
             autoFocus={focus}
             value={value}

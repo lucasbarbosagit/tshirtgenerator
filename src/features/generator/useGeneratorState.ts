@@ -19,6 +19,16 @@ import {
   type Placement,
 } from "./presets";
 import {
+  pickMetalDesign,
+  type MetalDesign,
+  type MetalPinKey,
+} from "./metal/design";
+import {
+  pickRetroDesign,
+  type RetroDesign,
+  type RetroPinKey,
+} from "./retro/design";
+import {
   type GeneratorState,
   type Offset,
   type Side,
@@ -28,11 +38,16 @@ import {
 /** Deslocamentos das pecas da arte atual, em qualquer estilo. */
 function getOffsets(state: GeneratorState): Partial<Record<string, Offset>> {
   if (state.kind !== "art") return {};
-  const offsets =
-    state.style === "brutal"
-      ? state.brutal.offsets[state.brutal.composition]
-      : state.bootleg.offsets[state.bootleg.layout];
-  return offsets ?? {};
+  switch (state.style) {
+    case "brutal":
+      return state.brutal.offsets[state.brutal.composition] ?? {};
+    case "bootleg":
+      return state.bootleg.offsets[state.bootleg.layout] ?? {};
+    case "retro":
+      return state.retro.offsets[state.retro.layout] ?? {};
+    case "metal":
+      return state.metal.offsets[state.metal.layout] ?? {};
+  }
 }
 
 /** Aplica a mudanca no lado que tem arte, mesmo com o logo em edicao. */
@@ -104,10 +119,13 @@ export function useGeneratorState() {
           seed,
           brutal: pickDesign(seed, side.brutal),
           bootleg: pickBootDesign(seed, side.bootleg),
+          retro: pickRetroDesign(seed, side.retro),
+          metal: pickMetalDesign(seed, side.metal),
         }));
         // O logo acompanha o numero e a cor da arte principal.
-        const { brutal, bootleg } = next.kind === "logo" ? next.other : next;
-        const follow = { seed, brutal, bootleg };
+        const { brutal, bootleg, retro, metal } =
+          next.kind === "logo" ? next.other : next;
+        const follow = { seed, brutal, bootleg, retro, metal };
         return {
           ...next,
           designId,
@@ -163,6 +181,62 @@ export function useGeneratorState() {
           },
         };
       }, tag),
+    patchRetro: (
+      values: Partial<RetroDesign>,
+      { tag, pin }: { tag?: string; pin?: RetroPinKey } = {},
+    ) =>
+      edit((prev) => {
+        const { pinned } = prev.retro;
+        return {
+          ...prev,
+          retro: {
+            ...prev.retro,
+            ...values,
+            pinned: pin && !pinned.includes(pin) ? [...pinned, pin] : pinned,
+          },
+        };
+      }, tag),
+    toggleRetroPin: (key: RetroPinKey) =>
+      edit((prev) => {
+        const { pinned } = prev.retro;
+        return {
+          ...prev,
+          retro: {
+            ...prev.retro,
+            pinned: pinned.includes(key)
+              ? pinned.filter((item) => item !== key)
+              : [...pinned, key],
+          },
+        };
+      }),
+    patchMetal: (
+      values: Partial<MetalDesign>,
+      { tag, pin }: { tag?: string; pin?: MetalPinKey } = {},
+    ) =>
+      edit((prev) => {
+        const { pinned } = prev.metal;
+        return {
+          ...prev,
+          metal: {
+            ...prev.metal,
+            ...values,
+            pinned: pin && !pinned.includes(pin) ? [...pinned, pin] : pinned,
+          },
+        };
+      }, tag),
+    toggleMetalPin: (key: MetalPinKey) =>
+      edit((prev) => {
+        const { pinned } = prev.metal;
+        return {
+          ...prev,
+          metal: {
+            ...prev.metal,
+            pinned: pinned.includes(key)
+              ? pinned.filter((item) => item !== key)
+              : [...pinned, key],
+          },
+        };
+      }),
     toggleBootPin: (key: BootPinKey) =>
       edit((prev) => {
         const { pinned } = prev.bootleg;
@@ -195,6 +269,17 @@ export function useGeneratorState() {
           ...side,
           // Volta ao visual da seed, sem perder textos e fotos da pessoa.
           bootleg: pickBootDesign(side.seed, { ...side.bootleg, pinned: [] }),
+          retro: pickRetroDesign(side.seed, {
+            ...side.retro,
+            wear: 1,
+            pinned: side.retro.pinned.filter((key) => key === "text"),
+          }),
+          metal: pickMetalDesign(side.seed, {
+            ...side.metal,
+            wear: 1,
+            thorns: 2,
+            pinned: side.metal.pinned.filter((key) => key === "text"),
+          }),
           brutal: pickDesign(side.seed, {
             ...side.brutal,
             wear: 1,
@@ -208,11 +293,10 @@ export function useGeneratorState() {
 
     offsets: getOffsets(state),
     resetOffsets: () =>
-      edit((prev) =>
-        prev.style === "brutal"
-          ? { ...prev, brutal: { ...prev.brutal, offsets: {} } }
-          : { ...prev, bootleg: { ...prev.bootleg, offsets: {} } },
-      ),
+      edit((prev) => ({
+        ...prev,
+        [prev.style]: { ...prev[prev.style], offsets: {} },
+      })),
     setPartOffset: (part: string, offset: Offset, tag?: string) =>
       edit((prev) => {
         if (prev.kind !== "art") return prev;
@@ -227,6 +311,32 @@ export function useGeneratorState() {
               offsets: {
                 ...offsets,
                 [composition]: { ...offsets[composition], [part]: offset },
+              },
+            },
+          };
+        }
+        if (prev.style === "retro") {
+          const { offsets, layout } = prev.retro;
+          return {
+            ...prev,
+            retro: {
+              ...prev.retro,
+              offsets: {
+                ...offsets,
+                [layout]: { ...offsets[layout], [part]: offset },
+              },
+            },
+          };
+        }
+        if (prev.style === "metal") {
+          const { offsets, layout } = prev.metal;
+          return {
+            ...prev,
+            metal: {
+              ...prev.metal,
+              offsets: {
+                ...offsets,
+                [layout]: { ...offsets[layout], [part]: offset },
               },
             },
           };

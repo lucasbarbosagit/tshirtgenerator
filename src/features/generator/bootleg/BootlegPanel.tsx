@@ -1,6 +1,7 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { TextFields } from "../brutal/TextFields";
 import { OptionGroup, Section } from "../controls";
+import { MoreOptions, PinButton, Swatches } from "../panelParts";
 import { type GeneratorController } from "../useGeneratorState";
 import { CutoutEditor } from "./CutoutEditor";
 import { type CutMode } from "./cutModes";
@@ -33,6 +34,12 @@ const CUT_OPTIONS: { value: CutMode; label: string }[] = [
   { value: "none", label: "Sem recorte" },
 ];
 
+const SWATCHES = BOOT_PALETTES.map(({ id, label, face }) => ({
+  id,
+  label,
+  background: `linear-gradient(${face.join(", ")})`,
+}));
+
 /** Abaixo disso a foto perde nitidez em uma estampa de 30 cm. */
 const MIN_SHARP_HEIGHT = 700;
 
@@ -41,7 +48,7 @@ interface BootlegPanelProps {
   onMessage: (message: string) => void;
 }
 
-export function BootlegPanel({ generator, onMessage }: BootlegPanelProps) {
+export function BootlegArt({ generator, onMessage }: BootlegPanelProps) {
   const { state, patchBootleg, toggleBootPin } = generator;
   const design = state.bootleg;
   const fileRef = useRef<HTMLInputElement>(null);
@@ -98,21 +105,13 @@ export function BootlegPanel({ generator, onMessage }: BootlegPanelProps) {
       photos: current.photos.filter((item) => item.id !== photo.id),
     }));
 
-  const pinButton = (key: BootPinKey, name: string) => {
-    const isPinned = design.pinned.includes(key);
-    return (
-      <button
-        type="button"
-        className="link-btn"
-        aria-pressed={isPinned}
-        aria-label={`Manter ${name} ao gerar`}
-        title="Fixado: Gerar novo não troca esta escolha"
-        onClick={() => toggleBootPin(key)}
-      >
-        {isPinned ? "Fixado" : "Fixar"}
-      </button>
-    );
-  };
+  const pin = (key: BootPinKey, name: string) => (
+    <PinButton
+      name={name}
+      isPinned={design.pinned.includes(key)}
+      onToggle={() => toggleBootPin(key)}
+    />
+  );
 
   return (
     <>
@@ -223,67 +222,87 @@ export function BootlegPanel({ generator, onMessage }: BootlegPanelProps) {
         )}
       </Section>
 
-      <Section title="Texto">
-        <p className="hint">Clique em um texto da estampa para editar ali mesmo.</p>
-        <TextFields
-          generator={generator}
-          fields={["name", "tribute", "detail", "brand"]}
-        />
-      </Section>
-
       <Section title="Visual">
         <OptionGroup
           label="Montagem"
           options={toOptions(LAYOUTS)}
           value={design.layout}
-          action={pinButton("layout", "montagem")}
+          action={pin("layout", "montagem")}
           onChange={(layout) => patchBootleg({ layout }, { pin: "layout" })}
         />
-        <div className="field" role="group" aria-label="Cor">
-          <span className="field-label">
-            Cor
-            {pinButton("palette", "cor")}
-          </span>
-          <div className="swatches">
-            {BOOT_PALETTES.map((palette) => (
-              <button
-                key={palette.id}
-                type="button"
-                className="swatch"
-                aria-label={palette.label}
-                title={palette.label}
-                aria-pressed={palette.id === design.palette}
-                style={{
-                  background: `linear-gradient(${palette.face.join(", ")})`,
-                }}
-                onClick={() =>
-                  patchBootleg({ palette: palette.id }, { pin: "palette" })
-                }
-              />
-            ))}
-          </div>
-        </div>
+        <Swatches
+          items={SWATCHES}
+          value={design.palette}
+          action={pin("palette", "cor")}
+          onChange={(palette) => patchBootleg({ palette }, { pin: "palette" })}
+        />
         <OptionGroup
           label="Fundo"
           options={toOptions(BACKDROPS)}
           value={design.backdrop}
-          action={pinButton("backdrop", "fundo")}
+          action={pin("backdrop", "fundo")}
           onChange={(backdrop) =>
             patchBootleg({ backdrop }, { pin: "backdrop" })
           }
         />
-        <OptionGroup
-          label="Formato do nome"
-          options={toOptions(SHAPES)}
-          value={design.shape}
-          action={pinButton("shape", "formato")}
-          onChange={(shape) => patchBootleg({ shape }, { pin: "shape" })}
-        />
+        <MoreOptions>
+          <OptionGroup
+            label="Cor das fotos"
+            columns={3}
+            options={toOptions(PHOTO_TONES)}
+            value={design.tone}
+            action={pin("tone", "cor das fotos")}
+            onChange={(tone) => patchBootleg({ tone }, { pin: "tone" })}
+          />
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={design.sparkles}
+              onChange={(event) =>
+                patchBootleg({ sparkles: event.target.checked })
+              }
+            />
+            Brilhos
+          </label>
+          <button
+            type="button"
+            className="btn"
+            onClick={generator.resetVisualState}
+          >
+            Voltar ao visual da seed
+          </button>
+        </MoreOptions>
+      </Section>
+    </>
+  );
+}
+
+export function BootlegText({ generator }: { generator: GeneratorController }) {
+  const { state, patchBootleg, toggleBootPin } = generator;
+  const design = state.bootleg;
+  const pin = (key: BootPinKey, name: string) => (
+    <PinButton
+      name={name}
+      isPinned={design.pinned.includes(key)}
+      onToggle={() => toggleBootPin(key)}
+    />
+  );
+  return (
+    <Section title="Texto">
+      <TextFields generator={generator} fields={["name", "tribute"]} />
+      <OptionGroup
+        label="Formato do nome"
+        options={toOptions(SHAPES)}
+        value={design.shape}
+        action={pin("shape", "formato")}
+        onChange={(shape) => patchBootleg({ shape }, { pin: "shape" })}
+      />
+      <MoreOptions>
         <OptionGroup
           label="Fonte do nome"
           options={toOptions(NAME_FONTS)}
           value={design.font}
-          action={pinButton("font", "fonte")}
+          action={pin("font", "fonte")}
           onChange={(font) => patchBootleg({ font }, { pin: "font" })}
         />
         <OptionGroup
@@ -292,32 +311,8 @@ export function BootlegPanel({ generator, onMessage }: BootlegPanelProps) {
           value={design.script}
           onChange={(script) => patchBootleg({ script })}
         />
-        <OptionGroup
-          label="Cor das fotos"
-          columns={3}
-          options={toOptions(PHOTO_TONES)}
-          value={design.tone}
-          action={pinButton("tone", "cor das fotos")}
-          onChange={(tone) => patchBootleg({ tone }, { pin: "tone" })}
-        />
-        <label className="check-row">
-          <input
-            type="checkbox"
-            checked={design.sparkles}
-            onChange={(event) =>
-              patchBootleg({ sparkles: event.target.checked })
-            }
-          />
-          Brilhos
-        </label>
-        <button
-          type="button"
-          className="btn"
-          onClick={generator.resetVisualState}
-        >
-          Voltar ao visual da seed
-        </button>
-      </Section>
-    </>
+        <TextFields generator={generator} fields={["detail", "brand"]} />
+      </MoreOptions>
+    </Section>
   );
 }

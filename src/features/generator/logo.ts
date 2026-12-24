@@ -3,6 +3,8 @@ import { BOOT_PALETTES } from "./bootleg/design";
 import { textRatio, warpText } from "./bootleg/warpText";
 import { PALETTES } from "./brutal/design";
 import { type ArtPart } from "./brutal/renderBrutal";
+import { METAL_PALETTES } from "./metal/design";
+import { RETRO_PALETTES } from "./retro/design";
 
 export const LOGO_HEIGHT = 120;
 
@@ -12,6 +14,18 @@ function logoColors(design: SideDesign) {
       BOOT_PALETTES.find((item) => item.id === design.bootleg.palette) ??
       BOOT_PALETTES[0];
     return { text: palette.script, accent: palette.glow };
+  }
+  if (design.style === "metal") {
+    const palette =
+      METAL_PALETTES.find((item) => item.id === design.metal.palette) ??
+      METAL_PALETTES[0];
+    return { text: palette.bone, accent: palette.logo };
+  }
+  if (design.style === "retro") {
+    const { tones } =
+      RETRO_PALETTES.find((item) => item.id === design.retro.palette) ??
+      RETRO_PALETTES[0];
+    return { text: tones[0], accent: tones[2] };
   }
   const palette =
     PALETTES.find((item) => item.id === design.brutal.palette) ?? PALETTES[0];

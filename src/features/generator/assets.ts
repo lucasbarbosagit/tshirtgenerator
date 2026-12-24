@@ -11,6 +11,12 @@ import { loadPhoto, usePhoto } from "./brutal/photos";
 import { type ArtAssets } from "./renderArt";
 import { type GeneratorState } from "./types";
 
+/** Foto unica, usada pelos estilos que viram reticula. */
+function getPhotoId(state: GeneratorState) {
+  if (state.kind !== "art" || state.style === "bootleg") return null;
+  return state[state.style].photoId;
+}
+
 /** Imagens de que a arte precisa; atualiza sozinho quando ficam prontas. */
 export function useArtAssets(
   state: GeneratorState,
@@ -18,11 +24,7 @@ export function useArtAssets(
 ): ArtAssets {
   const isBootleg = state.kind === "art" && state.style === "bootleg";
   const { photos } = state.bootleg;
-  const photo = usePhoto(
-    state.kind === "art" && state.style === "brutal"
-      ? state.brutal.photoId
-      : null,
-  );
+  const photo = usePhoto(getPhotoId(state));
   const version = useSyncExternalStore(subscribeCutouts, getCutoutVersion);
 
   useEffect(() => {
@@ -37,10 +39,9 @@ export function useArtAssets(
 
 export async function loadArtAssets(state: GeneratorState): Promise<ArtAssets> {
   if (state.kind !== "art") return { photo: null, cutouts: [] };
-  const { photoId } = state.brutal;
+  const photoId = getPhotoId(state);
   return {
-    photo:
-      state.style === "brutal" && photoId ? await loadPhoto(photoId) : null,
+    photo: photoId ? await loadPhoto(photoId) : null,
     cutouts:
       state.style === "bootleg"
         ? await getCutoutsForExport(state.bootleg.photos)

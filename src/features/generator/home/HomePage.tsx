@@ -10,12 +10,12 @@ import { ShirtCard } from "./ShirtCard";
 import "./home.css";
 
 const EXAMPLES: { prompt: string; seed: number }[] = [
-  { prompt: "Neo-brutalism vermelho com caveira, escrito “Sem freio”", seed: 20376 },
+  { prompt: "Neo-brutalism vermelho com caveira, escrito “Memento mori”", seed: 20376 },
+  { prompt: "Gótico vermelho com caveira e asas, escrito “Ossário”", seed: 7100 },
   { prompt: "Homenagem dourada para minha mãe Pérola, com raios", seed: 51304 },
-  { prompt: "Pôster azul com olho, escrito “Olho vivo”", seed: 30121 },
-  { prompt: "Prédio laranja em mosaico, escrito “Caos urbano”", seed: 44014 },
-  { prompt: "Bootleg rosa com nome “Pérola” e “Minha joia rara”", seed: 61210 },
-  { prompt: "Flor roxa nas costas, escrito “Raiz forte”", seed: 72519 },
+  { prompt: "Retrô com ondas, escrito “Ubatuba” e “Litoral norte”", seed: 40000 },
+  { prompt: "Pôster azul com olho, escrito “Insônia” e “3h47 da manhã”", seed: 30121 },
+  { prompt: "Emblema retrô verde de montanha, escrito “Mantiqueira”", seed: 44014 },
 ];
 
 interface HomePageProps {
@@ -64,7 +64,7 @@ export function HomePage({
           <input
             type="text"
             aria-label="Descreva a camiseta"
-            placeholder="Neo-brutalism vermelho com caveira, escrito “Sem freio”"
+            placeholder="Neo-brutalism vermelho com caveira, escrito “Memento mori”"
             maxLength={200}
             autoFocus
             value={draft}

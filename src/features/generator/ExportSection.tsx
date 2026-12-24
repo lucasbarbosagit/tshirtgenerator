@@ -53,7 +53,7 @@ export function ExportSection({ state, onMessage }: ExportSectionProps) {
   };
 
   return (
-    <Section title="Exportar">
+    <Section title="Baixar">
       <OptionGroup
         label="Largura do PNG"
         columns={3}

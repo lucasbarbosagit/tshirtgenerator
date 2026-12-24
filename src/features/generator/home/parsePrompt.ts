@@ -14,7 +14,24 @@ import {
 } from "../brutal/design";
 import { type ImageId } from "../brutal/imagery";
 import { type Treatment } from "../brutal/tone";
+import {
+  METAL_LAYOUTS,
+  METAL_PALETTES,
+  METAL_TEXT_LIMITS,
+  type MetalLayout,
+  type MetalPinKey,
+  type SubjectId,
+} from "../metal/design";
 import { PLACEMENTS, type Placement } from "../presets";
+import {
+  RETRO_LAYOUTS,
+  RETRO_PALETTES,
+  RETRO_TEXT_LIMITS,
+  SCENES,
+  type RetroLayout,
+  type RetroPinKey,
+  type SceneId,
+} from "../retro/design";
 import { type StyleId } from "../types";
 
 // Entende o pedido por palavras-chave, sem IA. O resultado (`Brief`) e o mesmo
@@ -29,10 +46,17 @@ export interface Brief {
   composition: CompositionId | null;
   treatment: Treatment | null;
   backdrop: Backdrop | null;
+  scene: SceneId | null;
+  retroLayout: RetroLayout | null;
+  metalLayout: MetalLayout | null;
+  subject: SubjectId | null;
+  hasWings: boolean;
   isMono: boolean;
   placement: Placement | null;
   brutalPins: PinKey[];
   bootPins: BootPinKey[];
+  retroPins: RetroPinKey[];
+  metalPins: MetalPinKey[];
   /** O que foi entendido, para mostrar a pessoa. */
   understood: string[];
   /** Pedidos que o gerador ainda nao atende. */
@@ -89,6 +113,45 @@ const BOOT_COLORS: Vocabulary<string> = [
   ["chrome", /\b(prata|pratead[oa]s?|cromad[oa]s?|cromo|metalic[oa]s?|cinzas?|branc[oa]s?)\b/],
 ];
 
+const RETRO_COLORS: Vocabulary<string> = [
+  ["sunset", /\b(laranjas?|vermelh[oa]s?|amarel[oa]s?|quentes?|terros[oa]s?)\b/],
+  ["forest", /\b(verdes?|mata|musgo)\b/],
+  ["night", /\b(rox[oa]s?|rosa|pink|neon|noite|lilas)\b/],
+  ["ocean", /\b(azul|azuis|oceano)\b/],
+  ["beach", /\b(turquesa|coral|ciano)\b/],
+];
+
+const METAL_COLORS: Vocabulary<string> = [
+  ["blood", /\b(vermelh[oa]s?|sangue)\b/],
+  ["bone", /\b(branc[oa]s?|osso|preto e branco|pb)\b/],
+  ["steel", /\b(cinzas?|prata|aco)\b/],
+  ["poison", /\b(verdes?|acid[oa]|neon)\b/],
+  ["plague", /\b(rox[oa]s?|violetas?)\b/],
+];
+
+const METAL_LAYOUT_WORDS: Vocabulary<MetalLayout> = [
+  ["tour", /\b(turne|datas|shows?|tour)\b/],
+  ["logo", /\b(so o logo|so o nome|so letra|so escrito|logotipo)\b/],
+  ["altar", /\baltar\b/],
+  ["ritual", /\b(ritual|pentagrama)\b/],
+];
+
+const SCENE_WORDS: Vocabulary<SceneId> = [
+  ["waves", /\b(mar|ondas?|surfe?|surfista|praias?)\b/],
+  ["palms", /\b(palmeiras?|coqueiros?|ilhas?|tropical|havai)\b/],
+  ["mountains", /\b(montanhas?|serras?|picos?|trilhas?)\b/],
+  ["desert", /\b(desertos?|cactos?|cactus)\b/],
+  ["road", /\b(estradas?|rotas?|viagem|viagens|rodovia|moto)\b/],
+  ["forest", /\b(florestas?|matas?|pinheiros?|acampamento|camping|natureza)\b/],
+];
+
+const RETRO_LAYOUT_WORDS: Vocabulary<RetroLayout> = [
+  ["badge", /\b(emblema|escudo|redond[oa]|selo)\b/],
+  ["rainbow", /\b(faixas?|listras?|arco[- ]iris)\b/],
+  ["card", /\b(cartao|posters?|cartaz|postal)\b/],
+  ["stack", /\b(eco|repetid[oa]s?)\b/],
+];
+
 const LAYOUT_WORDS: Vocabulary<CompositionId> = [
   ["monolito", /\bmonolito\b/],
   ["poster", /\b(posters?|cartaz|cartazes|revista)\b/],
@@ -111,13 +174,17 @@ const BACKDROP_WORDS: Vocabulary<Backdrop> = [
   ["panel", /\b(painel|moldura)\b/],
 ];
 
+const METAL_WORDS =
+  /\b(gotic[oa]s?|metal|death|black metal|rock|banda|satanic[oa]|demonio|demon|trevas|turne|heavy|hardcore|espinhos?)\b/;
+const RETRO_WORDS =
+  /\b(retro|vintage|anos (60|70|80)|setentista|por do sol|sunset|verao)\b/;
 const BRUTAL_WORDS = /\b(neo[- ]?brutalis[mt][oa]?|brutalis[mt][oa]?|brutal)\b/;
 const BOOTLEG_WORDS =
   /\b(bootleg|rap|anos 90|homenagem|fotos?|nomes?|namorad[oa]|espos[oa]|marido|mae|pai|avo|filh[oa]s?|amig[oa]s?|casal|pets?|cachorr[oa]s?|gat[oa]s?|aniversario)\b/;
 
 /** Palavras que podem vir depois de "com" sem ser o assunto da imagem. */
 const NOT_A_SUBJECT = new Set(
-  "a o as os um uma foto fotos texto frase nome logo fundo cor cores estilo escrito escrita letra letras titulo imagem estampa minha meu desenho arte camiseta tipo algo tons tom efeito numero data preto preta".split(
+  "a o as os um uma sol foto fotos texto frase nome logo fundo cor cores estilo escrito escrita letra letras titulo imagem estampa minha meu desenho arte camiseta tipo algo tons tom efeito numero data preto preta".split(
     " ",
   ),
 );
@@ -172,6 +239,27 @@ function findPlacement(text: string): Placement | null {
   return /\bfrente\b/.test(text) ? "front" : null;
 }
 
+const STYLE_LABELS: Record<StyleId, string> = {
+  brutal: "Neo-brutalism",
+  retro: "Retrô",
+  metal: "Gótico",
+  bootleg: "Bootleg",
+};
+
+/** Estilo citado pelo nome vence; senao, vale o assunto do pedido. */
+function findStyle(
+  text: string,
+  image: ImageId | null,
+  scene: SceneId | null,
+): StyleId {
+  if (BRUTAL_WORDS.test(text)) return "brutal";
+  if (/\bbootleg\b/.test(text)) return "bootleg";
+  if (METAL_WORDS.test(text)) return "metal";
+  if (RETRO_WORDS.test(text)) return "retro";
+  if (BOOTLEG_WORDS.test(text) && image === null) return "bootleg";
+  return scene !== null && image === null ? "retro" : "brutal";
+}
+
 export function parsePrompt(prompt: string): Brief {
   const { texts, rest } = extractTexts(prompt);
   let text = plain(rest);
@@ -186,64 +274,84 @@ export function parsePrompt(prompt: string): Brief {
   }
 
   const image = find(text, IMAGES);
-  const style: StyleId = BRUTAL_WORDS.test(text)
-    ? "brutal"
-    : BOOTLEG_WORDS.test(text) && image === null
-      ? "bootleg"
-      : /\bbootleg\b/.test(text)
-        ? "bootleg"
-        : "brutal";
-  const isBootleg = style === "bootleg";
-  understood.push(isBootleg ? "Bootleg" : "Neo-brutalism");
+  const scene = find(text, SCENE_WORDS);
+  const style = findStyle(text, image, scene);
+  understood.push(STYLE_LABELS[style]);
 
-  const [first, second] = texts;
-  const title = tidy(
-    first,
-    isBootleg ? BOOT_TEXT_LIMITS.name : TEXT_LIMITS.title,
-  );
-  const phrase = tidy(
-    second,
-    isBootleg ? BOOT_TEXT_LIMITS.tribute : TEXT_LIMITS.phrase,
-  );
+  const [titleLimit, phraseLimit] = {
+    brutal: [TEXT_LIMITS.title, TEXT_LIMITS.phrase],
+    bootleg: [BOOT_TEXT_LIMITS.name, BOOT_TEXT_LIMITS.tribute],
+    retro: [RETRO_TEXT_LIMITS.headline, RETRO_TEXT_LIMITS.tagline],
+    metal: [METAL_TEXT_LIMITS.band, METAL_TEXT_LIMITS.verse],
+  }[style];
+  const title = tidy(texts[0], titleLimit);
+  const phrase = tidy(texts[1], phraseLimit);
   if (title) understood.push(`“${title}”`);
   if (phrase) understood.push(`“${phrase}”`);
 
   const isMono = /\b(preto e branco|pb|p&b)\b/.test(text);
-  const color = find(text, isBootleg ? BOOT_COLORS : BRUTAL_COLORS);
-  const palettes: { id: string; label: string }[] = isBootleg
-    ? BOOT_PALETTES
-    : PALETTES;
+  const colors = {
+    brutal: { words: BRUTAL_COLORS, palettes: PALETTES },
+    bootleg: { words: BOOT_COLORS, palettes: BOOT_PALETTES },
+    retro: { words: RETRO_COLORS, palettes: RETRO_PALETTES },
+    metal: { words: METAL_COLORS, palettes: METAL_PALETTES },
+  }[style];
+  const color = find(text, colors.words);
+  const palettes: { id: string; label: string }[] = colors.palettes;
   const colorLabel = palettes.find((item) => item.id === color)?.label;
   if (colorLabel) understood.push(colorLabel);
-  if (!isBootleg && color === null && /\b(rosa|pink|dourad[oa]|marrom)\b/.test(text)) {
+  if (style === "brutal" && color === null && /\b(rosa|pink|dourad[oa]|marrom)\b/.test(text)) {
     notes.push("Essa cor ainda não existe no neo-brutalism. Escolhi outras.");
   }
 
-  const composition = isBootleg ? null : find(text, LAYOUT_WORDS);
-  const treatment = isBootleg ? null : find(text, TREATMENTS);
-  const backdrop = isBootleg ? find(text, BACKDROP_WORDS) : null;
+  const isBrutal = style === "brutal";
+  const isRetro = style === "retro";
+  const isMetal = style === "metal";
+  const metalLayout = isMetal ? find(text, METAL_LAYOUT_WORDS) : null;
+  const subject =
+    isMetal && (image === "skull" || image === "eye" || image === "flower")
+      ? image
+      : null;
+  const composition = isBrutal ? find(text, LAYOUT_WORDS) : null;
+  const treatment = isBrutal ? find(text, TREATMENTS) : null;
+  const backdrop = style === "bootleg" ? find(text, BACKDROP_WORDS) : null;
+  const retroLayout = isRetro ? find(text, RETRO_LAYOUT_WORDS) : null;
   const placement = findPlacement(text);
-  if (!isBootleg && image) understood.push(IMAGE_LABELS[image]);
+  if ((isBrutal || subject) && image) understood.push(IMAGE_LABELS[image]);
+  const hasWings = isMetal && /\basas?\b/.test(text);
+  if (hasWings) understood.push("Asas");
   if (treatment) understood.push(TREATMENT_LABELS[treatment]);
   const label = (items: readonly { id: string; label: string }[], id: string | null) =>
     items.find((item) => item.id === id)?.label;
   for (const found of [
     label(COMPOSITIONS, composition),
     label(BACKDROPS, backdrop),
+    label(SCENES, isRetro ? scene : null),
+    label(RETRO_LAYOUTS, retroLayout),
+    label(METAL_LAYOUTS, metalLayout),
     label(PLACEMENTS, placement),
   ]) {
     if (found) understood.push(found);
   }
 
-  if (isBootleg) {
+  if (style === "bootleg") {
     notes.push("As fotos deste estilo entram no próximo passo, no editor.");
-  } else if (image === null) {
+  } else if (isRetro ? scene === null : isMetal ? !subject : !image) {
     const subject =
       /\b(?:(?:com|de)\s+(?:(?:um|uma|uns|umas)\s+)?|(?:um|uma)\s+)([a-z]{3,})/g;
     for (const [, word] of text.matchAll(subject)) {
       const known =
         NOT_A_SUBJECT.has(word) ||
-        [BRUTAL_COLORS, LAYOUT_WORDS, TREATMENTS].some(
+        RETRO_WORDS.test(word) ||
+        METAL_WORDS.test(word) ||
+        [
+          colors.words,
+          LAYOUT_WORDS,
+          TREATMENTS,
+          SCENE_WORDS,
+          RETRO_LAYOUT_WORDS,
+          METAL_LAYOUT_WORDS,
+        ].some(
           (vocabulary) => find(word, vocabulary as Vocabulary<string>) !== null,
         );
       if (known) continue;
@@ -263,6 +371,11 @@ export function parsePrompt(prompt: string): Brief {
     composition,
     treatment,
     backdrop,
+    scene,
+    retroLayout,
+    metalLayout,
+    subject,
+    hasWings,
     isMono,
     placement,
     brutalPins: [
@@ -276,6 +389,18 @@ export function parsePrompt(prompt: string): Brief {
       ...(color ? (["palette"] as const) : []),
       ...(backdrop ? (["backdrop"] as const) : []),
       ...(isMono ? (["tone"] as const) : []),
+    ],
+    retroPins: [
+      ...(title ? (["text"] as const) : []),
+      ...(color ? (["palette"] as const) : []),
+      ...(scene ? (["scene"] as const) : []),
+      ...(retroLayout ? (["layout"] as const) : []),
+    ],
+    metalPins: [
+      ...(title ? (["text"] as const) : []),
+      ...(color ? (["palette"] as const) : []),
+      ...(subject ? (["subject"] as const) : []),
+      ...(metalLayout ? (["layout"] as const) : []),
     ],
     understood,
     notes,

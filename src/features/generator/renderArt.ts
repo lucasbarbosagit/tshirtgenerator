@@ -8,6 +8,10 @@ import {
 } from "./brutal/renderBrutal";
 import { type ToneMap } from "./brutal/tone";
 import { LOGO_HEIGHT, renderLogo } from "./logo";
+import { METAL_LAYOUTS } from "./metal/design";
+import { renderMetal } from "./metal/renderMetal";
+import { RETRO_LAYOUTS } from "./retro/design";
+import { renderRetro } from "./retro/renderRetro";
 import { type GeneratorState, type SideDesign } from "./types";
 
 export type { ArtPart, TextField };
@@ -42,10 +46,15 @@ function renderSide(
     return { ...renderLogo(state, brand), height: LOGO_HEIGHT };
   }
   const { seed } = state;
+  const input = { seed, brand, photo, draft };
   const art =
     state.style === "bootleg"
       ? renderBootleg({ design: state.bootleg, seed, brand, photos: cutouts })
-      : renderBrutal({ design: state.brutal, seed, brand, photo, draft });
+      : state.style === "retro"
+        ? renderRetro({ design: state.retro, ...input })
+        : state.style === "metal"
+          ? renderMetal({ design: state.metal, ...input })
+          : renderBrutal({ design: state.brutal, ...input });
   return { ...art, height: ART_HEIGHT };
 }
 
@@ -64,6 +73,14 @@ export function getArtName(design: SideDesign) {
   if (design.style === "bootleg") {
     const layout = LAYOUTS.find((item) => item.id === design.bootleg.layout);
     return `Bootleg ${layout?.label ?? ""}`.trim();
+  }
+  if (design.style === "metal") {
+    const layout = METAL_LAYOUTS.find((item) => item.id === design.metal.layout);
+    return `Gótico ${layout?.label ?? ""}`.trim();
+  }
+  if (design.style === "retro") {
+    const layout = RETRO_LAYOUTS.find((item) => item.id === design.retro.layout);
+    return `Retrô ${layout?.label ?? ""}`.trim();
   }
   return (
     COMPOSITIONS.find((item) => item.id === design.brutal.composition)?.label ??

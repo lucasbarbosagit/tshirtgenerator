@@ -1,29 +1,59 @@
-import { memo, useDeferredValue, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { useArtAssets } from "./assets";
 import { showMainArt } from "./presets";
 import { getArtName, renderArt } from "./renderArt";
 import { type GalleryEntry, type GeneratorState } from "./types";
 import { type GeneratorController } from "./useGeneratorState";
 
-// Miniaturas sao <img> isoladas: os ids internos do SVG nao colidem com os da
-// arte principal.
+const THUMB = { width: 120, height: 144 };
+
+/** Pinta a arte uma vez so: como vetor, o navegador refaria a cada mudanca. */
+async function paintThumbnail(markup: string) {
+  const svg = `<svg viewBox="0 0 400 480" width="${THUMB.width}" height="${THUMB.height}" xmlns="http://www.w3.org/2000/svg">${markup}</svg>`;
+  const image = new Image();
+  image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = THUMB.width;
+  canvas.height = THUMB.height;
+  canvas.getContext("2d")?.drawImage(image, 0, 0, THUMB.width, THUMB.height);
+  return canvas.toDataURL("image/png");
+}
+
 const Thumbnail = memo(function Thumbnail({
   state,
 }: {
   state: GeneratorState;
 }) {
-  const deferred = useDeferredValue(state);
-  const assets = useArtAssets(deferred, "thumb");
-  const src = useMemo(() => {
-    const art = renderArt(deferred, {
-      ...assets,
-      background: true,
-      draft: true,
-    }).markup;
-    const svg = `<svg viewBox="0 0 400 480" width="400" height="480" xmlns="http://www.w3.org/2000/svg">${art}</svg>`;
-    return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-  }, [deferred, assets]);
-  return <img src={src} alt="" draggable={false} />;
+  const assets = useArtAssets(state, "thumb");
+  const [src, setSrc] = useState("");
+
+  useEffect(() => {
+    let isCurrent = true;
+    // Espera uma pausa: arrastar uma peca muda a arte muitas vezes por segundo.
+    const timer = window.setTimeout(() => {
+      const { markup } = renderArt(state, {
+        ...assets,
+        background: true,
+        draft: true,
+      });
+      paintThumbnail(markup)
+        .then((result) => {
+          if (isCurrent) setSrc(result);
+        })
+        .catch((error: unknown) => console.warn("Miniatura", error));
+    }, 150);
+    return () => {
+      isCurrent = false;
+      window.clearTimeout(timer);
+    };
+  }, [assets, state]);
+
+  return src ? (
+    <img src={src} alt="" draggable={false} />
+  ) : (
+    <span className="history-empty" />
+  );
 });
 
 function HistoryItem({

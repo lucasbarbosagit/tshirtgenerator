@@ -1,5 +1,7 @@
 import { pickBootDesign } from "./bootleg/design";
 import { pickDesign } from "./brutal/design";
+import { pickMetalDesign } from "./metal/design";
+import { pickRetroDesign } from "./retro/design";
 import {
   type GeneratorState,
   type Side,
@@ -38,6 +40,8 @@ export function createSide(
     seed,
     brutal: pickDesign(seed),
     bootleg: pickBootDesign(seed),
+    retro: pickRetroDesign(seed),
+    metal: pickMetalDesign(seed),
     ...(kind === "logo" ? LOGO_PLACEMENT : ART_PLACEMENT),
   };
 }
@@ -50,12 +54,25 @@ export function createInitialState(seed = 20371): GeneratorState {
     other: createSide(seed, "none"),
     brand: "ESTAMPAÍ",
     noBrand: false,
+    shirtColor: "black",
   };
 }
 
 function toSideDesign(state: SideDesign): SideDesign {
-  const { kind, style, seed, brutal, bootleg, scale, posX, posY } = state;
-  return { kind, style, seed, brutal, bootleg, scale, posX, posY };
+  const { kind, style, seed, brutal, bootleg, retro, metal } = state;
+  const { scale, posX, posY } = state;
+  return {
+    kind,
+    style,
+    seed,
+    brutal,
+    bootleg,
+    retro,
+    metal,
+    scale,
+    posX,
+    posY,
+  };
 }
 
 export const oppositeSide = (side: Side): Side =>
@@ -111,6 +128,8 @@ export function withPlacement(
           seed,
           brutal: pickDesign(seed, main.brutal),
           bootleg: pickBootDesign(seed, main.bootleg),
+          retro: pickRetroDesign(seed, main.retro),
+          metal: pickMetalDesign(seed, main.metal),
         };
 
   const build = (a: SideDesign, b: SideDesign, side: Side) => {

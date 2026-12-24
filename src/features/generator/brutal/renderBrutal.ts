@@ -47,7 +47,13 @@ export type TextField =
   | "labels"
   | "name"
   | "tribute"
-  | "detail";
+  | "detail"
+  | "headline"
+  | "tagline"
+  | "footnote"
+  | "band"
+  | "verse"
+  | "dates";
 
 export interface ArtPart {
   id: string;
@@ -517,7 +523,7 @@ const COMPOSERS: Record<CompositionId, (kit: Kit) => void> = {
 };
 
 /** Falhas de tinta de uma estampa ja lavada. */
-function wearMask(id: string, amount: number, seed: number) {
+export function wearMask(id: string, amount: number, seed: number) {
   let state = seed + 1;
   const random = () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;

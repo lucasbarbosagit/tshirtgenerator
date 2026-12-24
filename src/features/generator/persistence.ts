@@ -26,16 +26,44 @@ import { IMAGE_IDS } from "./brutal/imagery";
 import { TREATMENTS } from "./brutal/tone";
 import { BRUTAL_FONTS } from "./brutal/type";
 import { createStore, type DesignStore } from "./designStore";
+import { SHIRT_COLORS } from "./shirtColors";
+import {
+  LOGO_FILLS,
+  METAL_LAYOUTS,
+  METAL_PALETTES,
+  METAL_PIN_KEYS,
+  METAL_TEXT_LIMITS,
+  pickMetalDesign,
+  SIGILS,
+  SUBJECTS,
+  type MetalDesign,
+} from "./metal/design";
 import { createInitialState, createSide } from "./presets";
+import {
+  pickRetroDesign,
+  RETRO_FONTS,
+  RETRO_LAYOUTS,
+  RETRO_PALETTES,
+  RETRO_PIN_KEYS,
+  RETRO_TEXT_LIMITS,
+  SCENES,
+  type RetroDesign,
+} from "./retro/design";
 import {
   type GalleryEntry,
   type GeneratorState,
   type Offset,
   type SideDesign,
+  type StyleId,
 } from "./types";
 
 // Nome antigo mantido para nao perder o historico ja salvo.
 const STORAGE_KEY = "stmpd-generator:v1";
+
+// Textos padrao de versoes anteriores, trocados pelos atuais ao carregar.
+const OLD_NOTE =
+  "Estrutura exposta. Sem acabamento, sem desculpa. O que sustenta também aparece.";
+const OLD_LABELS = ["Atenção", "Mundo", "Adiante"];
 
 type Raw = Record<string, unknown>;
 
@@ -108,6 +136,54 @@ function reviveBootleg(raw: unknown, seed: number): BootDesign {
   };
 }
 
+function reviveRetro(raw: unknown, seed: number): RetroDesign {
+  const base = pickRetroDesign(seed);
+  if (!isRecord(raw)) return base;
+  const saved = isRecord(raw.offsets) ? raw.offsets : {};
+  const pinned = Array.isArray(raw.pinned) ? raw.pinned : [];
+  return {
+    headline: text(raw.headline, base.headline, RETRO_TEXT_LIMITS.headline),
+    tagline: text(raw.tagline, base.tagline, RETRO_TEXT_LIMITS.tagline),
+    footnote: text(raw.footnote, base.footnote, RETRO_TEXT_LIMITS.footnote),
+    layout: oneOf(raw.layout, ids(RETRO_LAYOUTS), base.layout),
+    scene: oneOf(raw.scene, ids(SCENES), base.scene),
+    photoId: text(raw.photoId, "", 60) || null,
+    palette: oneOf(raw.palette, ids(RETRO_PALETTES), base.palette),
+    font: oneOf(raw.font, ids(RETRO_FONTS), base.font),
+    script: oneOf(raw.script, ids(SCRIPT_FONTS), base.script),
+    wear: num(raw.wear, 1, 0, 3),
+    pinned: RETRO_PIN_KEYS.filter((key) => pinned.includes(key)),
+    offsets: Object.fromEntries(
+      ids(RETRO_LAYOUTS).map((id) => [id, reviveOffsets(saved[id])]),
+    ),
+  };
+}
+
+function reviveMetal(raw: unknown, seed: number): MetalDesign {
+  const base = pickMetalDesign(seed);
+  if (!isRecord(raw)) return base;
+  const saved = isRecord(raw.offsets) ? raw.offsets : {};
+  const pinned = Array.isArray(raw.pinned) ? raw.pinned : [];
+  return {
+    band: text(raw.band, base.band, METAL_TEXT_LIMITS.band),
+    verse: text(raw.verse, base.verse, METAL_TEXT_LIMITS.verse),
+    dates: text(raw.dates, base.dates, METAL_TEXT_LIMITS.dates),
+    layout: oneOf(raw.layout, ids(METAL_LAYOUTS), base.layout),
+    subject: oneOf(raw.subject, ids(SUBJECTS), base.subject),
+    photoId: text(raw.photoId, "", 60) || null,
+    sigil: oneOf(raw.sigil, ids(SIGILS), base.sigil),
+    wings: typeof raw.wings === "boolean" ? raw.wings : base.wings,
+    fill: oneOf(raw.fill, ids(LOGO_FILLS), base.fill),
+    palette: oneOf(raw.palette, ids(METAL_PALETTES), base.palette),
+    thorns: Math.round(num(raw.thorns, 2, 1, 3)),
+    wear: num(raw.wear, 1, 0, 3),
+    pinned: METAL_PIN_KEYS.filter((key) => pinned.includes(key)),
+    offsets: Object.fromEntries(
+      ids(METAL_LAYOUTS).map((id) => [id, reviveOffsets(saved[id])]),
+    ),
+  };
+}
+
 function reviveBrutal(raw: unknown, seed: number): BrutalDesign {
   const base = pickDesign(seed);
   if (!isRecord(raw)) return base;
@@ -122,10 +198,18 @@ function reviveBrutal(raw: unknown, seed: number): BrutalDesign {
   return {
     title: text(raw.title, base.title, TEXT_LIMITS.title),
     phrase: text(raw.phrase, base.phrase, TEXT_LIMITS.phrase),
-    note: text(raw.note, base.note, TEXT_LIMITS.note),
+    note: text(
+      raw.note === OLD_NOTE ? null : raw.note,
+      base.note,
+      TEXT_LIMITS.note,
+    ),
     seal: text(raw.seal, base.seal, TEXT_LIMITS.seal),
     labels: DEFAULT_TEXTS.labels.map((label, i) =>
-      text(labels[i], label, TEXT_LIMITS.label),
+      text(
+        labels[i] === OLD_LABELS[i] ? null : labels[i],
+        label,
+        TEXT_LIMITS.label,
+      ),
     ),
     composition: oneOf(
       raw.composition,
@@ -152,14 +236,21 @@ function reviveBrutal(raw: unknown, seed: number): BrutalDesign {
 
 function reviveSide(raw: Raw, fallback: SideDesign): SideDesign | null {
   // Artes dos antigos layouts classicos nao existem mais no app.
-  if (raw.style !== "brutal" && raw.style !== "bootleg") return null;
+  const style = oneOf<StyleId | null>(
+    raw.style,
+    ["brutal", "metal", "retro", "bootleg"],
+    null,
+  );
+  if (style === null) return null;
   const seed = Math.floor(num(raw.seed, fallback.seed, 0, 99999));
   return {
     kind: oneOf(raw.kind, ["art", "logo", "none"], fallback.kind),
-    style: raw.style,
+    style,
     seed,
     brutal: reviveBrutal(raw.brutal, seed),
     bootleg: reviveBootleg(raw.bootleg, seed),
+    retro: reviveRetro(raw.retro, seed),
+    metal: reviveMetal(raw.metal, seed),
     scale: num(raw.scale, fallback.scale, 5, 150),
     posX: num(raw.posX, fallback.posX, -400, 400),
     posY: num(raw.posY, fallback.posY, -400, 400),
@@ -179,6 +270,7 @@ function reviveState(raw: unknown): GeneratorState | null {
     other: other ?? createSide(side.seed, "none"),
     brand: text(raw.brand, base.brand, 14),
     noBrand: raw.noBrand === true,
+    shirtColor: oneOf(raw.shirtColor, ids(SHIRT_COLORS), "black"),
   };
   // Toda camiseta precisa de ao menos uma arte.
   if (state.kind !== "art" && state.other.kind !== "art") {

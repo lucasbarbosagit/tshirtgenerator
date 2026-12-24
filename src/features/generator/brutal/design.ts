@@ -1,3 +1,4 @@
+import { createRandom } from "../bootleg/design";
 import { type Offset } from "../types";
 import { IMAGE_IDS, type ImageId } from "./imagery";
 import { TREATMENTS, type Treatment } from "./tone";
@@ -69,39 +70,77 @@ export interface BrutalDesign {
   offsets: Partial<Record<CompositionId, Partial<Record<string, Offset>>>>;
 }
 
-// Frases curtas para a arte ja nascer com sentido antes de a pessoa escrever.
-const COPY: { title: string; phrase: string; images: ImageId[] }[] = [
-  { title: "Concreto", phrase: "Forma bruta, ideia firme", images: ["tower"] },
-  { title: "Caos urbano", phrase: "A cidade nunca pede licença", images: ["tower", "eye"] },
-  { title: "Sem freio", phrase: "Quem para, fica", images: ["skull", "chain"] },
-  { title: "Último andar", phrase: "Suba até faltar o ar", images: ["tower", "peaks"] },
-  { title: "Olho vivo", phrase: "Veja o que ninguém mostra", images: ["eye"] },
-  { title: "Nada escapa", phrase: "Atenção é resistência", images: ["eye"] },
-  { title: "Osso duro", phrase: "Difícil de quebrar desde sempre", images: ["skull"] },
-  { title: "Vida longa", phrase: "O resto é barulho", images: ["skull", "flower"] },
-  { title: "Flor de aço", phrase: "Delicada só na aparência", images: ["flower"] },
-  { title: "Raiz forte", phrase: "Cresce onde ninguém plantou", images: ["flower"] },
-  { title: "Elo", phrase: "Juntos ninguém rompe", images: ["chain"] },
-  { title: "Quebra tudo", phrase: "Corrente nenhuma segura", images: ["chain", "skull"] },
-  { title: "Noite alta", phrase: "O topo é silencioso", images: ["peaks"] },
-  { title: "Vai sozinho", phrase: "O caminho aparece andando", images: ["peaks"] },
-  { title: "Ruído", phrase: "Aumente até incomodar", images: ["eye", "skull"] },
-];
+interface Copy {
+  title: string;
+  phrase: string;
+}
 
-function createRandom(seed: number) {
-  let state = (seed * 2654435761) >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+// Textos presos ao que a imagem mostra: fatos, avisos e expressoes que existem.
+// Evitar frase de efeito: "o caminho aparece andando" nao diz nada a ninguem.
+const COPY: Record<ImageId, Copy[]> = {
+  skull: [
+    { title: "Memento mori", phrase: "Lembra que vai morrer" },
+    { title: "206 ossos", phrase: "Conferidos um por um" },
+    { title: "Finados", phrase: "2 de novembro, feriado nacional" },
+    { title: "Osso", phrase: "Cálcio, fósforo e teimosia" },
+  ],
+  tower: [
+    { title: "Concreto", phrase: "Cimento, areia, brita e água" },
+    { title: "13º andar", phrase: "Elevador em manutenção" },
+    { title: "Centro", phrase: "Evite o horário de pico" },
+    { title: "Condomínio", phrase: "Silêncio após as 22 horas" },
+  ],
+  eye: [
+    { title: "Insônia", phrase: "3h47 da manhã" },
+    { title: "Olho gordo", phrase: "Arruda, figa e sal grosso" },
+    { title: "Plantão", phrase: "Aberto 24 horas" },
+    { title: "Sorria", phrase: "Você está sendo filmado" },
+  ],
+  flower: [
+    { title: "Dália", phrase: "Flor nacional do México" },
+    { title: "Primavera", phrase: "Setembro a dezembro" },
+    { title: "Adubo", phrase: "Regar duas vezes por semana" },
+  ],
+  chain: [
+    { title: "Corrente", phrase: "Aço galvanizado, 8 mm" },
+    { title: "Carga máxima", phrase: "Não ultrapasse 750 kg" },
+    { title: "Cadeado", phrase: "Perdi a chave em 2009" },
+  ],
+  peaks: [
+    { title: "Dedo de Deus", phrase: "Serra dos Órgãos, 1.692 m" },
+    { title: "Pico da Neblina", phrase: "Amazonas, 2.995 m" },
+    { title: "Lua cheia", phrase: "A cada 29 dias e meio" },
+  ],
+};
+
+/** Texto que combina com a imagem; a mesma seed da sempre o mesmo. */
+export function pickCopy(image: ImageId, seed: number): Copy {
+  const options = COPY[image];
+  return options[seed % options.length];
+}
+
+/** Troca so os textos que ainda sao sugestao; o que a pessoa escreveu fica. */
+export function followImage(
+  current: Copy,
+  image: ImageId,
+  seed: number,
+): Copy {
+  const next = pickCopy(image, seed);
+  const all = Object.values(COPY).flat();
+  return {
+    title: all.some((copy) => copy.title === current.title)
+      ? next.title
+      : current.title,
+    phrase: all.some((copy) => copy.phrase === current.phrase)
+      ? next.phrase
+      : current.phrase,
   };
 }
 
 export const DEFAULT_TEXTS = {
-  note: "Estrutura exposta. Sem acabamento, sem desculpa. O que sustenta também aparece.",
+  note: "Lavar do avesso. Secar à sombra. Não passar ferro sobre a estampa.",
   seal: "Arte numerada",
-  labels: ["Atenção", "Mundo", "Adiante"],
+  labels: ["Cuidado", "Brasil", "Saída"],
 };
 
 export const TEXT_LIMITS = {
@@ -124,14 +163,14 @@ export function pickDesign(seed: number, current?: BrutalDesign): BrutalDesign {
   const keep = (key: PinKey) => current !== undefined && pinned.includes(key);
 
   // Todos os sorteios acontecem sempre, para fixar um item nao mudar os outros.
-  const copy = pick(COPY);
   const composition = pick(COMPOSITIONS).id;
-  const matchingImage = pick(copy.images);
-  const anyImage = pick(IMAGE_IDS);
+  const randomImage = pick(IMAGE_IDS);
   const palette = pick(PALETTES).id;
   const anyFont = pick(BRUTAL_FONTS);
   const treatment = pick([...TREATMENTS, "dots"] as const);
 
+  const image = keep("image") && current ? current.image : randomImage;
+  const copy = pickCopy(image, seed);
   const title = keep("text") && current ? current.title : copy.title;
   // Fontes largas esmagam titulos longos: ai vale a condensada.
   const font = title.length > LONG_TITLE && random() < 0.7 ? "anton" : anyFont;
@@ -143,12 +182,7 @@ export function pickDesign(seed: number, current?: BrutalDesign): BrutalDesign {
     seal: current?.seal ?? DEFAULT_TEXTS.seal,
     labels: current?.labels ?? DEFAULT_TEXTS.labels,
     composition: keep("composition") && current ? current.composition : composition,
-    image:
-      keep("image") && current
-        ? current.image
-        : keep("text")
-          ? anyImage
-          : matchingImage,
+    image,
     photoId: current?.photoId ?? null,
     imageZoom: current?.photoId || keep("image") ? (current?.imageZoom ?? 1) : 1,
     imageX: current?.photoId || keep("image") ? (current?.imageX ?? 0) : 0,

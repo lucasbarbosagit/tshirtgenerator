@@ -1,15 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useArtAssets } from "./assets";
 import { TextHotspots, TextPopover } from "./brutal/TextEditing";
-import { ConfigPanel } from "./ConfigPanel";
 import { EditHandles } from "./EditHandles";
+import { EditorPanel } from "./EditorPanel";
 import { EditSection } from "./EditSection";
-import { ExportSection } from "./ExportSection";
 import { HistoryStrip } from "./HistoryStrip";
-import { showMainArt } from "./presets";
 import { getArtName, renderArt, type ArtPart } from "./renderArt";
-import { SeedField } from "./SeedField";
 import { type GeneratorController } from "./useGeneratorState";
+import { type StepId } from "./steps";
 import { useZoomPan } from "./useZoomPan";
 import "./generator.css";
 
@@ -23,6 +21,9 @@ function isTextField(target: EventTarget | null) {
   );
 }
 
+// O 3D pesa: so carrega quando alguem abre.
+const Shirt3D = lazy(() => import("./shirt3d/Shirt3D"));
+
 interface GeneratorWorkspaceProps {
   generator: GeneratorController;
 }
@@ -34,6 +35,9 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [selectedPart, setSelectedPart] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const [step, setStep] = useState<StepId>("art");
+  // A foto existe so em preto; outras cores abrem direto no 3D.
+  const [is3D, setIs3D] = useState(state.shirtColor !== "black");
   const [textEdit, setTextEdit] = useState<{
     partId: string;
     left: number;
@@ -54,11 +58,22 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
     return () => window.clearTimeout(timer);
   }, [message]);
 
+  // As pecas so podem ser arrastadas na vista plana.
+  const toggleEditing = () => {
+    if (!isEditing) setIs3D(false);
+    setIsEditing(!isEditing);
+  };
+  const open3D = () => {
+    setIsEditing(false);
+    setTextEdit(null);
+    setIs3D(true);
+  };
+
   useEffect(() => {
     const shortcuts: Record<string, () => void> = {
       g: () => generator.generate(),
       r: generator.resetVisualState,
-      e: () => setIsEditing((prev) => !prev),
+      e: () => toggleEditing(),
       v: () => generator.showSide(state.side === "front" ? "back" : "front"),
       f: () => generator.toggleFavorite(state.designId),
       "+": zoomIn,
@@ -116,7 +131,6 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
   };
 
   const isFront = state.side === "front";
-  const mainArt = showMainArt(state);
 
   const artPlacement = {
     width: `${state.scale}%`,
@@ -125,7 +139,16 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
 
   return (
     <div className="generator-shell">
-      <ConfigPanel generator={generator} onMessage={setMessage} />
+      <EditorPanel
+        generator={generator}
+        step={step}
+        onStepChange={setStep}
+        onMessage={setMessage}
+        onColorChange={(shirtColor) => {
+          generator.patch({ shirtColor });
+          if (shirtColor !== "black") setIs3D(true);
+        }}
+      />
 
       <div className="workspace">
         <div className="toolbar" role="toolbar" aria-label="Ferramentas">
@@ -152,7 +175,7 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
             className="btn"
             aria-pressed={isEditing}
             title="Mover as peças da arte (E)"
-            onClick={() => setIsEditing(!isEditing)}
+            onClick={toggleEditing}
           >
             ✎ Editar arte
           </button>
@@ -176,7 +199,39 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
               Costas
             </button>
           </div>
-          <div className="zoom-controls">
+          <button
+            type="button"
+            className="btn favorite-btn"
+            aria-pressed={isFavorite}
+            title="Favoritar (F)"
+            onClick={() => generator.toggleFavorite(state.designId)}
+          >
+            {isFavorite ? "★ Favorita" : "☆ Favoritar"}
+          </button>
+          <div className="side-switch" role="group" aria-label="Visualização">
+            <button
+              type="button"
+              className="btn"
+              aria-pressed={!is3D}
+              onClick={() => {
+                setIs3D(false);
+                if (state.shirtColor !== "black") {
+                  setMessage("A foto existe só na camiseta preta");
+                }
+              }}
+            >
+              Foto
+            </button>
+            <button
+              type="button"
+              className="btn"
+              aria-pressed={is3D}
+              onClick={open3D}
+            >
+              3D
+            </button>
+          </div>
+          <div className="zoom-controls" hidden={is3D}>
             <button
               type="button"
               className="btn"
@@ -204,9 +259,36 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
               +
             </button>
           </div>
+          <button
+            type="button"
+            className="btn primary"
+            onClick={() => setStep("shirt")}
+          >
+            Baixar
+          </button>
         </div>
 
+        {is3D && (
+          <div className="canvas-panel">
+            <Suspense
+              fallback={<p className="shirt-3d-status">Abrindo o 3D...</p>}
+            >
+              <Shirt3D
+                state={state}
+                onMessage={setMessage}
+                onFail={() => {
+                  setIs3D(false);
+                  setMessage("Este navegador não conseguiu abrir o 3D");
+                }}
+              />
+            </Suspense>
+            <p className="toast" role="status">
+              {message}
+            </p>
+          </div>
+        )}
         <div
+          hidden={is3D}
           className="canvas-panel"
           ref={canvasRef}
           data-pannable={view.zoom > 1 || undefined}
@@ -277,41 +359,16 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
         <HistoryStrip generator={generator} />
       </div>
 
-      <aside className="gen-panel right" aria-label="Arte atual">
-        <section className="panel-section">
-          <div className="section-head">
-            <h2>Seed</h2>
-            <button
-              type="button"
-              className="link-btn"
-              aria-pressed={isFavorite}
-              title="Favoritar (F)"
-              onClick={() => generator.toggleFavorite(state.designId)}
-            >
-              {isFavorite ? "★ Favorita" : "☆ Favoritar"}
-            </button>
-          </div>
-          <SeedField seed={mainArt.seed} onCommit={generator.generate} />
-          <button
-            type="button"
-            className="generate-btn"
-            title="Nova seed (G)"
-            onClick={() => generator.generate()}
-          >
-            Gerar novo
-          </button>
-        </section>
-
-        {isEditing && state.kind === "art" && (
+      {isEditing && state.kind === "art" && (
+        <aside className="gen-panel right" aria-label="Peças da arte">
           <EditSection
             generator={generator}
             parts={art.parts}
             selectedPart={selectedPart}
             onSelectPart={setSelectedPart}
           />
-        )}
-        <ExportSection state={state} onMessage={setMessage} />
-      </aside>
+        </aside>
+      )}
     </div>
   );
 }

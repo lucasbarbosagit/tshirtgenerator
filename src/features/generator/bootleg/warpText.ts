@@ -77,20 +77,16 @@ export interface Envelope {
   bottom: (u: number) => number;
 }
 
-/** Deforma os contornos do texto para preencher o envelope. */
-export function warpText(
+/** Converte cada ponto do texto: u vai de 0 a 1 na largura, v de 0 a 1 na altura. */
+export function mapText(
   text: string,
   font: OutlineFontId,
-  envelope: Envelope,
-  tracking = 0,
+  tracking: number,
+  place: (u: number, v: number) => Point,
 ): string {
   const { placed, width, cap } = layoutText(text, font, tracking);
   const map = ([px, py]: Point) => {
-    const u = px / width;
-    const v = -py / cap;
-    const low = envelope.bottom(u);
-    const x = envelope.x + u * envelope.width;
-    const y = low + (envelope.top(u) - low) * v;
+    const [x, y] = place(px / width, -py / cap);
     return `${x.toFixed(2)} ${y.toFixed(2)}`;
   };
 
@@ -118,4 +114,55 @@ export function warpText(
     }
   }
   return result;
+}
+
+/** Deforma os contornos do texto para preencher o envelope. */
+export function warpText(
+  text: string,
+  font: OutlineFontId,
+  envelope: Envelope,
+  tracking = 0,
+): string {
+  return mapText(text, font, tracking, (u, v) => {
+    const low = envelope.bottom(u);
+    return [
+      envelope.x + u * envelope.width,
+      low + (envelope.top(u) - low) * v,
+    ];
+  });
+}
+
+export interface Ring {
+  cx: number;
+  cy: number;
+  /** Raio da linha de base e altura das letras. */
+  radius: number;
+  height: number;
+  /** Abertura maxima do arco, em radianos. */
+  maxAngle: number;
+  /** Texto na parte de baixo, lido da esquerda para a direita. */
+  isBottom?: boolean;
+}
+
+/** Texto em volta de um circulo, sem distorcer as letras. */
+export function ringText(
+  text: string,
+  font: OutlineFontId,
+  { cx, cy, radius, height, maxAngle, isBottom = false }: Ring,
+  tracking = 0,
+): string {
+  const middle = isBottom ? radius - height / 2 : radius + height / 2;
+  const natural = (textRatio(text, font, tracking) * height) / middle;
+  const angle = Math.min(natural, maxAngle);
+  // Textos longos ficam mais baixos em vez de espremidos.
+  const used = height * Math.max(0.6, Math.min(1, angle / natural + 0.12));
+  return mapText(text, font, tracking, (u, v) => {
+    const t = (u - 0.5) * angle;
+    if (isBottom) {
+      const r = radius - (height - used) / 2 - v * used;
+      return [cx + Math.sin(t) * r, cy + Math.cos(t) * r];
+    }
+    const r = radius + (height - used) / 2 + v * used;
+    return [cx + Math.sin(t) * r, cy - Math.cos(t) * r];
+  });
 }
