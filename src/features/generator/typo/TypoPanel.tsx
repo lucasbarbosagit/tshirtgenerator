@@ -1,5 +1,6 @@
 import { TextFields } from "../brutal/TextFields";
 import { OptionGroup, Section } from "../controls";
+import { FontPicker } from "../FontPicker";
 import { MoreOptions, PinButton, Swatches } from "../panelParts";
 import { type GeneratorController } from "../useGeneratorState";
 import { WEAR_OPTIONS } from "../wearOptions";
@@ -14,10 +15,9 @@ const LAYOUT_OPTIONS = TYPO_LAYOUTS.map(({ id, label }) => ({
   value: id,
   label,
 }));
-const FONT_OPTIONS = TYPO_FONTS.map(({ id, label }) => ({ value: id, label }));
 /** O verbete precisa de minusculas largas para as silabas. */
-const ENTRY_FONTS = FONT_OPTIONS.filter(
-  ({ value }) => value === "serif" || value === "grotesk",
+const ENTRY_FONTS = TYPO_FONTS.filter(
+  ({ id }) => id === "serif" || id === "grotesk",
 );
 
 const SWATCHES = TYPO_PALETTES.map(({ id, label, main, accent }) => ({
@@ -52,9 +52,9 @@ export function TypoArt({ generator }: PanelProps) {
           action={pin("layout", "composição")}
           onChange={(layout) => patchTypo({ layout }, { pin: "layout" })}
         />
-        <OptionGroup
+        <FontPicker
           label="Letra"
-          options={isEntry ? ENTRY_FONTS : FONT_OPTIONS}
+          options={isEntry ? ENTRY_FONTS : TYPO_FONTS}
           value={isEntry && design.font !== "serif" ? "grotesk" : design.font}
           action={pin("font", "letra")}
           onChange={(font) => patchTypo({ font }, { pin: "font" })}
@@ -63,7 +63,10 @@ export function TypoArt({ generator }: PanelProps) {
           items={SWATCHES}
           value={design.palette}
           action={pin("palette", "cor")}
-          onChange={(palette) => patchTypo({ palette }, { pin: "palette" })}
+          allowCustom
+          onChange={(palette, tag) =>
+            patchTypo({ palette }, { pin: "palette", tag })
+          }
         />
       </Section>
       <Section title="Acabamento">

@@ -5,7 +5,7 @@ import { OptionGroup, Section, Slider } from "./controls";
 import { ExportSection } from "./ExportSection";
 import { MetalArt, MetalText } from "./metal/MetalPanel";
 import { MoreOptions, Swatches } from "./panelParts";
-import { canUseWhite, getMockup, getShirtColor } from "./mockups";
+import { canUseWhite, getMockup, getShirtColor, getShirtFit } from "./mockups";
 import { SHIRT_COLORS, SHIRT_FITS, type ShirtColorId } from "./shirtColors";
 import { PLACEMENTS, showMainArt } from "./presets";
 import { RetroArt, RetroText } from "./retro/RetroPanel";
@@ -46,7 +46,6 @@ interface EditorPanelProps {
   step: StepId;
   onStepChange: (step: StepId) => void;
   onMessage: (message: string) => void;
-  onColorChange: (color: ShirtColorId) => void;
 }
 
 export function EditorPanel({
@@ -54,7 +53,6 @@ export function EditorPanel({
   step,
   onStepChange,
   onMessage,
-  onColorChange,
 }: EditorPanelProps) {
   const { state } = generator;
   const { Art, Text } = PANELS[state.style];
@@ -121,7 +119,6 @@ export function EditorPanel({
           <ShirtStep
             generator={generator}
             onMessage={onMessage}
-            onColorChange={onColorChange}
           />
         )}
       </div>
@@ -166,10 +163,10 @@ function OtherSideNotice({ generator }: { generator: GeneratorController }) {
 function ShirtStep({
   generator,
   onMessage,
-  onColorChange,
-}: Pick<EditorPanelProps, "generator" | "onMessage" | "onColorChange">) {
+}: Pick<EditorPanelProps, "generator" | "onMessage">) {
   const { state, patch } = generator;
-  const mockup = getMockup(state);
+  const isRaglan = state.fit === "raglan";
+  const wantsWhite = isRaglan || state.shirtColor === "white";
   const side = state.side === "front" ? "de frente" : "de costas";
   return (
     <>
@@ -180,24 +177,28 @@ function ShirtStep({
           value={state.fit}
           onChange={(fit) => patch({ fit })}
         />
-        <Swatches
-          items={SHIRT_COLORS.map(({ id, label, hex }) => ({
-            id,
-            label,
-            background: hex,
-          }))}
-          value={getShirtColor(state)}
-          onChange={(id) => onColorChange(id as ShirtColorId)}
-        />
-        {state.shirtColor === "white" && !canUseWhite(state) && (
+        {isRaglan ? (
+          <p className="hint">Corpo branco, gola e mangas pretas.</p>
+        ) : (
+          <Swatches
+            items={SHIRT_COLORS.map(({ id, label, hex }) => ({
+              id,
+              label,
+              background: hex,
+            }))}
+            value={getShirtColor(state)}
+            onChange={(id) => patch({ shirtColor: id as ShirtColorId })}
+          />
+        )}
+        {wantsWhite && !canUseWhite(state) && (
           <p className="hint">
-            Gótico, Retrô e Bootleg ainda não têm versão para camiseta branca.
+            Gótico, Retrô e Bootleg ainda não têm versão para tecido branco.
             Mostrando na preta.
           </p>
         )}
-        {mockup.hasColor && !mockup.hasFit && (
+        {!getMockup(state).hasFit && (
           <p className="hint">
-            Ainda não há foto da oversized {side} nesta cor. A foto mostra o
+            Ainda não há foto da {getShirtFit(state)} {side}. A foto mostra o
             modelo normal.
           </p>
         )}

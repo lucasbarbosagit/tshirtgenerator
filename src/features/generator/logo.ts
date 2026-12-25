@@ -1,27 +1,23 @@
 import { type SideDesign } from "./types";
-import { BOOT_PALETTES } from "./bootleg/design";
+import { getBootPalette } from "./bootleg/design";
 import { textRatio, warpText } from "./bootleg/warpText";
-import { PALETTES } from "./brutal/design";
+import { getPalette } from "./brutal/design";
 import { type ArtPart } from "./brutal/renderBrutal";
-import { METAL_PALETTES } from "./metal/design";
-import { RETRO_PALETTES } from "./retro/design";
+import { getMetalPalette } from "./metal/design";
+import { getRetroPalette } from "./retro/design";
 import { type Fabric } from "./shirtColors";
-import { STREET_PALETTES } from "./street/design";
+import { getStreetPalette } from "./street/design";
 import { getTypoInks } from "./typo/design";
 
 export const LOGO_HEIGHT = 120;
 
 function logoColors(design: SideDesign, fabric: Fabric) {
   if (design.style === "bootleg") {
-    const palette =
-      BOOT_PALETTES.find((item) => item.id === design.bootleg.palette) ??
-      BOOT_PALETTES[0];
+    const palette = getBootPalette(design.bootleg.palette);
     return { text: palette.script, accent: palette.glow };
   }
   if (design.style === "metal") {
-    const palette =
-      METAL_PALETTES.find((item) => item.id === design.metal.palette) ??
-      METAL_PALETTES[0];
+    const palette = getMetalPalette(design.metal.palette);
     return { text: palette.bone, accent: palette.logo };
   }
   if (design.style === "typo") {
@@ -29,19 +25,14 @@ function logoColors(design: SideDesign, fabric: Fabric) {
     return { text: main, accent };
   }
   if (design.style === "street") {
-    const palette =
-      STREET_PALETTES.find((item) => item.id === design.street.palette) ??
-      STREET_PALETTES[0];
+    const palette = getStreetPalette(design.street.palette);
     return { text: palette[fabric].main, accent: palette[fabric].accent };
   }
   if (design.style === "retro") {
-    const { tones } =
-      RETRO_PALETTES.find((item) => item.id === design.retro.palette) ??
-      RETRO_PALETTES[0];
+    const { tones } = getRetroPalette(design.retro.palette);
     return { text: tones[0], accent: tones[2] };
   }
-  const palette =
-    PALETTES.find((item) => item.id === design.brutal.palette) ?? PALETTES[0];
+  const palette = getPalette(design.brutal.palette);
   if (fabric === "dark") return { text: palette.light, accent: palette.accent };
   return {
     text: palette.dark,

@@ -11,17 +11,17 @@ import {
   type Rect,
   type ToneMap,
 } from "../brutal/tone";
+import { LETTERS } from "../letters";
 import { type Fabric } from "../shirtColors";
 import { breakings, wrap } from "../typo/renderTypo";
 import { drawText, inkWidth, setText, type Setting } from "../typo/setText";
 import {
   getFigureSource,
-  STREET_PALETTES,
+  getStreetPalette,
   type StreetDesign,
   type StreetInks,
   type StreetLayout,
 } from "./design";
-import { STREET_FACES } from "./faces";
 
 // Regras do estilo: titulo serifado enorme, uma figura, uma linha cursiva por
 // cima e um paragrafo pequeno. Tudo no eixo das costas, com uma cor so.
@@ -61,9 +61,10 @@ const fill = (path: string, color: string) =>
   `<path d="${path}" fill="${color}"/>`;
 
 function setHook(k: Kit, text: string) {
-  return k.design.font === "tall"
-    ? setText(text.toUpperCase(), STREET_FACES.tall, -12)
-    : setText(text, STREET_FACES.gothic, -6);
+  const { font } = k.design;
+  return font === "gothic"
+    ? setText(text, LETTERS.gothic, -6)
+    : setText(text.toUpperCase(), LETTERS[font], font === "wide" ? -20 : -12);
 }
 
 interface Row {
@@ -92,8 +93,9 @@ function setTitle(k: Kit, target: number, maxLines: number, width = WIDTH) {
       0,
     );
     const gaps = gap * (lines.length - 1);
-    // A serifada ja e estreita: aguenta crescer um pouco na vertical.
-    const limit = k.design.font === "tall" ? 1.55 : 1.15;
+    // As estreitas aguentam crescer um pouco na vertical.
+    const { font } = k.design;
+    const limit = font === "tall" ? 1.55 : font === "condensed" ? 1.35 : 1.15;
     const tall = Math.max(1, Math.min(limit, (target - gaps) / natural));
     const height = natural * tall + gaps;
     const caps = settings.map((s, i) => s.cap * scales[i]);
@@ -149,7 +151,7 @@ const GROW = 3.2;
 function setCursive(k: Kit, y: number, maxWidth: number, maxCap: number) {
   const text = k.design.cursive.trim();
   if (!text) return null;
-  const setting = setText(text, STREET_FACES.script);
+  const setting = setText(text, LETTERS[k.design.script]);
   const scale = Math.min(maxWidth / inkWidth(setting), maxCap / setting.cap);
   const w = inkWidth(setting) * scale;
   const h = (setting.bottom - setting.top) * scale;
@@ -253,7 +255,9 @@ function figureLayout(k: Kit) {
   const last = title.rows[title.rows.length - 1];
   const lastHeight = last.setting.cap * last.tall;
   // A figura cobre so a base da ultima linha: o titulo continua legivel.
-  const figureTop = top + title.height - lastHeight * 0.24;
+  // Titulo baixo nao tem altura para perder.
+  const overlap = lastHeight < 70 ? 0.06 : 0.24;
+  const figureTop = top + title.height - lastHeight * overlap;
   const floor = BOTTOM - FOOT;
   const figure = setFigure(k, { x: 40, y: figureTop, w: 320, h: floor - 8 - figureTop });
   const cursive = setCursiveAbove(k, floor - 5, 330, 58);
@@ -284,7 +288,11 @@ function stack(k: Kit) {
       ? title.rows[middle - 1].baseline
       : title.height * 0.8;
   const probe = setCursive(k, 0, 350, 72);
-  const cursive = probe && setCursive(k, top + seam - probe.height * 0.64, 350, 72);
+  // E pende para a linha maior, que continua legivel com um risco por cima.
+  const capOf = (row: Row | undefined) => (row ? row.setting.cap * row.tall : 0);
+  const isLowerBigger = capOf(title.rows[middle]) > capOf(title.rows[middle - 1]) * 1.15;
+  const lift = isLowerBigger ? 0.22 : 0.64;
+  const cursive = probe && setCursive(k, top + seam - probe.height * lift, 350, 72);
   k.add(
     "hook",
     "Título",
@@ -373,9 +381,7 @@ export function renderStreet({
   fabric,
   draft = false,
 }: StreetInput) {
-  const palette =
-    STREET_PALETTES.find((item) => item.id === design.palette) ??
-    STREET_PALETTES[0];
+  const palette = getStreetPalette(design.palette);
   const source = getFigureSource(design.figure);
   const map =
     photo ??

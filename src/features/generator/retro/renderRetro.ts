@@ -12,7 +12,7 @@ import {
 } from "../brutal/renderBrutal";
 import { screenPrint, type Rect, type ToneMap } from "../brutal/tone";
 import {
-  RETRO_PALETTES,
+  getRetroPalette,
   type RetroDesign,
   type RetroLayout,
   type RetroPalette,
@@ -326,9 +326,7 @@ export function renderRetro({
   photo,
   draft = false,
 }: RetroInput) {
-  const { tones } =
-    RETRO_PALETTES.find((item) => item.id === design.palette) ??
-    RETRO_PALETTES[0];
+  const { tones } = getRetroPalette(design.palette);
   const offsets = design.offsets[design.layout] ?? {};
   const parts: ArtPart[] = [];
   let markup = "";

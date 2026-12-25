@@ -143,7 +143,10 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
           items={SWATCHES}
           value={design.palette}
           action={pin("palette", "cor")}
-          onChange={(palette) => patchBrutal({ palette }, { pin: "palette" })}
+          allowCustom
+          onChange={(palette, tag) =>
+            patchBrutal({ palette }, { pin: "palette", tag })
+          }
         />
         <MoreOptions>
           <OptionGroup

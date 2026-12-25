@@ -234,7 +234,10 @@ export function BootlegArt({ generator, onMessage }: BootlegPanelProps) {
           items={SWATCHES}
           value={design.palette}
           action={pin("palette", "cor")}
-          onChange={(palette) => patchBootleg({ palette }, { pin: "palette" })}
+          allowCustom
+          onChange={(palette, tag) =>
+            patchBootleg({ palette }, { pin: "palette", tag })
+          }
         />
         <OptionGroup
           label="Fundo"

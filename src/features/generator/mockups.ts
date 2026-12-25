@@ -1,4 +1,4 @@
-import { type ShirtColorId, type ShirtFit } from "./shirtColors";
+import { SHIRT_COLORS, type ShirtColorId, type ShirtFit } from "./shirtColors";
 import {
   type GeneratorState,
   type Side,
@@ -15,11 +15,14 @@ const worksOnWhite = (side: SideDesign) =>
 export const canUseWhite = (state: GeneratorState) =>
   worksOnWhite(state) && worksOnWhite(state.other);
 
-/** Cor que a camiseta mostra: sem versao para o branco, volta para a preta. */
+/** A raglan tem corpo branco: tambem pede a versao de tinta escura. */
+export const getShirtFit = (state: GeneratorState): ShirtFit =>
+  state.fit === "raglan" && !canUseWhite(state) ? "regular" : state.fit;
+
+/** Cor do corpo: sem versao para o branco, volta para a preta. */
 export function getShirtColor(state: GeneratorState): ShirtColorId {
-  return state.shirtColor === "white" && !canUseWhite(state)
-    ? "black"
-    : state.shirtColor;
+  const color = state.fit === "raglan" ? "white" : state.shirtColor;
+  return color === "white" && !canUseWhite(state) ? "black" : color;
 }
 
 export const getFabric = (state: GeneratorState) =>
@@ -36,48 +39,43 @@ interface Photo {
 const PHOTOS: Partial<Record<`${ShirtFit}-${ShirtColorId}-${Side}`, Photo>> = {
   "regular-black-front": { top: 13, size: 1 },
   "regular-black-back": { top: 12, size: 1 },
-  "regular-white-front": { top: 16.5, size: 1 },
-  "regular-white-back": { top: 12.5, size: 1 },
   "regular-washed-front": { top: 17, size: 1 },
   "regular-washed-back": { top: 14, size: 1 },
   "oversized-black-back": { top: 15, size: 0.95 },
-  "oversized-white-back": { top: 15, size: 0.95 },
+  "raglan-white-front": { top: 16.5, size: 0.95 },
 };
+// As coloridas foram tingidas a partir da branca: a estampa cai no mesmo lugar.
+for (const { id } of SHIRT_COLORS) {
+  if (id === "black" || id === "washed") continue;
+  PHOTOS[`regular-${id}-front`] = { top: 16.5, size: 1 };
+  PHOTOS[`regular-${id}-back`] = { top: 12.5, size: 1 };
+  PHOTOS[`oversized-${id}-back`] = { top: 15, size: 0.95 };
+}
 
 export interface Mockup extends Photo {
   src: string;
   blend: "screen" | "normal" | "multiply";
-  /** false quando a cor so existe no 3D e a foto mostra a camiseta preta. */
-  hasColor: boolean;
+  /** false quando falta a foto do modelo e aparece a camiseta normal. */
   hasFit: boolean;
 }
 
-/** Foto do lado em edicao, ou a mais proxima que existe. */
+/** Foto do lado em edicao; sem a do modelo, mostra a normal. */
 export function getMockup(state: GeneratorState): Mockup {
   const color = getShirtColor(state);
-  const options: [ShirtFit, ShirtColorId][] = [
-    [state.fit, color],
-    ["regular", color],
-    [state.fit, "black"],
-    ["regular", "black"],
-  ];
-  for (const [fit, shown] of options) {
-    const name = `${fit}-${shown}-${state.side}` as const;
+  const wanted = getShirtFit(state);
+  for (const fit of [wanted, "regular"] as const) {
+    const name = `${fit}-${color}-${state.side}` as const;
     const photo = PHOTOS[name];
     if (!photo) continue;
     return {
       ...photo,
       src: `/shirts/${name}.webp`,
-      // Na lavada a tinta cobre o tecido; nas outras ela pega luz e dobras.
+      // Na preta e na branca a tinta pega luz e dobras. Nas outras ela cobre
+      // o tecido, senao a cor da camiseta mancharia a da estampa.
       blend:
-        shown === "white" ? "multiply" : shown === "washed" ? "normal" : "screen",
-      hasColor: shown === color,
-      hasFit: fit === state.fit,
+        color === "white" ? "multiply" : color === "black" ? "screen" : "normal",
+      hasFit: fit === wanted,
     };
   }
   throw new Error("Foto da camiseta indisponivel");
 }
-
-/** Existe foto dessa cor? Sem ela, a camiseta abre no 3D. */
-export const hasPhotoOf = (color: ShirtColorId) =>
-  PHOTOS[`regular-${color}-front`] !== undefined;

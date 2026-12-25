@@ -1,4 +1,5 @@
 import { createRandom } from "../bootleg/design";
+import { findPalette } from "../customColor";
 import { type ImageId } from "../brutal/imagery";
 import { type Fabric } from "../shirtColors";
 import { type Offset } from "../types";
@@ -14,27 +15,54 @@ export type StreetLayout = (typeof STREET_LAYOUTS)[number]["id"];
 export const STREET_FONTS = [
   { id: "tall", label: "Serifada" },
   { id: "gothic", label: "Gótica" },
+  { id: "condensed", label: "Estreita" },
+  { id: "slab", label: "Cartaz" },
+  { id: "heavy", label: "Pesada" },
+  { id: "wide", label: "Larga" },
+  { id: "grotesk", label: "Limpa" },
+  { id: "serif", label: "Clássica" },
 ] as const;
 export type StreetFont = (typeof STREET_FONTS)[number]["id"];
 
-/** Estatuas vem de arquivo; as outras o gerador ja desenha. */
+/** Letra da linha que passa por cima do titulo. */
+export const STREET_SCRIPTS = [
+  { id: "script", label: "Caneta" },
+  { id: "brush", label: "Pincel" },
+  { id: "lobster", label: "Letreiro" },
+] as const;
+export type StreetScript = (typeof STREET_SCRIPTS)[number]["id"];
+
+/** Clima das frases sugeridas. */
+export const STREET_TONES = [
+  { id: "serious", label: "Séria" },
+  { id: "faith", label: "Fé" },
+  { id: "english", label: "Em inglês" },
+  { id: "humor", label: "Engraçada" },
+] as const;
+export type StreetTone = (typeof STREET_TONES)[number]["id"];
+
+/** A estatua vem de arquivo; as outras o gerador ja desenha. */
 export const FIGURES = [
   { id: "youth", label: "Estátua" },
-  { id: "vestal", label: "Santa" },
-  { id: "angel", label: "Anjo" },
   { id: "skull", label: "Caveira" },
   { id: "eye", label: "Olho" },
   { id: "flower", label: "Flor" },
 ] as const;
 export type FigureId = (typeof FIGURES)[number]["id"];
+/** A estatua e a melhor figura do estilo: aparece metade das vezes. */
+export const FIGURE_ROTATION: readonly FigureId[] = [
+  "youth",
+  "skull",
+  "youth",
+  "eye",
+  "youth",
+  "flower",
+];
 
-export function getFigureSource(
+export const getFigureSource = (
   id: FigureId,
-): { file: string } | { image: ImageId } {
-  return id === "youth" || id === "vestal" || id === "angel"
-    ? { file: `/figures/${id}.webp` }
-    : { image: id };
-}
+): { file: string } | { image: ImageId } =>
+  id === "youth" ? { file: "/figures/youth.webp" } : { image: id };
 
 export interface StreetInks {
   main: string;
@@ -52,6 +80,14 @@ export const STREET_PALETTES: ({ id: string; label: string } & Record<
   { id: "pink", label: "Rosa", dark: { main: "#f2eee3", accent: "#ff93c8" }, light: { main: "#17171a", accent: "#db3485" } },
   { id: "mono", label: "Uma cor", dark: { main: "#f2eee3", accent: "#f2eee3" }, light: { main: "#17171a", accent: "#17171a" } },
 ];
+
+export const getStreetPalette = (id: string) =>
+  findPalette(STREET_PALETTES, id, (accent) => ({
+    id: accent,
+    label: "Outra cor",
+    dark: { ...STREET_PALETTES[0].dark, accent },
+    light: { ...STREET_PALETTES[0].light, accent },
+  }));
 
 export const STREET_PIN_KEYS = [
   "text",
@@ -75,7 +111,9 @@ export interface StreetDesign extends StreetTexts {
   layout: StreetLayout;
   figure: FigureId;
   photoId: string | null;
+  tone: StreetTone;
   font: StreetFont;
+  script: StreetScript;
   palette: string;
   wear: number;
   pinned: StreetPinKey[];
@@ -88,53 +126,119 @@ const copy = (hook: string, cursive: string, passage: string): StreetTexts => ({
   passage,
 });
 
-// Ditados e frases de rua, sempre ligados a figura que aparece junto.
-const COPY: Record<FigureId, StreetTexts[]> = {
-  youth: [
-    copy("Pedra dura", "tanto bate", "Água mole em pedra dura, tanto bate até que fura."),
-    copy("Cara de pau", "mas de mármore", "Mármore branco, século II. Continua devendo."),
-  ],
-  vestal: [
-    copy("Santo de casa", "não faz milagre", "Só atende com hora marcada."),
-    copy("Reza forte", "todo dia às seis", "O Senhor é o meu pastor; nada me faltará. Salmos 23:1"),
-  ],
-  angel: [
-    copy("Anjo da guarda", "de folga", "Volta na segunda. Até lá, olhe para os dois lados antes de atravessar."),
-    copy("Livrai-nos", "do mal", "Pai nosso, que estais no céu, santificado seja o vosso nome."),
-  ],
-  skull: [
-    copy("Aqui jaz", "a segunda-feira", "Faleceu às 18h, no ônibus, a caminho de casa."),
-    copy("Osso duro", "de roer", "Vem de família."),
-  ],
-  eye: [
-    copy("Olho gordo", "aqui não", "Arruda, sal grosso e pimenta na porta."),
-    copy("Olho vivo", "e faro fino", "Quem avisa amigo é."),
-  ],
-  flower: [
-    copy("Flor do asfalto", "nasceu sozinha", "Rachou a calçada da Rua Sete e ficou."),
-    copy("Bem me quer", "mal me quer", "Resultado sujeito a nova contagem."),
-  ],
+// Sempre ligadas a figura que aparece junto. As serias citam fontes reais:
+// quem le a camiseta pode procurar e achar.
+const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
+  serious: {
+    youth: [
+      copy("Veni vidi vici", "vim, vi e venci", "Júlio César, depois da batalha de Zela. 47 a.C."),
+      copy("Ars longa", "vita brevis", "A arte é longa, a vida é breve. Hipócrates, Aforismos, I"),
+      copy("Conhece-te", "a ti mesmo", "Inscrição na entrada do templo de Apolo, em Delfos."),
+    ],
+    skull: [
+      copy("Memento mori", "lembra da morte", "Tu fui, ego eris. Eu fui você, você será eu. Epitáfio romano."),
+      copy("Tempus fugit", "o tempo foge", "Fugit inreparabile tempus. Virgílio, Geórgicas, III"),
+    ],
+    eye: [
+      copy("Olho por olho", "dente por dente", "Código de Hamurabi, lei 196. Babilônia, século XVIII a.C."),
+      copy("Quem vigia", "os vigias?", "Quis custodiet ipsos custodes? Juvenal, Sátiras, VI"),
+    ],
+    flower: [
+      copy("Carpe diem", "colhe o dia", "E confia o mínimo possível no amanhã. Horácio, Odes, I, 11"),
+      copy("Amor fati", "ama o teu destino", "Friedrich Nietzsche, A Gaia Ciência, 276. 1882"),
+    ],
+  },
+  faith: {
+    youth: [
+      copy("Sobre a rocha", "e não caiu", "E não caiu, porque estava edificada sobre a rocha. Mateus 7:25"),
+      copy("Coração novo", "não de pedra", "Tirarei o coração de pedra e vos darei um coração de carne. Ezequiel 36:26"),
+      copy("Nada me faltará", "Salmo 23", "O Senhor é o meu pastor; nada me faltará. Salmos 23:1"),
+    ],
+    skull: [
+      copy("Do pó ao pó", "Gênesis 3:19", "Porquanto és pó, e em pó te tornarás."),
+      copy("Não temerei", "mal algum", "Ainda que eu andasse pelo vale da sombra da morte. Salmos 23:4"),
+    ],
+    eye: [
+      copy("Deus vê", "o coração", "O homem vê o que está diante dos olhos, porém o Senhor olha para o coração. 1 Samuel 16:7"),
+      copy("Em todo lugar", "Provérbios 15:3", "Os olhos do Senhor estão em todo lugar, contemplando os maus e os bons."),
+    ],
+    flower: [
+      copy("Lírios do campo", "Mateus 6:28", "Olhai para os lírios do campo, como eles crescem; não trabalham nem fiam."),
+      copy("Para sempre", "Isaías 40:8", "Seca-se a erva, e cai a flor, porém a palavra de nosso Deus subsiste eternamente."),
+    ],
+  },
+  english: {
+    youth: [
+      copy("Rome wasn’t", "built in a day", "Rome was not built in one day. John Heywood, Proverbs, 1546"),
+      copy("Fortune", "favors the bold", "Audentes fortuna iuvat. Virgil, Aeneid, Book X"),
+      copy("Set in stone", "since day one", "Carved by hand. No undo."),
+    ],
+    skull: [
+      copy("Memento mori", "remember to live", "As you are now, so once was I. As I am now, so you must be."),
+      copy("Dead men", "tell no tales", "Old sailors’ proverb."),
+    ],
+    eye: [
+      copy("Eye for an eye", "tooth for a tooth", "Code of Hammurabi, law 196. Babylon, 18th century B.C."),
+      copy("Seeing", "is believing", "But feeling is the truth. Thomas Fuller, 1732"),
+    ],
+    flower: [
+      copy("Rosebuds", "while ye may", "Gather ye rosebuds while ye may, Old Time is still a-flying. Robert Herrick, 1648"),
+      copy("Late bloomer", "right on time", "Planted in spring. Flowers from midsummer to first frost."),
+    ],
+  },
+  humor: {
+    youth: [
+      copy("Pedra dura", "tanto bate", "Água mole em pedra dura, tanto bate até que fura."),
+      copy("Cara de pau", "mas de mármore", "Mármore branco, século II. Continua devendo."),
+    ],
+    skull: [
+      copy("Aqui jaz", "a segunda-feira", "Faleceu às 18h, no ônibus, a caminho de casa."),
+      copy("Osso duro", "de roer", "Vem de família."),
+    ],
+    eye: [
+      copy("Olho gordo", "aqui não", "Arruda, sal grosso e pimenta na porta."),
+      copy("Olho vivo", "e faro fino", "Quem avisa amigo é."),
+    ],
+    flower: [
+      copy("Flor do asfalto", "nasceu sozinha", "Rachou a calçada da Rua Sete e ficou."),
+      copy("Bem me quer", "mal me quer", "Resultado sujeito a nova contagem."),
+    ],
+  },
 };
+const ALL_COPY = Object.values(COPY).flatMap((tone) => Object.values(tone).flat());
 
-export const pickStreetCopy = (figure: FigureId, seed: number) =>
-  COPY[figure][seed % COPY[figure].length];
+export function pickStreetCopy(figure: FigureId, tone: StreetTone, seed: number) {
+  const options = COPY[tone][figure];
+  return options[seed % options.length];
+}
 
 const sameTexts = (a: StreetTexts, b: StreetTexts) =>
   a.hook === b.hook && a.cursive === b.cursive && a.passage === b.passage;
 
 /** Troca a figura; o texto acompanha enquanto for uma sugestao nossa. */
 export function followFigure(design: StreetDesign, figure: FigureId, seed: number) {
-  const isOurs = Object.values(COPY)
-    .flat()
-    .some((item) => sameTexts(item, design));
-  return { figure, photoId: null, ...(isOurs ? pickStreetCopy(figure, seed) : {}) };
+  const isOurs = ALL_COPY.some((item) => sameTexts(item, design));
+  return {
+    figure,
+    photoId: null,
+    ...(isOurs ? pickStreetCopy(figure, design.tone, seed) : {}),
+  };
+}
+
+/** Sugestao no tom pedido; repetir o mesmo tom traz a seguinte. */
+export function suggestTexts(design: StreetDesign, tone: StreetTone) {
+  const shown = COPY[tone][design.figure].findIndex((item) =>
+    sameTexts(item, design),
+  );
+  return { tone, ...pickStreetCopy(design.figure, tone, shown + 1) };
 }
 
 /** Titulo escrito pela pessoa: o resto da sugestao antiga sai junto. */
 export function replaceHook(current: StreetTexts, hook: string): StreetTexts {
-  const old = Object.values(COPY)
-    .flat()
-    .find((item) => item.hook === current.hook);
+  // "Memento mori" existe em dois tons: vale o que combina com o resto.
+  const old =
+    ALL_COPY.find((item) => sameTexts(item, current)) ??
+    ALL_COPY.find((item) => item.hook === current.hook);
   const drop = (key: "cursive" | "passage") =>
     old && old[key] === current[key] ? "" : current[key];
   return { hook, cursive: drop("cursive"), passage: drop("passage") };
@@ -163,17 +267,19 @@ export function pickStreetDesign(
   const keep = (key: StreetPinKey) => current?.pinned.includes(key) ?? false;
 
   const figure =
-    current && keep("figure") ? current.figure : pick(FIGURES, rolls[0]).id;
+    current && keep("figure") ? current.figure : pick(FIGURE_ROTATION, rolls[0]);
+  const tone = current?.tone ?? "serious";
   const texts =
     current && keep("text")
       ? current
-      : pickStreetCopy(figure, Math.floor(rolls[1] * 1000));
+      : pickStreetCopy(figure, tone, Math.floor(rolls[1] * 1000));
   // A composicao da nuca nao tem figura: sai menos.
   const layouts = getFittingStreetLayouts(texts.hook);
   return {
     hook: texts.hook,
     cursive: texts.cursive,
     passage: texts.passage,
+    tone,
     figure,
     photoId: current?.photoId ?? null,
     layout:
@@ -184,6 +290,7 @@ export function pickStreetDesign(
       current && keep("font")
         ? current.font
         : pick(["tall", "tall", "gothic"] as const, rolls[3]),
+    script: current?.script ?? "script",
     palette:
       current && keep("palette")
         ? current.palette

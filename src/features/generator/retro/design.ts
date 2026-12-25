@@ -1,3 +1,4 @@
+import { findPalette, mixColors } from "../customColor";
 import { createRandom } from "../bootleg/design";
 import { type OutlineFontId } from "../bootleg/outlineFonts";
 import { type Offset } from "../types";
@@ -41,6 +42,20 @@ export const RETRO_PALETTES: RetroPalette[] = [
   { id: "night", label: "Noite", tones: ["#ffe3c9", "#ff9d6c", "#f4538a", "#8b3fa8", "#2c1a5c"] },
   { id: "ocean", label: "Oceano", tones: ["#f3efdc", "#a9d8cf", "#f0a23b", "#2f7fa8", "#173a5e"] },
 ];
+
+/** Do creme ao escuro, passando pela cor escolhida no meio. */
+export const getRetroPalette = (id: string): RetroPalette =>
+  findPalette(RETRO_PALETTES, id, (color) => ({
+    id: color,
+    label: "Outra cor",
+    tones: [
+      mixColors(color, "#fbf0d8", 0.85),
+      mixColors(color, "#fbf0d8", 0.45),
+      color,
+      mixColors(color, "#17171a", 0.35),
+      mixColors(color, "#17171a", 0.7),
+    ],
+  }));
 
 export const RETRO_PIN_KEYS = [
   "text",

@@ -25,6 +25,7 @@ import {
 import { IMAGE_IDS } from "./brutal/imagery";
 import { TREATMENTS } from "./brutal/tone";
 import { BRUTAL_FONTS } from "./brutal/type";
+import { isCustomColor } from "./customColor";
 import { createStore, type DesignStore } from "./designStore";
 import { SHIRT_COLORS, SHIRT_FITS } from "./shirtColors";
 import {
@@ -34,7 +35,9 @@ import {
   STREET_LAYOUTS,
   STREET_PALETTES,
   STREET_PIN_KEYS,
+  STREET_SCRIPTS,
   STREET_TEXT_LIMITS,
+  STREET_TONES,
   type StreetDesign,
 } from "./street/design";
 import {
@@ -119,6 +122,16 @@ function reviveOffsets(raw: unknown): Record<string, Offset> {
 const ids = <T extends string>(items: readonly { id: T }[]) =>
   items.map((item) => item.id);
 
+/** Uma das cores prontas ou a que a pessoa escolheu. */
+const reviveColor = (
+  raw: unknown,
+  items: readonly { id: string }[],
+  fallback: string,
+) =>
+  typeof raw === "string" && isCustomColor(raw)
+    ? raw
+    : oneOf(raw, ids(items), fallback);
+
 function reviveBootleg(raw: unknown, seed: number): BootDesign {
   const base = pickBootDesign(seed);
   if (!isRecord(raw)) return base;
@@ -144,7 +157,7 @@ function reviveBootleg(raw: unknown, seed: number): BootDesign {
     shape: oneOf(raw.shape, ids(SHAPES), base.shape),
     font: oneOf(raw.font, ids(NAME_FONTS), base.font),
     script: oneOf(raw.script, ids(SCRIPT_FONTS), base.script),
-    palette: oneOf(raw.palette, ids(BOOT_PALETTES), base.palette),
+    palette: reviveColor(raw.palette, BOOT_PALETTES, base.palette),
     backdrop: oneOf(raw.backdrop, ids(BACKDROPS), base.backdrop),
     tone: oneOf(raw.tone, ids(PHOTO_TONES), base.tone),
     sparkles: raw.sparkles !== false,
@@ -167,7 +180,7 @@ function reviveRetro(raw: unknown, seed: number): RetroDesign {
     layout: oneOf(raw.layout, ids(RETRO_LAYOUTS), base.layout),
     scene: oneOf(raw.scene, ids(SCENES), base.scene),
     photoId: text(raw.photoId, "", 60) || null,
-    palette: oneOf(raw.palette, ids(RETRO_PALETTES), base.palette),
+    palette: reviveColor(raw.palette, RETRO_PALETTES, base.palette),
     font: oneOf(raw.font, ids(RETRO_FONTS), base.font),
     script: oneOf(raw.script, ids(SCRIPT_FONTS), base.script),
     wear: num(raw.wear, 1, 0, 3),
@@ -193,7 +206,7 @@ function reviveMetal(raw: unknown, seed: number): MetalDesign {
     sigil: oneOf(raw.sigil, ids(SIGILS), base.sigil),
     wings: typeof raw.wings === "boolean" ? raw.wings : base.wings,
     fill: oneOf(raw.fill, ids(LOGO_FILLS), base.fill),
-    palette: oneOf(raw.palette, ids(METAL_PALETTES), base.palette),
+    palette: reviveColor(raw.palette, METAL_PALETTES, base.palette),
     thorns: Math.round(num(raw.thorns, 2, 1, 3)),
     wear: num(raw.wear, 1, 0, 3),
     pinned: METAL_PIN_KEYS.filter((key) => pinned.includes(key)),
@@ -219,7 +232,7 @@ function reviveTypo(raw: unknown, seed: number): TypoDesign {
     ),
     layout: oneOf(raw.layout, ids(TYPO_LAYOUTS), base.layout),
     font: oneOf(raw.font, ids(TYPO_FONTS), base.font),
-    palette: oneOf(raw.palette, ids(TYPO_PALETTES), base.palette),
+    palette: reviveColor(raw.palette, TYPO_PALETTES, base.palette),
     wear: num(raw.wear, 0, 0, 3),
     pinned: TYPO_PIN_KEYS.filter((key) => pinned.includes(key)),
     offsets: Object.fromEntries(
@@ -240,8 +253,10 @@ function reviveStreet(raw: unknown, seed: number): StreetDesign {
     layout: oneOf(raw.layout, ids(STREET_LAYOUTS), base.layout),
     figure: oneOf(raw.figure, ids(FIGURES), base.figure),
     photoId: text(raw.photoId, "", 60) || null,
+    tone: oneOf(raw.tone, ids(STREET_TONES), base.tone),
     font: oneOf(raw.font, ids(STREET_FONTS), base.font),
-    palette: oneOf(raw.palette, ids(STREET_PALETTES), base.palette),
+    script: oneOf(raw.script, ids(STREET_SCRIPTS), base.script),
+    palette: reviveColor(raw.palette, STREET_PALETTES, base.palette),
     wear: num(raw.wear, 0, 0, 3),
     pinned: STREET_PIN_KEYS.filter((key) => pinned.includes(key)),
     offsets: Object.fromEntries(
@@ -288,11 +303,7 @@ function reviveBrutal(raw: unknown, seed: number): BrutalDesign {
     imageX: num(raw.imageX, 0, -1, 1),
     imageY: num(raw.imageY, 0, -1, 1),
     treatment: oneOf(raw.treatment, TREATMENTS, base.treatment),
-    palette: oneOf(
-      raw.palette,
-      PALETTES.map((item) => item.id),
-      base.palette,
-    ),
+    palette: reviveColor(raw.palette, PALETTES, base.palette),
     font: oneOf(raw.font, BRUTAL_FONTS, base.font),
     wear: num(raw.wear, 1, 0, 3),
     pinned: PIN_KEYS.filter((key) => pinned.includes(key)),

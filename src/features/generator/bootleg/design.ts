@@ -1,3 +1,4 @@
+import { findPalette, mixColors } from "../customColor";
 import { type Offset } from "../types";
 import { type OutlineFontId } from "./outlineFonts";
 import { type CutMode } from "./cutModes";
@@ -61,6 +62,21 @@ export const BOOT_PALETTES: BootPalette[] = [
   { id: "pink", label: "Rosa", face: ["#fff0f8", "#ff9ccf", "#ff3f9b", "#a3125c"], side: ["#7d0f48", "#220413"], glow: "#ff5cae", script: "#ffeef7" },
   { id: "violet", label: "Roxo", face: ["#f6efff", "#c79bff", "#8a45ff", "#4312a3"], side: ["#35107f", "#0e0424"], glow: "#9a5cff", script: "#f5efff" },
 ];
+
+export const getBootPalette = (id: string): BootPalette =>
+  findPalette(BOOT_PALETTES, id, (color) => ({
+    id: color,
+    label: "Outra cor",
+    face: [
+      mixColors(color, "#ffffff", 0.88),
+      mixColors(color, "#ffffff", 0.45),
+      color,
+      mixColors(color, "#000000", 0.45),
+    ],
+    side: [mixColors(color, "#000000", 0.55), mixColors(color, "#000000", 0.87)],
+    glow: color,
+    script: mixColors(color, "#ffffff", 0.92),
+  }));
 
 export const BOOT_PIN_KEYS = [
   "layout",

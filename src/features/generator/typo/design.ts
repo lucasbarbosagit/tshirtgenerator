@@ -1,4 +1,5 @@
 import { createRandom } from "../bootleg/design";
+import { findPalette, isCustomColor } from "../customColor";
 import { type Fabric } from "../shirtColors";
 import { type Offset } from "../types";
 
@@ -17,6 +18,10 @@ export const TYPO_FONTS = [
   { id: "grotesk", label: "Limpa" },
   { id: "wide", label: "Larga" },
   { id: "serif", label: "Clássica" },
+  { id: "tall", label: "Serifada" },
+  { id: "slab", label: "Cartaz" },
+  { id: "heavy", label: "Pesada" },
+  { id: "gothic", label: "Gótica" },
 ] as const;
 export type TypoFont = (typeof TYPO_FONTS)[number]["id"];
 
@@ -49,8 +54,15 @@ const DEEP: Record<string, string> = {
 };
 
 export function getTypoInks(id: string, fabric: Fabric): TypoPalette {
-  const palette = TYPO_PALETTES.find((item) => item.id === id) ?? TYPO_PALETTES[0];
+  const palette = findPalette(TYPO_PALETTES, id, (main) => ({
+    ...TYPO_PALETTES[0],
+    id: main,
+    label: "Outra cor",
+    main,
+  }));
   if (fabric === "dark") return palette;
+  // Cor escolhida pela pessoa sai exatamente como ela pediu.
+  if (isCustomColor(id)) return { ...palette, accent: DARK_INK };
   return {
     ...palette,
     main: DEEP[palette.main] ?? DARK_INK,

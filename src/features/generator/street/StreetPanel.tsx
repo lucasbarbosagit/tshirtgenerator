@@ -1,5 +1,6 @@
 import { TextFields } from "../brutal/TextFields";
 import { OptionGroup, Section } from "../controls";
+import { FontPicker } from "../FontPicker";
 import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
 import { getFabric } from "../mockups";
 import { type GeneratorController } from "../useGeneratorState";
@@ -10,6 +11,9 @@ import {
   STREET_FONTS,
   STREET_LAYOUTS,
   STREET_PALETTES,
+  STREET_SCRIPTS,
+  STREET_TONES,
+  suggestTexts,
   type StreetPinKey,
 } from "./design";
 
@@ -18,7 +22,7 @@ const toOptions = <T extends string>(
 ) => items.map(({ id, label }) => ({ value: id, label }));
 
 const LAYOUT_OPTIONS = toOptions(STREET_LAYOUTS);
-const FONT_OPTIONS = toOptions(STREET_FONTS);
+const TONE_OPTIONS = toOptions(STREET_TONES);
 const FIGURE_OPTIONS = toOptions(FIGURES);
 
 interface PanelProps {
@@ -51,12 +55,18 @@ export function StreetArt({
           action={pin("layout", "composição")}
           onChange={(layout) => patchStreet({ layout }, { pin: "layout" })}
         />
-        <OptionGroup
-          label="Letra"
-          options={FONT_OPTIONS}
+        <FontPicker
+          label="Letra do título"
+          options={STREET_FONTS}
           value={design.font}
           action={pin("font", "letra")}
           onChange={(font) => patchStreet({ font }, { pin: "font" })}
+        />
+        <FontPicker
+          label="Letra cursiva"
+          options={STREET_SCRIPTS}
+          value={design.script}
+          onChange={(script) => patchStreet({ script })}
         />
         <Swatches
           items={STREET_PALETTES.map((palette) => ({
@@ -66,7 +76,10 @@ export function StreetArt({
           }))}
           value={design.palette}
           action={pin("palette", "cor")}
-          onChange={(palette) => patchStreet({ palette }, { pin: "palette" })}
+          allowCustom
+          onChange={(palette, tag) =>
+            patchStreet({ palette }, { pin: "palette", tag })
+          }
         />
       </Section>
       {hasFigure && (
@@ -109,7 +122,7 @@ export function StreetArt({
 }
 
 export function StreetText({ generator }: PanelProps) {
-  const { state, toggleStreetPin } = generator;
+  const { state, patchStreet, toggleStreetPin } = generator;
   return (
     <Section
       title="Texto"
@@ -125,6 +138,15 @@ export function StreetText({ generator }: PanelProps) {
         generator={generator}
         fields={["hook", "cursive", "passage"]}
       />
+      <OptionGroup
+        label="Sugerir frase"
+        options={TONE_OPTIONS}
+        value={state.street.tone}
+        onChange={(tone) => patchStreet(suggestTexts(state.street, tone))}
+      />
+      <p className="hint">
+        Clique de novo para ver outra. “Gerar novo” segue o tipo escolhido.
+      </p>
       <MoreOptions>
         <TextFields generator={generator} fields={["brand"]} />
       </MoreOptions>

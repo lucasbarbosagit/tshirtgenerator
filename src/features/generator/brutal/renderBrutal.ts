@@ -1,6 +1,6 @@
 import { type Fabric } from "../shirtColors";
 import {
-  PALETTES,
+  getPalette,
   type BrutalDesign,
   type CompositionId,
   type Palette,
@@ -572,8 +572,7 @@ export function renderBrutal({
   draft = false,
 }: BrutalInput): BrutalArt {
   const map = photo ?? getImage(design.image);
-  const palette =
-    PALETTES.find((item) => item.id === design.palette) ?? PALETTES[0];
+  const palette = getPalette(design.palette);
   const isLight = fabric === "light";
   const colors = isLight ? invertPalette(palette) : palette;
   const code = String(seed).padStart(5, "0");

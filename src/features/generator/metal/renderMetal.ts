@@ -13,7 +13,7 @@ import {
 } from "../brutal/tone";
 import {
   MAX_DATES,
-  METAL_PALETTES,
+  getMetalPalette,
   type MetalDesign,
   type MetalLayout,
   type MetalPalette,
@@ -301,9 +301,7 @@ export function renderMetal({
   photo,
   draft = false,
 }: MetalInput) {
-  const colors =
-    METAL_PALETTES.find((item) => item.id === design.palette) ??
-    METAL_PALETTES[0];
+  const colors = getMetalPalette(design.palette);
   const offsets = design.offsets[design.layout] ?? {};
   const parts: ArtPart[] = [];
   let markup = "";

@@ -1,3 +1,4 @@
+import { findPalette } from "../customColor";
 import { createRandom } from "../bootleg/design";
 import { type ImageId } from "../brutal/imagery";
 import { type Offset } from "../types";
@@ -48,6 +49,14 @@ export const METAL_PALETTES: MetalPalette[] = [
   { id: "poison", label: "Veneno", logo: "#7fd11b", bone: "#e6ecdc" },
   { id: "plague", label: "Peste", logo: "#9b4dff", bone: "#e8e2f0" },
 ];
+
+export const getMetalPalette = (id: string) =>
+  findPalette(METAL_PALETTES, id, (logo) => ({
+    ...METAL_PALETTES[0],
+    id: logo,
+    label: "Outra cor",
+    logo,
+  }));
 
 export const METAL_PIN_KEYS = [
   "text",

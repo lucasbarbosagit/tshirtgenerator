@@ -25,7 +25,7 @@ import {
   RETRO_PALETTES,
 } from "../retro/design";
 import {
-  FIGURES,
+  FIGURE_ROTATION,
   getFittingStreetLayouts,
   pickStreetCopy,
   pickStreetDesign,
@@ -38,10 +38,19 @@ import {
   pickTypoDesign,
   TYPO_PALETTES,
 } from "../typo/design";
+import { type ShirtColorId } from "../shirtColors";
 import { type GeneratorState } from "../types";
 import { type Brief } from "./parsePrompt";
 
 export const OPTION_COUNT = 6;
+
+/** Paletas que somem em cada cor de tecido. */
+const CAMOUFLAGE: Partial<Record<ShirtColorId, string[]>> = {
+  red: ["red", "vermelho", "laranja", "orange", "blood"],
+  wine: ["red", "vermelho", "blood"],
+  navy: ["blue"],
+  forest: ["green"],
+};
 
 /** Monta uma camiseta a partir do pedido; `turn` faz o rodizio dos visuais. */
 export function createDesign(
@@ -51,6 +60,10 @@ export function createDesign(
 ): GeneratorState {
   const base = createInitialState(seed);
   const at = <T>(items: readonly T[]) => items[turn % items.length];
+
+  const hidden = (brief.shirtColor && CAMOUFLAGE[brief.shirtColor]) ?? [];
+  const standOut = <T extends { id: string }>(items: readonly T[]) =>
+    items.filter((item) => !hidden.includes(item.id));
 
   let { brutal, bootleg, retro, metal, typo, street } = base;
   let { shirtColor, fit } = base;
@@ -66,7 +79,7 @@ export function createDesign(
     brutal = {
       ...brutal,
       composition: brief.composition ?? at(COMPOSITIONS).id,
-      palette: brief.color ?? at(PALETTES).id,
+      palette: brief.color ?? at(standOut(PALETTES)).id,
       image: brief.image ?? brutal.image,
       treatment: brief.treatment ?? brutal.treatment,
       pinned: brief.brutalPins,
@@ -106,7 +119,7 @@ export function createDesign(
     metal = {
       ...metal,
       layout: brief.metalLayout ?? at(METAL_LAYOUTS).id,
-      palette: brief.color ?? at(METAL_PALETTES).id,
+      palette: brief.color ?? at(standOut(METAL_PALETTES)).id,
       subject: brief.subject ?? metal.subject,
       wings: brief.hasWings || metal.wings,
       pinned: brief.metalPins,
@@ -134,14 +147,15 @@ export function createDesign(
       ...texts,
       layout,
       font: fonts[lap % fonts.length],
-      palette: brief.color ?? at(TYPO_PALETTES).id,
+      palette: brief.color ?? at(standOut(TYPO_PALETTES)).id,
       pinned: brief.typoPins,
     };
   } else if (brief.style === "street") {
-    const figure = brief.figure ?? at(FIGURES).id;
+    const figure = brief.figure ?? at(FIGURE_ROTATION);
+    const tone = brief.tone ?? "serious";
     const texts = brief.title
       ? { hook: brief.title, cursive: brief.phrase ?? "", passage: "" }
-      : pickStreetCopy(figure, turn);
+      : pickStreetCopy(figure, tone, turn);
     const fitting = getFittingStreetLayouts(texts.hook);
     // Quem citou uma figura quer ve-la em todas as opcoes.
     const layouts = brief.figure
@@ -150,10 +164,11 @@ export function createDesign(
     street = {
       ...pickStreetDesign(seed, street),
       ...texts,
+      tone,
       figure,
       layout: brief.streetLayout ?? at(layouts),
       font: turn % 3 === 2 ? "gothic" : "tall",
-      palette: brief.color ?? at(STREET_PALETTES).id,
+      palette: brief.color ?? at(standOut(STREET_PALETTES)).id,
       pinned: brief.streetPins,
     };
     // Sem pedido de camiseta, as opcoes passeiam pelos modelos.
@@ -177,7 +192,7 @@ export function createDesign(
 
   if (brief.shirtColor || brief.fit) {
     shirtColor = brief.shirtColor ?? (shirtColor === "washed" ? "black" : shirtColor);
-    // So a preta e a branca tem foto oversized.
+    // A lavada ainda nao tem foto oversized.
     fit = brief.fit ?? (shirtColor === "washed" ? "regular" : fit);
   }
   const placement =

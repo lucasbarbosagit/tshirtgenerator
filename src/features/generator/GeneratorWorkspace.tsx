@@ -5,7 +5,7 @@ import { EditHandles } from "./EditHandles";
 import { EditorPanel } from "./EditorPanel";
 import { EditSection } from "./EditSection";
 import { HistoryStrip } from "./HistoryStrip";
-import { getMockup, hasPhotoOf } from "./mockups";
+import { getMockup } from "./mockups";
 import { getArtName, renderArt, type ArtPart } from "./renderArt";
 import { type GeneratorController } from "./useGeneratorState";
 import { type StepId } from "./steps";
@@ -37,9 +37,8 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
   const [selectedPart, setSelectedPart] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [step, setStep] = useState<StepId>("art");
-  // Cor sem foto abre direto no 3D.
   const mockup = getMockup(state);
-  const [is3D, setIs3D] = useState(!mockup.hasColor);
+  const [is3D, setIs3D] = useState(false);
   const [textEdit, setTextEdit] = useState<{
     partId: string;
     left: number;
@@ -147,10 +146,6 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
         step={step}
         onStepChange={setStep}
         onMessage={setMessage}
-        onColorChange={(shirtColor) => {
-          generator.patch({ shirtColor });
-          if (!hasPhotoOf(shirtColor)) setIs3D(true);
-        }}
       />
 
       <div className="workspace">
@@ -216,12 +211,7 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
               type="button"
               className="btn"
               aria-pressed={!is3D}
-              onClick={() => {
-                setIs3D(false);
-                if (!mockup.hasColor) {
-                  setMessage("Essa cor só existe no 3D: a foto mostra a preta");
-                }
-              }}
+              onClick={() => setIs3D(false)}
             >
               Foto
             </button>

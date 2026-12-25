@@ -1,7 +1,6 @@
 import {
   AmbientLight,
   CanvasTexture,
-  Color,
   DirectionalLight,
   DoubleSide,
   Group,
@@ -12,6 +11,7 @@ import {
   PMREMGenerator,
   Scene,
   SRGBColorSpace,
+  type Texture,
   Vector3,
   WebGLRenderer,
 } from "three";
@@ -22,6 +22,7 @@ import {
   createKnitBump,
   createRibBump,
   createStitchTexture,
+  RAGLAN_TRIM,
 } from "./fabricTextures";
 import {
   buildShirtGeometry,
@@ -48,7 +49,11 @@ export class ShirtViewer {
   private readonly camera = new PerspectiveCamera(25, 1, 0.1, 20);
   private readonly controls: OrbitControls;
   private readonly fabric: MeshStandardMaterial;
-  private readonly rib: MeshStandardMaterial;
+  private readonly hem: MeshStandardMaterial;
+  /** Gola e punhos. */
+  private readonly trim: MeshStandardMaterial;
+  private readonly stitches = createStitchTexture(false);
+  private raglanStitches: Texture | null = null;
   private readonly prints: Record<Side, Mesh>;
   private readonly observer: ResizeObserver;
   private readonly container: HTMLElement;
@@ -71,18 +76,19 @@ export class ShirtViewer {
 
     const knit = createKnitBump();
     this.fabric = new MeshStandardMaterial({
-      map: createStitchTexture(),
+      map: this.stitches,
       bumpMap: knit,
       bumpScale: 0.6,
       roughness: 0.94,
       side: DoubleSide,
     });
-    this.rib = new MeshStandardMaterial({
+    this.hem = new MeshStandardMaterial({
       bumpMap: createRibBump(),
       bumpScale: 1.6,
       roughness: 0.94,
       side: DoubleSide,
     });
+    this.trim = this.hem.clone();
 
     const { panels, collar, hems } = buildShirtGeometry(data);
     const shirt = new Group();
@@ -93,8 +99,11 @@ export class ShirtViewer {
       return mesh;
     };
     panels.forEach((panel) => add(new Mesh(panel, this.fabric)));
-    add(new Mesh(collar, this.rib));
-    hems.forEach((hem) => add(new Mesh(hem, this.rib)));
+    add(new Mesh(collar, this.trim));
+    // As aberturas vem de cima para baixo: a ultima e a barra do corpo.
+    hems.forEach((hem, i) =>
+      add(new Mesh(hem, i === hems.length - 1 ? this.hem : this.trim)),
+    );
     this.prints = {
       front: this.createPrint(panels[0]),
       back: this.createPrint(panels[1]),
@@ -160,10 +169,14 @@ export class ShirtViewer {
     return mesh;
   }
 
-  setColor(hex: string) {
-    const color = new Color(hex);
-    this.fabric.color.copy(color);
-    this.rib.color.copy(color);
+  /** Na raglan, gola e mangas saem pretas. */
+  setColor(hex: string, isRaglan: boolean) {
+    this.fabric.color.set(hex);
+    this.hem.color.set(hex);
+    this.trim.color.set(isRaglan ? RAGLAN_TRIM : hex);
+    this.fabric.map = isRaglan
+      ? (this.raglanStitches ??= createStitchTexture(true))
+      : this.stitches;
     this.requestRender();
   }
 
@@ -297,6 +310,8 @@ export class ShirtViewer {
       material.bumpMap?.dispose();
       material.dispose();
     });
+    this.stitches.dispose();
+    this.raglanStitches?.dispose();
     this.scene.environment?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();

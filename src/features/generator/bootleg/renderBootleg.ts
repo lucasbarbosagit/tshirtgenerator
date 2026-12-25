@@ -1,7 +1,7 @@
 import { type ArtPart, type TextField } from "../brutal/renderBrutal";
 import { type Rect } from "../brutal/tone";
 import {
-  BOOT_PALETTES,
+  getBootPalette,
   createRandom,
   type Backdrop,
   type BootDesign,
@@ -450,9 +450,7 @@ function drawPhoto(
 }
 
 export function renderBootleg({ design, seed, brand, photos }: BootInput) {
-  const palette =
-    BOOT_PALETTES.find((item) => item.id === design.palette) ??
-    BOOT_PALETTES[0];
+  const palette = getBootPalette(design.palette);
   const random = createRandom(seed);
   const offsets = design.offsets[design.layout] ?? {};
   const parts: ArtPart[] = [];

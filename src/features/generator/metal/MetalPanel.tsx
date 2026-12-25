@@ -60,7 +60,10 @@ export function MetalArt({ generator, onMessage }: PanelProps) {
           items={SWATCHES}
           value={design.palette}
           action={pin("palette", "cor")}
-          onChange={(palette) => patchMetal({ palette }, { pin: "palette" })}
+          allowCustom
+          onChange={(palette, tag) =>
+            patchMetal({ palette }, { pin: "palette", tag })
+          }
         />
       </Section>
       {hasSubject && (

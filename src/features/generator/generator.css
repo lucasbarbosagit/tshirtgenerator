@@ -633,7 +633,7 @@
 /* ─── Paletas ─── */
 .swatches {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 40px));
+  grid-template-columns: repeat(7, minmax(0, 40px));
   gap: 6px;
 }
 
@@ -644,6 +644,34 @@
   cursor: pointer;
 }
 
+.swatch.custom {
+  position: relative;
+  display: block;
+  background: conic-gradient(#f0281e, #ffd447, #45b873, #25d6e8, #6188ff, #ff5cae, #f0281e);
+}
+
+.swatch.custom input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.swatch.custom:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.font-option svg {
+  display: block;
+  width: 100%;
+  height: 24px;
+}
+
+.swatch.custom[data-active],
 .swatch[aria-pressed="true"] {
   outline: 2px solid #fff;
   outline-offset: 2px;

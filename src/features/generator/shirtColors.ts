@@ -5,6 +5,7 @@ export const SHIRT_COLORS = [
   { id: "washed", label: "Preta lavada", hex: "#45464a" },
   { id: "graphite", label: "Grafite", hex: "#3c3e43" },
   { id: "navy", label: "Marinho", hex: "#1a2440" },
+  { id: "red", label: "Vermelha", hex: "#a81c1e" },
   { id: "wine", label: "Vinho", hex: "#481822" },
   { id: "forest", label: "Verde", hex: "#1f3a2c" },
   { id: "brown", label: "Marrom", hex: "#3d2b20" },
@@ -17,6 +18,7 @@ export const getShirtHex = (id: ShirtColorId) =>
 export const SHIRT_FITS = [
   { id: "regular", label: "Normal" },
   { id: "oversized", label: "Oversized" },
+  { id: "raglan", label: "Raglan" },
 ] as const;
 export type ShirtFit = (typeof SHIRT_FITS)[number]["id"];
 

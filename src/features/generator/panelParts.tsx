@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { addPhoto } from "./brutal/photos";
+import { isCustomColor } from "./customColor";
 
 interface PinButtonProps {
   name: string;
@@ -25,11 +26,21 @@ export function PinButton({ name, isPinned, onToggle }: PinButtonProps) {
 interface SwatchesProps {
   items: { id: string; label: string; background: string }[];
   value: string;
-  onChange: (id: string) => void;
+  /** `tag` junta os passos de quem arrasta o seletor de cor. */
+  onChange: (id: string, tag?: string) => void;
   action?: ReactNode;
+  /** Mostra tambem um seletor com qualquer cor. */
+  allowCustom?: boolean;
 }
 
-export function Swatches({ items, value, onChange, action }: SwatchesProps) {
+export function Swatches({
+  items,
+  value,
+  onChange,
+  action,
+  allowCustom = false,
+}: SwatchesProps) {
+  const isCustom = isCustomColor(value);
   return (
     <div className="field" role="group" aria-label="Cor">
       <span className="field-label">
@@ -49,6 +60,21 @@ export function Swatches({ items, value, onChange, action }: SwatchesProps) {
             onClick={() => onChange(item.id)}
           />
         ))}
+        {allowCustom && (
+          <label
+            className="swatch custom"
+            title="Outra cor"
+            data-active={isCustom || undefined}
+            style={isCustom ? { background: value } : undefined}
+          >
+            <input
+              type="color"
+              aria-label="Outra cor"
+              value={isCustom ? value : "#ff5a1f"}
+              onChange={(event) => onChange(event.target.value, "palette")}
+            />
+          </label>
+        )}
       </div>
     </div>
   );

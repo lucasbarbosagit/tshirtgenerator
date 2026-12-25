@@ -15,8 +15,10 @@ function createCanvas(width: number, height: number) {
   return { canvas, context };
 }
 
+export const RAGLAN_TRIM = "#18181b";
+
 /** Costuras e pespontos desenhados sobre o molde plano. */
-export function createStitchTexture(): Texture {
+export function createStitchTexture(isRaglan: boolean): Texture {
   const scale = 20;
   const { canvas, context } = createCanvas(
     PATTERN.width * scale,
@@ -27,6 +29,19 @@ export function createStitchTexture(): Texture {
   context.translate(-PATTERN.left * scale, canvas.height + PATTERN.bottom * scale);
   context.scale(scale, -scale);
   context.lineCap = "round";
+
+  if (isRaglan) {
+    // Da gola ate a cava, nas medidas do molde.
+    context.fillStyle = RAGLAN_TRIM;
+    for (const sign of [-1, 1]) {
+      context.beginPath();
+      context.moveTo(sign * 7.5, 78);
+      context.quadraticCurveTo(sign * 16, 56, sign * 27.2, 38);
+      context.lineTo(sign * 49, 30);
+      context.lineTo(sign * 49, 78);
+      context.fill();
+    }
+  }
 
   const draw = (
     path: (sign: number) => void,
@@ -55,7 +70,7 @@ export function createStitchTexture(): Texture {
     }, thread);
   }
   // Cava: a emenda da manga afunda de leve no tecido.
-  draw((sign) => {
+  if (!isRaglan) draw((sign) => {
     context.moveTo(sign * 24.6, 72);
     context.bezierCurveTo(sign * 21.6, 64, sign * 22.4, 55, sign * 27.3, 49.3);
   }, { color: "rgba(0,0,0,.5)", width: 0.2 });

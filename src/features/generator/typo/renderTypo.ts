@@ -7,11 +7,12 @@ import { type Rect } from "../brutal/tone";
 import {
   getTypoInks,
   type TypoDesign,
+  type TypoFont,
   type TypoLayout,
   type TypoPalette,
 } from "./design";
 import { type Fabric } from "../shirtColors";
-import { type TypoFaceId } from "./faces";
+import { LETTERS } from "../letters";
 import { drawText, inkWidth, setText, type Setting } from "./setText";
 import { splitSyllables } from "./syllables";
 
@@ -46,7 +47,11 @@ interface Kit {
   ) => void;
 }
 
-const TRACKING: Record<TypoFaceId, number> = {
+const TRACKING: Record<TypoFont | "small", number> = {
+  tall: -12,
+  slab: -8,
+  heavy: -14,
+  gothic: -6,
   condensed: 0,
   grotesk: -32,
   serif: -14,
@@ -64,11 +69,14 @@ const grow = (box: Rect, by: number): Rect => ({
   h: box.h + by * 2,
 });
 
+/** Letras que so funcionam (ou so existem) em maiusculas. */
+const CAPS_ONLY: TypoFont[] = ["condensed", "tall", "slab", "heavy"];
+
 /** Texto grande: as letras de cartaz vao em maiusculas. */
 function setDisplay(k: Kit, text: string) {
   const { font } = k.design;
-  const value = font === "serif" ? text : text.toUpperCase();
-  return setText(value, font, TRACKING[font]);
+  const value = font === "serif" || font === "gothic" ? text : text.toUpperCase();
+  return setText(value, LETTERS[font], TRACKING[font]);
 }
 
 interface Row {
@@ -232,7 +240,7 @@ function giant(k: Kit) {
     const reach = (inkWidth(small) * cap) / small.cap + 16;
     const under = setting.glyphs
       .filter((glyph) => (glyph.x - setting.left) * usedX < reach)
-      .map((glyph) => setText(glyph.char, k.design.font).top);
+      .map((glyph) => setText(glyph.char, LETTERS[k.design.font]).top);
     y -= Math.max(0, Math.min(...under) - setting.top) * scaleY;
     y = Math.max(8, y);
   }
@@ -285,10 +293,12 @@ function blockLayout(k: Kit) {
 /** Texto pequeno no alto do peito e muito tecido vazio em volta. */
 function quiet(k: Kit) {
   const { font } = k.design;
-  const cap = { condensed: 34, grotesk: 29, serif: 32, wide: 23, small: 20 }[font];
+  const cap = { condensed: 34, grotesk: 29, serif: 32, wide: 23, tall: 38, slab: 25, heavy: 24, gothic: 36 }[font];
   const text = k.words.join(" ");
   const set = (line: string) =>
-    font === "condensed" ? setDisplay(k, line) : setText(line, font, TRACKING[font]);
+    CAPS_ONLY.includes(font)
+      ? setDisplay(k, line)
+      : setText(line, LETTERS[font], TRACKING[font]);
   const measure = (line: string) => {
     const setting = set(line);
     return (inkWidth(setting) * cap) / setting.cap;
@@ -440,7 +450,7 @@ function sliced(k: Kit) {
 /** Verbete de dicionario: silabas, classe da palavra e significado. */
 function entry(k: Kit) {
   const { font, grammar, definition, caption } = k.design;
-  const face = font === "condensed" || font === "wide" ? "grotesk" : font;
+  const face = font === "serif" ? "serif" : "grotesk";
   const value = k.words
     .map((word) => splitSyllables(word.toLowerCase()).join("·"))
     .join(" ");

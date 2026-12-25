@@ -79,7 +79,10 @@ export function RetroArt({ generator, onMessage }: PanelProps) {
           items={SWATCHES}
           value={design.palette}
           action={pin("palette", "cor")}
-          onChange={(palette) => patchRetro({ palette }, { pin: "palette" })}
+          allowCustom
+          onChange={(palette, tag) =>
+            patchRetro({ palette }, { pin: "palette", tag })
+          }
         />
         <MoreOptions>
           <OptionGroup

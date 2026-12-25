@@ -1,4 +1,5 @@
 import { createRandom } from "../bootleg/design";
+import { findPalette } from "../customColor";
 import { type Offset } from "../types";
 import { IMAGE_IDS, type ImageId } from "./imagery";
 import { TREATMENTS, type Treatment } from "./tone";
@@ -33,6 +34,14 @@ export const PALETTES: Palette[] = [
   { id: "ciano", label: "Ciano", light: "#eef4f3", accent: "#25d6e8", dark: "#0b0b0b" },
   { id: "mono", label: "Osso", light: "#f2eee3", accent: "#f2eee3", dark: "#0b0b0b" },
 ];
+
+export const getPalette = (id: string) =>
+  findPalette(PALETTES, id, (accent) => ({
+    ...PALETTES[0],
+    id: accent,
+    label: "Outra cor",
+    accent,
+  }));
 
 export const PIN_KEYS = [
   "text",

@@ -32,15 +32,17 @@ import {
   type RetroPinKey,
   type SceneId,
 } from "../retro/design";
-import { type ShirtColorId, type ShirtFit } from "../shirtColors";
+import { SHIRT_COLORS, type ShirtColorId, type ShirtFit } from "../shirtColors";
 import {
   FIGURES,
   STREET_LAYOUTS,
   STREET_PALETTES,
   STREET_TEXT_LIMITS,
+  STREET_TONES,
   type FigureId,
   type StreetLayout,
   type StreetPinKey,
+  type StreetTone,
 } from "../street/design";
 import {
   TYPO_LAYOUTS,
@@ -69,6 +71,7 @@ export interface Brief {
   typoLayout: TypoLayout | null;
   streetLayout: StreetLayout | null;
   figure: FigureId | null;
+  tone: StreetTone | null;
   shirtColor: ShirtColorId | null;
   fit: ShirtFit | null;
   subject: SubjectId | null;
@@ -172,8 +175,6 @@ const STREET_COLORS: Vocabulary<string> = [
 ];
 
 const FIGURE_WORDS: Vocabulary<FigureId> = [
-  ["angel", /\b(anj[oa]s?|querubi(m|ns))\b/],
-  ["vestal", /\b(sant[oa]s?|veu|virgem|nossa senhora)\b/],
   ["youth", /\b(estatuas?|esculturas?|bustos?|marmore|greg[oa]s?|roman[oa]s?)\b/],
   ["skull", /\b(caveiras?|cranios?|esqueletos?)\b/],
   ["eye", /\b(olhos?|olhar)\b/],
@@ -186,10 +187,29 @@ const STREET_LAYOUT_WORDS: Vocabulary<StreetLayout> = [
   ["stack", /\b((so|somente|apenas) (o |um )?(texto|letras?|frases?|titulo))\b/],
 ];
 
+const TONE_WORDS: Vocabulary<StreetTone> = [
+  ["faith", /\b(fe|gospel|crista|cristao|evangelic[oa]s?|religios[oa]s?|biblic[oa]s?|biblia|versiculos?|salmos?)\b/],
+  ["english", /\b(em ingles|ingles|english)\b/],
+  ["humor", /\b(engracad[oa]s?|humor|zoeira|divertid[oa]s?)\b/],
+  ["serious", /\b(seri[oa]s?|latim)\b/],
+];
+
+/** "camiseta vinho", "camisa oversized azul marinho"... */
+const shirtOf = (color: string) =>
+  new RegExp(
+    `\\b(camiseta|camisa|blusa|tecido|oversized?)s?( oversized?)? (${color})\\b`,
+  );
+
 const SHIRT_WORDS: Vocabulary<ShirtColorId> = [
-  ["white", /\b(camiseta|camisa|blusa|tecido|oversized?)s?( oversized?)? branc[oa]\b/],
+  ["red", shirtOf("vermelh[oa]")],
+  ["wine", shirtOf("vinho|bordo")],
+  ["navy", shirtOf("(azul )?marinho|azul escur[oa]|azul")],
+  ["forest", shirtOf("verde")],
+  ["brown", shirtOf("marrom")],
+  ["graphite", shirtOf("grafite|cinza|chumbo")],
+  ["white", shirtOf("branc[oa]")],
   ["washed", /\b(lavad[oa]s?|estonad[oa]s?|washed|acid wash)\b/],
-  ["black", /\b(camiseta|camisa|blusa|tecido|oversized?)s?( oversized?)? pret[oa]\b/],
+  ["black", shirtOf("pret[oa]")],
 ];
 
 const TYPO_LAYOUT_WORDS: Vocabulary<TypoLayout> = [
@@ -255,6 +275,7 @@ const BOOTLEG_WORDS =
   /\b(bootleg|rap|anos 90|homenagem|fotos?|nomes?|namorad[oa]|espos[oa]|marido|mae|pai|avo|filh[oa]s?|amig[oa]s?|casal|pets?|cachorr[oa]s?|gat[oa]s?|aniversario)\b/;
 
 const STREET_WORDS = /\b(street ?wear|street|estilo de rua|hype)\b/;
+const RAGLAN = /\braglan\b/;
 const OVERSIZED = /\b(over ?sized?|largona|largad[oa])\b/;
 
 const TYPO_WORDS =
@@ -339,8 +360,11 @@ function findStyle(
   if (METAL_WORDS.test(text)) return "metal";
   if (RETRO_WORDS.test(text)) return "retro";
   const figure = find(text, FIGURE_WORDS);
-  // Oversized sem estilo citado, ou uma figura que so existe aqui.
-  if (OVERSIZED.test(text) || (figure !== null && image === null)) {
+  // Oversized ou frase de fe sem estilo citado, ou uma figura so daqui.
+  if (
+    OVERSIZED.test(text) ||
+    find(text, TONE_WORDS) === "faith" ||
+    (figure !== null && image === null)) {
     return "street";
   }
   if (TYPO_WORDS.test(text) && image === null) return "typo";
@@ -360,18 +384,29 @@ export function parsePrompt(prompt: string): Brief {
 
   // "camiseta branca" fala do tecido, nao da cor da estampa.
   const shirtColor = find(text, SHIRT_WORDS);
-  const fit: ShirtFit | null = OVERSIZED.test(text) ? "oversized" : null;
+  const fit: ShirtFit | null = RAGLAN.test(text)
+    ? "raglan"
+    : OVERSIZED.test(text)
+      ? "oversized"
+      : null;
 
   const image = find(text, IMAGES);
   const scene = find(text, SCENE_WORDS);
   const style = findStyle(text, image, scene, texts.length > 0);
   understood.push(STYLE_LABELS[style]);
   for (const [, pattern] of SHIRT_WORDS) text = text.replace(pattern, " ");
-  if (fit) understood.push("Camiseta oversized");
-  if (shirtColor === "washed") understood.push("Camiseta lavada");
-  if (shirtColor === "white") {
+  if (fit) understood.push(`Camiseta ${fit}`);
+  const cloth = SHIRT_COLORS.find((item) => item.id === shirtColor);
+  if (cloth && shirtColor !== "white" && shirtColor !== "black" && fit !== "raglan") {
+    understood.push(
+      shirtColor === "washed"
+        ? "Camiseta lavada"
+        : `Camiseta ${cloth.label.toLowerCase()}`,
+    );
+  }
+  if (shirtColor === "white" || fit === "raglan") {
     if (style === "brutal" || style === "typo" || style === "street") {
-      understood.push("Camiseta branca");
+      if (fit !== "raglan") understood.push("Camiseta branca");
     } else {
       notes.push("Este estilo ainda não sai em camiseta branca. Mostrei na preta.");
     }
@@ -414,6 +449,7 @@ export function parsePrompt(prompt: string): Brief {
   const isStreet = style === "street";
   const figure = isStreet ? find(text, FIGURE_WORDS) : null;
   const streetLayout = isStreet ? find(text, STREET_LAYOUT_WORDS) : null;
+  const tone = isStreet && !title ? find(text, TONE_WORDS) : null;
   const typoLayout = isTypo ? find(text, TYPO_LAYOUT_WORDS) : null;
   const metalLayout = isMetal ? find(text, METAL_LAYOUT_WORDS) : null;
   const subject =
@@ -440,6 +476,7 @@ export function parsePrompt(prompt: string): Brief {
     label(TYPO_LAYOUTS, typoLayout),
     label(FIGURES, figure),
     label(STREET_LAYOUTS, streetLayout),
+    tone && `Frase: ${label(STREET_TONES, tone)?.toLowerCase()}`,
     label(PLACEMENTS, placement),
   ]) {
     if (found) understood.push(found);
@@ -462,7 +499,9 @@ export function parsePrompt(prompt: string): Brief {
         METAL_WORDS.test(word) ||
         STREET_WORDS.test(word) ||
         OVERSIZED.test(word) ||
+        RAGLAN.test(word) ||
         [
+          TONE_WORDS,
           colors.words,
           LAYOUT_WORDS,
           TREATMENTS,
@@ -495,6 +534,7 @@ export function parsePrompt(prompt: string): Brief {
     typoLayout,
     streetLayout,
     figure,
+    tone,
     shirtColor,
     fit,
     subject,
