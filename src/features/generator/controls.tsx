@@ -3,7 +3,8 @@ import { useState, type ReactNode } from "react";
 interface OptionGroupProps<T extends string | number> {
   label: string;
   options: readonly { value: T; label: string }[];
-  value: T;
+  /** null: nenhuma das opcoes esta em uso. */
+  value: T | null;
   onChange: (value: T) => void;
   columns?: 2 | 3;
   action?: ReactNode;

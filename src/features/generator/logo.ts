@@ -5,11 +5,13 @@ import { PALETTES } from "./brutal/design";
 import { type ArtPart } from "./brutal/renderBrutal";
 import { METAL_PALETTES } from "./metal/design";
 import { RETRO_PALETTES } from "./retro/design";
-import { TYPO_PALETTES } from "./typo/design";
+import { type Fabric } from "./shirtColors";
+import { STREET_PALETTES } from "./street/design";
+import { getTypoInks } from "./typo/design";
 
 export const LOGO_HEIGHT = 120;
 
-function logoColors(design: SideDesign) {
+function logoColors(design: SideDesign, fabric: Fabric) {
   if (design.style === "bootleg") {
     const palette =
       BOOT_PALETTES.find((item) => item.id === design.bootleg.palette) ??
@@ -23,10 +25,14 @@ function logoColors(design: SideDesign) {
     return { text: palette.bone, accent: palette.logo };
   }
   if (design.style === "typo") {
+    const { main, accent } = getTypoInks(design.typo.palette, fabric);
+    return { text: main, accent };
+  }
+  if (design.style === "street") {
     const palette =
-      TYPO_PALETTES.find((item) => item.id === design.typo.palette) ??
-      TYPO_PALETTES[0];
-    return { text: palette.main, accent: palette.accent };
+      STREET_PALETTES.find((item) => item.id === design.street.palette) ??
+      STREET_PALETTES[0];
+    return { text: palette[fabric].main, accent: palette[fabric].accent };
   }
   if (design.style === "retro") {
     const { tones } =
@@ -36,12 +42,20 @@ function logoColors(design: SideDesign) {
   }
   const palette =
     PALETTES.find((item) => item.id === design.brutal.palette) ?? PALETTES[0];
-  return { text: palette.light, accent: palette.accent };
+  if (fabric === "dark") return { text: palette.light, accent: palette.accent };
+  return {
+    text: palette.dark,
+    accent: palette.accent === palette.light ? palette.dark : palette.accent,
+  };
 }
 
 /** Assinatura pequena para o peito, com o numero da arte. */
-export function renderLogo(design: SideDesign, brand: string) {
-  const { text, accent } = logoColors(design);
+export function renderLogo(
+  design: SideDesign,
+  brand: string,
+  fabric: Fabric,
+) {
+  const { text, accent } = logoColors(design, fabric);
   const code = `Nº ${String(design.seed).padStart(5, "0")}`;
   const name = brand.trim().toUpperCase() || code;
   const flat = (value: string, x: number, y: number, h: number, w: number) => {

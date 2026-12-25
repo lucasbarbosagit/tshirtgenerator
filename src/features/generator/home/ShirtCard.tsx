@@ -1,5 +1,6 @@
 import { useId, useMemo } from "react";
 import { useArtAssets } from "../assets";
+import { getMockup } from "../mockups";
 import { showMainArt } from "../presets";
 import { ART_WIDTH, getArtName, renderArt } from "../renderArt";
 import { type GeneratorState } from "../types";
@@ -30,16 +31,25 @@ export function ShirtCard({ state, caption, onOpen }: ShirtCardProps) {
     };
   }, [assets, main, prefix]);
 
+  const mockup = getMockup(main);
+  const width = main.scale * mockup.size;
+
   return (
     <button type="button" className="shirt-card" onClick={onOpen}>
       <span className="shirt-card-photo">
         <img
-          src={main.side === "front" ? "/shirt.jpg" : "/shirt-back.webp"}
+          src={mockup.src}
           alt=""
           draggable={false}
         />
         <svg
           viewBox={`0 0 ${ART_WIDTH} ${height}`}
+          style={{
+            top: `${mockup.top}%`,
+            left: `${(100 - width) / 2}%`,
+            width: `${width}%`,
+            mixBlendMode: mockup.blend,
+          }}
           role="img"
           aria-label={getArtName(main)}
           dangerouslySetInnerHTML={html}

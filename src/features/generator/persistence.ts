@@ -26,7 +26,17 @@ import { IMAGE_IDS } from "./brutal/imagery";
 import { TREATMENTS } from "./brutal/tone";
 import { BRUTAL_FONTS } from "./brutal/type";
 import { createStore, type DesignStore } from "./designStore";
-import { SHIRT_COLORS } from "./shirtColors";
+import { SHIRT_COLORS, SHIRT_FITS } from "./shirtColors";
+import {
+  FIGURES,
+  pickStreetDesign,
+  STREET_FONTS,
+  STREET_LAYOUTS,
+  STREET_PALETTES,
+  STREET_PIN_KEYS,
+  STREET_TEXT_LIMITS,
+  type StreetDesign,
+} from "./street/design";
 import {
   LOGO_FILLS,
   METAL_LAYOUTS,
@@ -218,6 +228,28 @@ function reviveTypo(raw: unknown, seed: number): TypoDesign {
   };
 }
 
+function reviveStreet(raw: unknown, seed: number): StreetDesign {
+  const base = pickStreetDesign(seed);
+  if (!isRecord(raw)) return base;
+  const saved = isRecord(raw.offsets) ? raw.offsets : {};
+  const pinned = Array.isArray(raw.pinned) ? raw.pinned : [];
+  return {
+    hook: text(raw.hook, base.hook, STREET_TEXT_LIMITS.hook),
+    cursive: text(raw.cursive, base.cursive, STREET_TEXT_LIMITS.cursive),
+    passage: text(raw.passage, base.passage, STREET_TEXT_LIMITS.passage),
+    layout: oneOf(raw.layout, ids(STREET_LAYOUTS), base.layout),
+    figure: oneOf(raw.figure, ids(FIGURES), base.figure),
+    photoId: text(raw.photoId, "", 60) || null,
+    font: oneOf(raw.font, ids(STREET_FONTS), base.font),
+    palette: oneOf(raw.palette, ids(STREET_PALETTES), base.palette),
+    wear: num(raw.wear, 0, 0, 3),
+    pinned: STREET_PIN_KEYS.filter((key) => pinned.includes(key)),
+    offsets: Object.fromEntries(
+      ids(STREET_LAYOUTS).map((id) => [id, reviveOffsets(saved[id])]),
+    ),
+  };
+}
+
 function reviveBrutal(raw: unknown, seed: number): BrutalDesign {
   const base = pickDesign(seed);
   if (!isRecord(raw)) return base;
@@ -272,7 +304,7 @@ function reviveSide(raw: Raw, fallback: SideDesign): SideDesign | null {
   // Artes dos antigos layouts classicos nao existem mais no app.
   const style = oneOf<StyleId | null>(
     raw.style,
-    ["brutal", "typo", "metal", "retro", "bootleg"],
+    ["brutal", "street", "typo", "metal", "retro", "bootleg"],
     null,
   );
   if (style === null) return null;
@@ -286,6 +318,7 @@ function reviveSide(raw: Raw, fallback: SideDesign): SideDesign | null {
     retro: reviveRetro(raw.retro, seed),
     metal: reviveMetal(raw.metal, seed),
     typo: reviveTypo(raw.typo, seed),
+    street: reviveStreet(raw.street, seed),
     scale: num(raw.scale, fallback.scale, 5, 150),
     posX: num(raw.posX, fallback.posX, -400, 400),
     posY: num(raw.posY, fallback.posY, -400, 400),
@@ -306,6 +339,7 @@ function reviveState(raw: unknown): GeneratorState | null {
     brand: text(raw.brand, base.brand, 14),
     noBrand: raw.noBrand === true,
     shirtColor: oneOf(raw.shirtColor, ids(SHIRT_COLORS), "black"),
+    fit: oneOf(raw.fit, ids(SHIRT_FITS), "regular"),
   };
   // Toda camiseta precisa de ao menos uma arte.
   if (state.kind !== "art" && state.other.kind !== "art") {

@@ -5,17 +5,20 @@ import { OptionGroup, Section, Slider } from "./controls";
 import { ExportSection } from "./ExportSection";
 import { MetalArt, MetalText } from "./metal/MetalPanel";
 import { MoreOptions, Swatches } from "./panelParts";
-import { SHIRT_COLORS, type ShirtColorId } from "./shirtColors";
+import { canUseWhite, getMockup, getShirtColor } from "./mockups";
+import { SHIRT_COLORS, SHIRT_FITS, type ShirtColorId } from "./shirtColors";
 import { PLACEMENTS, showMainArt } from "./presets";
 import { RetroArt, RetroText } from "./retro/RetroPanel";
 import { SeedField } from "./SeedField";
 import { STEPS, type StepId } from "./steps";
+import { StreetArt, StreetText } from "./street/StreetPanel";
 import { type StyleId } from "./types";
 import { TypoArt, TypoText } from "./typo/TypoPanel";
 import { type GeneratorController } from "./useGeneratorState";
 
 const STYLES: { value: StyleId; label: string }[] = [
   { value: "brutal", label: "Brutalism" },
+  { value: "street", label: "Streetwear" },
   { value: "typo", label: "Só texto" },
   { value: "metal", label: "Gótico" },
   { value: "retro", label: "Retrô" },
@@ -24,6 +27,7 @@ const STYLES: { value: StyleId; label: string }[] = [
 
 const PANELS = {
   brutal: { Art: BrutalArt, Text: BrutalText },
+  street: { Art: StreetArt, Text: StreetText },
   typo: { Art: TypoArt, Text: TypoText },
   metal: { Art: MetalArt, Text: MetalText },
   retro: { Art: RetroArt, Text: RetroText },
@@ -34,6 +38,8 @@ const PLACEMENT_OPTIONS = PLACEMENTS.map(({ id, label }) => ({
   value: id,
   label,
 }));
+
+const FIT_OPTIONS = SHIRT_FITS.map(({ id, label }) => ({ value: id, label }));
 
 interface EditorPanelProps {
   generator: GeneratorController;
@@ -163,18 +169,38 @@ function ShirtStep({
   onColorChange,
 }: Pick<EditorPanelProps, "generator" | "onMessage" | "onColorChange">) {
   const { state, patch } = generator;
+  const mockup = getMockup(state);
+  const side = state.side === "front" ? "de frente" : "de costas";
   return (
     <>
       <Section title="Camiseta">
+        <OptionGroup
+          label="Modelo"
+          options={FIT_OPTIONS}
+          value={state.fit}
+          onChange={(fit) => patch({ fit })}
+        />
         <Swatches
           items={SHIRT_COLORS.map(({ id, label, hex }) => ({
             id,
             label,
             background: hex,
           }))}
-          value={state.shirtColor}
+          value={getShirtColor(state)}
           onChange={(id) => onColorChange(id as ShirtColorId)}
         />
+        {state.shirtColor === "white" && !canUseWhite(state) && (
+          <p className="hint">
+            Gótico, Retrô e Bootleg ainda não têm versão para camiseta branca.
+            Mostrando na preta.
+          </p>
+        )}
+        {mockup.hasColor && !mockup.hasFit && (
+          <p className="hint">
+            Ainda não há foto da oversized {side} nesta cor. A foto mostra o
+            modelo normal.
+          </p>
+        )}
       </Section>
       <Section title="Estampa">
         <OptionGroup

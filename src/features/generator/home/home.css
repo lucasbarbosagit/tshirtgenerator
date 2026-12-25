@@ -151,17 +151,14 @@
 
 .shirt-card-photo img {
   display: block;
+  aspect-ratio: 956 / 1088;
   width: 100%;
   height: auto;
 }
 
 .shirt-card-photo svg {
   position: absolute;
-  top: 13%;
-  left: 25%;
-  width: 50%;
   height: auto;
-  mix-blend-mode: screen;
 }
 
 @media (max-width: 760px) {

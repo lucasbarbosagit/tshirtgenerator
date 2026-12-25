@@ -25,6 +25,13 @@ import {
   RETRO_PALETTES,
 } from "../retro/design";
 import {
+  FIGURES,
+  getFittingStreetLayouts,
+  pickStreetCopy,
+  pickStreetDesign,
+  STREET_PALETTES,
+} from "../street/design";
+import {
   getFittingFonts,
   getFittingLayouts,
   pickTypoCopy,
@@ -45,7 +52,8 @@ export function createDesign(
   const base = createInitialState(seed);
   const at = <T>(items: readonly T[]) => items[turn % items.length];
 
-  let { brutal, bootleg, retro, metal, typo } = base;
+  let { brutal, bootleg, retro, metal, typo, street } = base;
+  let { shirtColor, fit } = base;
   if (brief.style === "brutal") {
     if (brief.title) {
       brutal = pickDesign(seed, {
@@ -129,6 +137,31 @@ export function createDesign(
       palette: brief.color ?? at(TYPO_PALETTES).id,
       pinned: brief.typoPins,
     };
+  } else if (brief.style === "street") {
+    const figure = brief.figure ?? at(FIGURES).id;
+    const texts = brief.title
+      ? { hook: brief.title, cursive: brief.phrase ?? "", passage: "" }
+      : pickStreetCopy(figure, turn);
+    const fitting = getFittingStreetLayouts(texts.hook);
+    // Quem citou uma figura quer ve-la em todas as opcoes.
+    const layouts = brief.figure
+      ? fitting.filter((id) => id === "figure" || id === "arch")
+      : fitting;
+    street = {
+      ...pickStreetDesign(seed, street),
+      ...texts,
+      figure,
+      layout: brief.streetLayout ?? at(layouts),
+      font: turn % 3 === 2 ? "gothic" : "tall",
+      palette: brief.color ?? at(STREET_PALETTES).id,
+      pinned: brief.streetPins,
+    };
+    // Sem pedido de camiseta, as opcoes passeiam pelos modelos.
+    [fit, shirtColor] = at([
+      ["oversized", "black"],
+      ["oversized", "white"],
+      ["regular", "washed"],
+    ] as const);
   } else {
     bootleg = {
       ...pickBootDesign(seed),
@@ -142,16 +175,27 @@ export function createDesign(
     if (brief.isMono) bootleg = { ...bootleg, tone: "mono" };
   }
 
+  if (brief.shirtColor || brief.fit) {
+    shirtColor = brief.shirtColor ?? (shirtColor === "washed" ? "black" : shirtColor);
+    // So a preta e a branca tem foto oversized.
+    fit = brief.fit ?? (shirtColor === "washed" ? "regular" : fit);
+  }
+  const placement =
+    brief.placement ?? (brief.style === "street" ? "back" : null);
+
   const state: GeneratorState = {
     ...base,
+    shirtColor,
+    fit,
     style: brief.style,
     brutal,
     bootleg,
     retro,
     metal,
     typo,
+    street,
   };
-  return brief.placement ? withPlacement(state, brief.placement) : state;
+  return placement ? withPlacement(state, placement) : state;
 }
 
 export function createOptions(brief: Brief): GeneratorState[] {

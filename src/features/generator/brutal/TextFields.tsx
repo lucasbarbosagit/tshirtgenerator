@@ -2,6 +2,7 @@ import { type GeneratorController } from "../useGeneratorState";
 import { BOOT_TEXT_LIMITS } from "../bootleg/design";
 import { METAL_TEXT_LIMITS } from "../metal/design";
 import { RETRO_TEXT_LIMITS } from "../retro/design";
+import { replaceHook, STREET_TEXT_LIMITS } from "../street/design";
 import { replaceWords, TYPO_TEXT_LIMITS } from "../typo/design";
 import { TEXT_LIMITS } from "./design";
 import { type TextField } from "./renderBrutal";
@@ -25,6 +26,9 @@ const FIELD_LABELS: Record<Exclude<TextField, "labels">, string> = {
   caption: "Linha pequena",
   grammar: "Classe da palavra",
   definition: "Significado",
+  hook: "Título",
+  cursive: "Letra cursiva",
+  passage: "Texto pequeno",
 };
 
 const LIMITS = {
@@ -33,6 +37,7 @@ const LIMITS = {
   ...RETRO_TEXT_LIMITS,
   ...METAL_TEXT_LIMITS,
   ...TYPO_TEXT_LIMITS,
+  ...STREET_TEXT_LIMITS,
 };
 const SENTENCE_CASE: TextField[] = [
   "phrase",
@@ -42,6 +47,8 @@ const SENTENCE_CASE: TextField[] = [
   "words",
   "caption",
   "grammar",
+  "hook",
+  "cursive",
 ];
 
 interface TextFieldsProps {
@@ -65,6 +72,7 @@ export function TextFields({
     patchRetro,
     patchMetal,
     patchTypo,
+    patchStreet,
   } = generator;
   const design = state.brutal;
 
@@ -126,6 +134,14 @@ export function TextFields({
         );
         return;
       }
+      if (field === "hook") {
+        patchStreet(replaceHook(state.street, value), { tag: field, pin: "text" });
+        return;
+      }
+      if (field === "cursive" || field === "passage") {
+        patchStreet({ [field]: value }, { tag: field, pin: "text" });
+        return;
+      }
       if (field === "words") {
         patchTypo(replaceWords(state.typo, value), { tag: field, pin: "text" });
         return;
@@ -161,14 +177,17 @@ export function TextFields({
                   field === "grammar" ||
                   field === "definition"
                 ? state.typo[field]
-                : design[field];
+                : field === "hook" || field === "cursive" || field === "passage"
+                  ? state.street[field]
+                  : design[field];
 
     return (
       <label key={field} className="field">
         <span className="field-label">{FIELD_LABELS[field]}</span>
         {field === "note" ||
         field === "dates" ||
-        field === "definition" ? (
+        field === "definition" ||
+        field === "passage" ? (
           <textarea
             rows={field === "dates" ? 7 : 3}
             maxLength={LIMITS[field]}

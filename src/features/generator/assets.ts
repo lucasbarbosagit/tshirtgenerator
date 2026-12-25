@@ -9,6 +9,7 @@ import {
 } from "./bootleg/cutouts";
 import { loadPhoto, usePhoto } from "./brutal/photos";
 import { type ArtAssets } from "./renderArt";
+import { getFigureSource } from "./street/design";
 import { type GeneratorState } from "./types";
 
 /** Foto unica, usada pelos estilos que viram reticula. */
@@ -18,6 +19,13 @@ function getPhotoId(state: GeneratorState) {
     state.style === "bootleg" ||
     state.style === "typo"
   ) return null;
+  if (state.style === "street") {
+    const { photoId, figure, layout } = state.street;
+    if (layout === "stack" || layout === "nape") return null;
+    if (photoId) return photoId;
+    const source = getFigureSource(figure);
+    return "file" in source ? source.file : null;
+  }
   return state[state.style].photoId;
 }
 

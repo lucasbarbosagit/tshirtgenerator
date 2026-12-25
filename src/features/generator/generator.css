@@ -420,12 +420,10 @@
 .art-overlay,
 .handles-overlay {
   position: absolute;
-  top: 13%;
   left: 50%;
 }
 
 .art-overlay {
-  mix-blend-mode: screen;
   pointer-events: none;
 }
 

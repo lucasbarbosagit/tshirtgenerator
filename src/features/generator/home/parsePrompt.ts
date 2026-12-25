@@ -32,6 +32,16 @@ import {
   type RetroPinKey,
   type SceneId,
 } from "../retro/design";
+import { type ShirtColorId, type ShirtFit } from "../shirtColors";
+import {
+  FIGURES,
+  STREET_LAYOUTS,
+  STREET_PALETTES,
+  STREET_TEXT_LIMITS,
+  type FigureId,
+  type StreetLayout,
+  type StreetPinKey,
+} from "../street/design";
 import {
   TYPO_LAYOUTS,
   TYPO_PALETTES,
@@ -57,6 +67,10 @@ export interface Brief {
   retroLayout: RetroLayout | null;
   metalLayout: MetalLayout | null;
   typoLayout: TypoLayout | null;
+  streetLayout: StreetLayout | null;
+  figure: FigureId | null;
+  shirtColor: ShirtColorId | null;
+  fit: ShirtFit | null;
   subject: SubjectId | null;
   hasWings: boolean;
   isMono: boolean;
@@ -66,6 +80,7 @@ export interface Brief {
   retroPins: RetroPinKey[];
   metalPins: MetalPinKey[];
   typoPins: TypoPinKey[];
+  streetPins: StreetPinKey[];
   /** O que foi entendido, para mostrar a pessoa. */
   understood: string[];
   /** Pedidos que o gerador ainda nao atende. */
@@ -147,6 +162,36 @@ const TYPO_COLORS: Vocabulary<string> = [
   ["bone", /\b(branc[oa]s?|preto e branco|pb|osso|bege)\b/],
 ];
 
+const STREET_COLORS: Vocabulary<string> = [
+  ["red", /\bvermelh[oa]s?\b/],
+  ["gold", /\b(dourad[oa]s?|ouro|amarel[oa]s?)\b/],
+  ["blue", /\b(azul|azuis)\b/],
+  ["green", /\bverdes?\b/],
+  ["pink", /\b(rosa|pink)\b/],
+  ["mono", /\b(preto e branco|pb|p&b|uma cor|monocromatic[oa])\b/],
+];
+
+const FIGURE_WORDS: Vocabulary<FigureId> = [
+  ["angel", /\b(anj[oa]s?|querubi(m|ns))\b/],
+  ["vestal", /\b(sant[oa]s?|veu|virgem|nossa senhora)\b/],
+  ["youth", /\b(estatuas?|esculturas?|bustos?|marmore|greg[oa]s?|roman[oa]s?)\b/],
+  ["skull", /\b(caveiras?|cranios?|esqueletos?)\b/],
+  ["eye", /\b(olhos?|olhar)\b/],
+  ["flower", /\b(flor(es)?|dalias?|floral)\b/],
+];
+
+const STREET_LAYOUT_WORDS: Vocabulary<StreetLayout> = [
+  ["nape", /\b(nuca|discret[oa]s?|pequen[oa]s?|minimalistas?)\b/],
+  ["arch", /\b(arco|arquead[oa]|curv[oa]d?[oa]?)\b/],
+  ["stack", /\b((so|somente|apenas) (o |um )?(texto|letras?|frases?|titulo))\b/],
+];
+
+const SHIRT_WORDS: Vocabulary<ShirtColorId> = [
+  ["white", /\b(camiseta|camisa|blusa|tecido|oversized?)s?( oversized?)? branc[oa]\b/],
+  ["washed", /\b(lavad[oa]s?|estonad[oa]s?|washed|acid wash)\b/],
+  ["black", /\b(camiseta|camisa|blusa|tecido|oversized?)s?( oversized?)? pret[oa]\b/],
+];
+
 const TYPO_LAYOUT_WORDS: Vocabulary<TypoLayout> = [
   ["entry", /\b(dicionario|verbete|significado|definicao)\b/],
   ["repeat", /\b(repetid[oa]s?|repetindo|repeticao|eco)\b/],
@@ -208,6 +253,9 @@ const RETRO_WORDS =
 const BRUTAL_WORDS = /\b(neo[- ]?brutalis[mt][oa]?|brutalis[mt][oa]?|brutal)\b/;
 const BOOTLEG_WORDS =
   /\b(bootleg|rap|anos 90|homenagem|fotos?|nomes?|namorad[oa]|espos[oa]|marido|mae|pai|avo|filh[oa]s?|amig[oa]s?|casal|pets?|cachorr[oa]s?|gat[oa]s?|aniversario)\b/;
+
+const STREET_WORDS = /\b(street ?wear|street|estilo de rua|hype)\b/;
+const OVERSIZED = /\b(over ?sized?|largona|largad[oa])\b/;
 
 const TYPO_WORDS =
   /\b((so|somente|apenas) (o |um )?(texto|letras?|frases?|palavras?|escrit[oa])|tipografi(a|c[oa]s?)|lettering|frases?|verbete|dicionario|minimalistas?)\b/;
@@ -273,6 +321,7 @@ const STYLE_LABELS: Record<StyleId, string> = {
   brutal: "Neo-brutalism",
   retro: "Retrô",
   metal: "Gótico",
+  street: "Streetwear",
   typo: "Só texto",
   bootleg: "Bootleg",
 };
@@ -285,9 +334,15 @@ function findStyle(
   hasTitle: boolean,
 ): StyleId {
   if (BRUTAL_WORDS.test(text)) return "brutal";
+  if (STREET_WORDS.test(text)) return "street";
   if (/\bbootleg\b/.test(text)) return "bootleg";
   if (METAL_WORDS.test(text)) return "metal";
   if (RETRO_WORDS.test(text)) return "retro";
+  const figure = find(text, FIGURE_WORDS);
+  // Oversized sem estilo citado, ou uma figura que so existe aqui.
+  if (OVERSIZED.test(text) || (figure !== null && image === null)) {
+    return "street";
+  }
   if (TYPO_WORDS.test(text) && image === null) return "typo";
   if (BOOTLEG_WORDS.test(text) && image === null) return "bootleg";
   // Pediu so um texto, sem nenhum desenho: a letra e a arte.
@@ -304,22 +359,30 @@ export function parsePrompt(prompt: string): Brief {
   const notes: string[] = [];
 
   // "camiseta branca" fala do tecido, nao da cor da estampa.
-  const whiteShirt = /\b(camiseta|camisa|blusa)s?\s+branca\b/;
-  if (whiteShirt.test(text)) {
-    notes.push("Por enquanto a camiseta é só preta.");
-    text = text.replace(whiteShirt, " ");
-  }
+  const shirtColor = find(text, SHIRT_WORDS);
+  const fit: ShirtFit | null = OVERSIZED.test(text) ? "oversized" : null;
 
   const image = find(text, IMAGES);
   const scene = find(text, SCENE_WORDS);
   const style = findStyle(text, image, scene, texts.length > 0);
   understood.push(STYLE_LABELS[style]);
+  for (const [, pattern] of SHIRT_WORDS) text = text.replace(pattern, " ");
+  if (fit) understood.push("Camiseta oversized");
+  if (shirtColor === "washed") understood.push("Camiseta lavada");
+  if (shirtColor === "white") {
+    if (style === "brutal" || style === "typo" || style === "street") {
+      understood.push("Camiseta branca");
+    } else {
+      notes.push("Este estilo ainda não sai em camiseta branca. Mostrei na preta.");
+    }
+  }
 
   const [titleLimit, phraseLimit] = {
     brutal: [TEXT_LIMITS.title, TEXT_LIMITS.phrase],
     bootleg: [BOOT_TEXT_LIMITS.name, BOOT_TEXT_LIMITS.tribute],
     retro: [RETRO_TEXT_LIMITS.headline, RETRO_TEXT_LIMITS.tagline],
     metal: [METAL_TEXT_LIMITS.band, METAL_TEXT_LIMITS.verse],
+    street: [STREET_TEXT_LIMITS.hook, STREET_TEXT_LIMITS.cursive],
     typo: [TYPO_TEXT_LIMITS.words, TYPO_TEXT_LIMITS.definition],
   }[style];
   const title = tidy(texts[0], titleLimit);
@@ -334,6 +397,7 @@ export function parsePrompt(prompt: string): Brief {
     retro: { words: RETRO_COLORS, palettes: RETRO_PALETTES },
     metal: { words: METAL_COLORS, palettes: METAL_PALETTES },
     typo: { words: TYPO_COLORS, palettes: TYPO_PALETTES },
+    street: { words: STREET_COLORS, palettes: STREET_PALETTES },
   }[style];
   const color = find(text, colors.words);
   const palettes: { id: string; label: string }[] = colors.palettes;
@@ -347,6 +411,9 @@ export function parsePrompt(prompt: string): Brief {
   const isRetro = style === "retro";
   const isMetal = style === "metal";
   const isTypo = style === "typo";
+  const isStreet = style === "street";
+  const figure = isStreet ? find(text, FIGURE_WORDS) : null;
+  const streetLayout = isStreet ? find(text, STREET_LAYOUT_WORDS) : null;
   const typoLayout = isTypo ? find(text, TYPO_LAYOUT_WORDS) : null;
   const metalLayout = isMetal ? find(text, METAL_LAYOUT_WORDS) : null;
   const subject =
@@ -371,6 +438,8 @@ export function parsePrompt(prompt: string): Brief {
     label(RETRO_LAYOUTS, retroLayout),
     label(METAL_LAYOUTS, metalLayout),
     label(TYPO_LAYOUTS, typoLayout),
+    label(FIGURES, figure),
+    label(STREET_LAYOUTS, streetLayout),
     label(PLACEMENTS, placement),
   ]) {
     if (found) understood.push(found);
@@ -383,7 +452,7 @@ export function parsePrompt(prompt: string): Brief {
     if (typoLayout === "entry" && title && !phrase) {
       notes.push("Escreva o significado no passo Texto do editor.");
     }
-  } else if (isRetro ? scene === null : isMetal ? !subject : !image) {
+  } else if (isRetro ? scene === null : isMetal ? !subject : isStreet ? !figure : !image) {
     const subject =
       /\b(?:(?:com|de)\s+(?:(?:um|uma|uns|umas)\s+)?|(?:um|uma)\s+)([a-z]{3,})/g;
     for (const [, word] of text.matchAll(subject)) {
@@ -391,6 +460,8 @@ export function parsePrompt(prompt: string): Brief {
         NOT_A_SUBJECT.has(word) ||
         RETRO_WORDS.test(word) ||
         METAL_WORDS.test(word) ||
+        STREET_WORDS.test(word) ||
+        OVERSIZED.test(word) ||
         [
           colors.words,
           LAYOUT_WORDS,
@@ -422,6 +493,10 @@ export function parsePrompt(prompt: string): Brief {
     retroLayout,
     metalLayout,
     typoLayout,
+    streetLayout,
+    figure,
+    shirtColor,
+    fit,
     subject,
     hasWings,
     isMono,
@@ -454,6 +529,12 @@ export function parsePrompt(prompt: string): Brief {
       ...(title ? (["text"] as const) : []),
       ...(color ? (["palette"] as const) : []),
       ...(typoLayout ? (["layout"] as const) : []),
+    ],
+    streetPins: [
+      ...(title ? (["text"] as const) : []),
+      ...(color ? (["palette"] as const) : []),
+      ...(figure ? (["figure"] as const) : []),
+      ...(streetLayout ? (["layout"] as const) : []),
     ],
     understood,
     notes,

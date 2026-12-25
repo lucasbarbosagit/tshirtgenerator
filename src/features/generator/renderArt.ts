@@ -11,7 +11,10 @@ import { LOGO_HEIGHT, renderLogo } from "./logo";
 import { METAL_LAYOUTS } from "./metal/design";
 import { renderMetal } from "./metal/renderMetal";
 import { RETRO_LAYOUTS } from "./retro/design";
+import { getFabric } from "./mockups";
 import { renderRetro } from "./retro/renderRetro";
+import { STREET_LAYOUTS } from "./street/design";
+import { renderStreet } from "./street/renderStreet";
 import { TYPO_LAYOUTS } from "./typo/design";
 import { renderTypo } from "./typo/renderTypo";
 import { type GeneratorState, type SideDesign } from "./types";
@@ -45,9 +48,10 @@ function renderSide(
   const brand = state.noBrand ? "" : state.brand;
   if (state.kind === "none") return { markup: "", parts: [], height: ART_HEIGHT };
   if (state.kind === "logo") {
-    return { ...renderLogo(state, brand), height: LOGO_HEIGHT };
+    return { ...renderLogo(state, brand, getFabric(state)), height: LOGO_HEIGHT };
   }
   const { seed } = state;
+  const fabric = getFabric(state);
   const input = { seed, brand, photo, draft };
   const art =
     state.style === "bootleg"
@@ -57,8 +61,10 @@ function renderSide(
         : state.style === "metal"
           ? renderMetal({ design: state.metal, ...input })
           : state.style === "typo"
-            ? renderTypo({ design: state.typo, seed, brand, draft })
-            : renderBrutal({ design: state.brutal, ...input });
+            ? renderTypo({ design: state.typo, seed, brand, fabric, draft })
+            : state.style === "street"
+              ? renderStreet({ design: state.street, fabric, ...input })
+              : renderBrutal({ design: state.brutal, fabric, ...input });
   return { ...art, height: ART_HEIGHT };
 }
 
@@ -69,7 +75,7 @@ export function renderArt(
 ): RenderedArt {
   const art = renderSide(state, options);
   if (!options.background) return art;
-  const paper = `<rect width="${ART_WIDTH}" height="${art.height}" fill="#0b0b0b"/>`;
+  const paper = `<rect width="${ART_WIDTH}" height="${art.height}" fill="${getFabric(state) === "light" ? "#ffffff" : "#0b0b0b"}"/>`;
   return { ...art, markup: paper + art.markup };
 }
 
@@ -85,6 +91,10 @@ export function getArtName(design: SideDesign) {
   if (design.style === "typo") {
     const layout = TYPO_LAYOUTS.find((item) => item.id === design.typo.layout);
     return `Só texto ${layout?.label ?? ""}`.trim();
+  }
+  if (design.style === "street") {
+    const layout = STREET_LAYOUTS.find((item) => item.id === design.street.layout);
+    return `Streetwear ${layout?.label ?? ""}`.trim();
   }
   if (design.style === "retro") {
     const layout = RETRO_LAYOUTS.find((item) => item.id === design.retro.layout);

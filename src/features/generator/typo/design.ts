@@ -1,4 +1,5 @@
 import { createRandom } from "../bootleg/design";
+import { type Fabric } from "../shirtColors";
 import { type Offset } from "../types";
 
 export const TYPO_LAYOUTS = [
@@ -36,6 +37,26 @@ export const TYPO_PALETTES: TypoPalette[] = [
   { id: "orange", label: "Laranja", main: "#ff6a2b", accent: "#f2eee3" },
   { id: "pink", label: "Rosa", main: "#ffa6cf", accent: "#f2eee3" },
 ];
+
+const DARK_INK = "#17171a";
+/** As cores claras somem no tecido branco: cada uma tem a sua versao funda. */
+const DEEP: Record<string, string> = {
+  "#f0341f": "#d3230f",
+  "#ffd447": "#c98a00",
+  "#6f8dff": "#2448d8",
+  "#ff6a2b": "#e2490a",
+  "#ffa6cf": "#dd3c8a",
+};
+
+export function getTypoInks(id: string, fabric: Fabric): TypoPalette {
+  const palette = TYPO_PALETTES.find((item) => item.id === id) ?? TYPO_PALETTES[0];
+  if (fabric === "dark") return palette;
+  return {
+    ...palette,
+    main: DEEP[palette.main] ?? DARK_INK,
+    accent: DEEP[palette.accent] ?? DARK_INK,
+  };
+}
 
 export const TYPO_PIN_KEYS = ["text", "layout", "font", "palette"] as const;
 export type TypoPinKey = (typeof TYPO_PIN_KEYS)[number];

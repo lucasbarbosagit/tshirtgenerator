@@ -5,6 +5,7 @@ import { EditHandles } from "./EditHandles";
 import { EditorPanel } from "./EditorPanel";
 import { EditSection } from "./EditSection";
 import { HistoryStrip } from "./HistoryStrip";
+import { getMockup, hasPhotoOf } from "./mockups";
 import { getArtName, renderArt, type ArtPart } from "./renderArt";
 import { type GeneratorController } from "./useGeneratorState";
 import { type StepId } from "./steps";
@@ -36,8 +37,9 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
   const [selectedPart, setSelectedPart] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [step, setStep] = useState<StepId>("art");
-  // A foto existe so em preto; outras cores abrem direto no 3D.
-  const [is3D, setIs3D] = useState(state.shirtColor !== "black");
+  // Cor sem foto abre direto no 3D.
+  const mockup = getMockup(state);
+  const [is3D, setIs3D] = useState(!mockup.hasColor);
   const [textEdit, setTextEdit] = useState<{
     partId: string;
     left: number;
@@ -133,7 +135,8 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
   const isFront = state.side === "front";
 
   const artPlacement = {
-    width: `${state.scale}%`,
+    top: `${mockup.top}%`,
+    width: `${state.scale * mockup.size}%`,
     transform: `translate(calc(-50% + ${state.posX}px), ${state.posY}px)`,
   };
 
@@ -146,7 +149,7 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
         onMessage={setMessage}
         onColorChange={(shirtColor) => {
           generator.patch({ shirtColor });
-          if (shirtColor !== "black") setIs3D(true);
+          if (!hasPhotoOf(shirtColor)) setIs3D(true);
         }}
       />
 
@@ -215,8 +218,8 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
               aria-pressed={!is3D}
               onClick={() => {
                 setIs3D(false);
-                if (state.shirtColor !== "black") {
-                  setMessage("A foto existe só na camiseta preta");
+                if (!mockup.hasColor) {
+                  setMessage("Essa cor só existe no 3D: a foto mostra a preta");
                 }
               }}
             >
@@ -302,12 +305,15 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
             }}
           >
             <img
-              src={isFront ? "/shirt.jpg" : "/shirt-back.webp"}
+              src={mockup.src}
               className="shirt-img"
               alt=""
               draggable={false}
             />
-            <div className="art-overlay" style={artPlacement}>
+            <div
+              className="art-overlay"
+              style={{ ...artPlacement, mixBlendMode: mockup.blend }}
+            >
               <svg
                 viewBox={`0 0 400 ${art.height}`}
                 role="img"

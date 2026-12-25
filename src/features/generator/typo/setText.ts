@@ -32,10 +32,11 @@ function getBounds(path: string): [number, number, number, number] {
 /** `tracking` em milesimos do corpo; titulos grandes pedem valor negativo. */
 export function setText(
   text: string,
-  faceId: TypoFaceId,
+  source: TypoFaceId | TypoFace,
   tracking = 0,
 ): Setting {
-  const face: TypoFace = TYPO_FACES[faceId];
+  const face: TypoFace =
+    typeof source === "string" ? TYPO_FACES[source] : source;
   const setting: Setting = {
     text,
     glyphs: [],

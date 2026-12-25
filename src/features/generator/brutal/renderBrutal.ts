@@ -1,3 +1,4 @@
+import { type Fabric } from "../shirtColors";
 import {
   PALETTES,
   type BrutalDesign,
@@ -57,7 +58,10 @@ export type TextField =
   | "words"
   | "caption"
   | "grammar"
-  | "definition";
+  | "definition"
+  | "hook"
+  | "cursive"
+  | "passage";
 
 export interface ArtPart {
   id: string;
@@ -80,6 +84,7 @@ export interface BrutalInput {
   /** Assinatura; vazia quando a pessoa escolhe "sem marca". */
   brand: string;
   photo: ToneMap | null;
+  fabric: Fabric;
   /** Versao leve para miniaturas. */
   draft?: boolean;
 }
@@ -547,16 +552,30 @@ export function wearMask(id: string, amount: number, seed: number) {
   return `<mask id="${id}" maskUnits="userSpaceOnUse" x="-400" y="-480" width="1200" height="1440"><rect x="-400" y="-480" width="1200" height="1440" fill="#fff"/><path d="${specks}" fill="#000" stroke="#000" stroke-width=".5"/><path d="${scratches}" fill="none" stroke="#000" stroke-width=".45"/></mask>`;
 }
 
+/** Tecido claro: a tinta principal vira preta e os vazados, brancos. */
+function invertPalette({ id, label, light, accent, dark }: Palette): Palette {
+  return {
+    id,
+    label,
+    light: dark,
+    accent: accent === light ? dark : accent,
+    dark: "#ffffff",
+  };
+}
+
 export function renderBrutal({
   design,
   seed,
   brand,
   photo,
+  fabric,
   draft = false,
 }: BrutalInput): BrutalArt {
   const map = photo ?? getImage(design.image);
-  const colors =
-    PALETTES.find((palette) => palette.id === design.palette) ?? PALETTES[0];
+  const palette =
+    PALETTES.find((item) => item.id === design.palette) ?? PALETTES[0];
+  const isLight = fabric === "light";
+  const colors = isLight ? invertPalette(palette) : palette;
   const code = String(seed).padStart(5, "0");
   const offsets = design.offsets[design.composition] ?? {};
   const parts: ArtPart[] = [];
@@ -575,7 +594,8 @@ export function renderBrutal({
     image: (rect, color, ink, options = {}) =>
       screenPrint(map, rect, {
         color,
-        ink,
+        // As tintas trocaram de papel: sem isto a imagem sairia em negativo.
+        ink: isLight === (ink === "light") ? "dark" : "light",
         treatment: design.treatment,
         pitch: (options.pitch ?? 2.5) * (draft ? 1.8 : 1),
         shape: options.shape,

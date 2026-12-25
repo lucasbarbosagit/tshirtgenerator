@@ -63,12 +63,22 @@ export async function addPhoto(file: File): Promise<string> {
   return id;
 }
 
+/** Caminho do site (figuras prontas) ou id de uma foto da pessoa. */
+async function readFile(id: string): Promise<unknown> {
+  if (!id.startsWith("/")) {
+    return withStore<unknown>("readonly", (store) => store.get(id));
+  }
+  const response = await fetch(id);
+  if (!response.ok) throw new Error(`Figura indisponivel: ${id}`);
+  return response.blob();
+}
+
 export function loadPhoto(id: string): Promise<ToneMap | null> {
   const ready = loaded.get(id);
   if (ready) return Promise.resolve(ready);
   let task = pending.get(id);
   if (!task) {
-    task = withStore<unknown>("readonly", (store) => store.get(id))
+    task = readFile(id)
       .then(async (file) => {
         if (!(file instanceof Blob)) return null;
         const map = await toToneMap(file);
@@ -77,6 +87,8 @@ export function loadPhoto(id: string): Promise<ToneMap | null> {
       })
       .catch((error: unknown) => {
         console.warn("Foto nao encontrada", error);
+        // Falha de rede: permite tentar de novo.
+        if (id.startsWith("/")) pending.delete(id);
         return null;
       });
     pending.set(id, task);

@@ -16,6 +16,12 @@ Six compositions with heavy typography, halftone images and solid color blocks.
 
 ![The six neo-brutalism compositions](docs/neo-brutalism.png)
 
+### Streetwear
+
+Made for the back of the shirt: a tall serif or blackletter title, a statue or another figure, a script line across it and a small paragraph below. Four layouts, from a full back print to a small mark between the shoulders.
+
+![Streetwear designs on oversized and washed shirts](docs/streetwear.png)
+
 ### Text only
 
 Type a word or a sentence and it becomes the art. Six layouts share the same rules: one dominant element, two fonts and two colors at most, equal margins. The app only suggests layouts and typefaces that suit the length of the text, and the dictionary layout splits Portuguese words into syllables.
@@ -43,7 +49,9 @@ A 90s rap tee tribute: 1 to 5 photos with the background removed, a warped 3D na
 ## Features
 
 - **Describe it in words** — the home screen understands style, colors, images, texts and placement in Portuguese, using keywords and no AI
-- **3D shirt** — turn it around, pick one of six fabric colors and save a 2000 px mockup photo
+- **Shirt photos** — regular in black, white and washed black, plus oversized in black and white (back only for now)
+- **Dark ink on white** — neo-brutalism, streetwear and text-only art is redrawn for white shirts; the other styles stay on dark fabric
+- **3D shirt** — turn it around, see it in eight fabric colors and save a 2000 px mockup photo
 - **Three-step editor** — art, text and shirt, with fine adjustments under "Mais opções"
 - **Front and back** — front only, back only, back with a chest logo, or art on both sides
 - **Seeds** — the same number always brings back the same visual choices
@@ -95,10 +103,12 @@ React, TypeScript and Vite. All paths are inside `src/features/generator/`.
 | `metal/` | Gothic: lettering generator, symbols and compositions |
 | `retro/` | Retro: landscapes, palettes and compositions |
 | `shirt3d/` | 3D viewer, fabric textures and print placement |
+| `street/` | Streetwear: figures, palettes for both fabrics and compositions |
 | `typo/` | Text only: typesetting, syllables and compositions |
 | `renderArt.ts` | Single entry point that renders any style |
 | `designStore.ts` | Undo, redo and history |
 | `presets.ts` | Front and back placement and default values |
+| `mockups.ts` | Shirt photos, print position on each one and which ink a fabric needs |
 | `exporters.ts` | SVG and PNG export |
 
 Fonts come from Google Fonts, so exporting neo-brutalism art with the right fonts needs an internet connection.
@@ -111,4 +121,7 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Bootleg sample: *Girl with a Pearl Earring* by Johannes Vermeer, public domain
 - Background removal: MODNet and U-2-Netp, Apache 2.0 (see `public/models/README.md`)
 - Letter outlines: Anton, Bowlby One, Lobster, Shrikhand, Righteous, Alfa Slab One and Pirata One (SIL OFL 1.1), Yellowtail (Apache 2.0)
+- Streetwear figures, public domain (CC0) from The Metropolitan Museum of Art: [Marble head of a youth](https://www.metmuseum.org/art/collection/search/248895), [The Vestal](https://www.metmuseum.org/art/collection/search/187396) by Antonio Canova and [Angel of the Annunciation](https://www.metmuseum.org/art/collection/search/464371) by Jean de Liège
+- Streetwear outlines: Noto Serif Display, Grenze Gotisch and Mr Dafoe (SIL OFL 1.1)
+- Shirt photos: generated with AI
 - Text-only outlines: Anton, Inter Tight, DM Serif Display and Unbounded (SIL OFL 1.1)

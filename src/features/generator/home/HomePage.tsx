@@ -12,9 +12,9 @@ import "./home.css";
 const EXAMPLES: { prompt: string; seed: number }[] = [
   { prompt: "Neo-brutalism vermelho com caveira, escrito “Memento mori”", seed: 20376 },
   { prompt: "Gótico vermelho com caveira e asas, escrito “Ossário”", seed: 7100 },
+  { prompt: "Streetwear com estátua, escrito “Pedra dura” e “tanto bate”", seed: 20373 },
   { prompt: "Homenagem dourada para minha mãe Pérola, com raios", seed: 51304 },
   { prompt: "Retrô com ondas, escrito “Ubatuba” e “Litoral norte”", seed: 40000 },
-  { prompt: "Pôster azul com olho, escrito “Insônia” e “3h47 da manhã”", seed: 30121 },
   { prompt: "Só texto em vermelho, escrito “Fiado só amanhã” e “A gerência”", seed: 20376 },
 ];
 

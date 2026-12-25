@@ -5,11 +5,12 @@ import {
 } from "../brutal/renderBrutal";
 import { type Rect } from "../brutal/tone";
 import {
-  TYPO_PALETTES,
+  getTypoInks,
   type TypoDesign,
   type TypoLayout,
   type TypoPalette,
 } from "./design";
+import { type Fabric } from "../shirtColors";
 import { type TypoFaceId } from "./faces";
 import { drawText, inkWidth, setText, type Setting } from "./setText";
 import { splitSyllables } from "./syllables";
@@ -26,6 +27,7 @@ export interface TypoInput {
   design: TypoDesign;
   seed: number;
   brand: string;
+  fabric: Fabric;
   draft?: boolean;
 }
 
@@ -77,7 +79,7 @@ interface Row {
 }
 
 /** Todas as formas de quebrar as palavras em linhas, sem trocar a ordem. */
-function* breakings(words: string[]): Generator<string[]> {
+export function* breakings(words: string[]): Generator<string[]> {
   const gaps = Math.min(words.length - 1, 11);
   for (let mask = 0; mask < 1 << gaps; mask += 1) {
     const lines = [words[0]];
@@ -178,7 +180,7 @@ function addFooter(k: Kit, y: number, left = LEFT, right = RIGHT) {
 }
 
 /** Quebra em linhas que cabem em `width`, na escala pedida. */
-function wrap(text: string, width: number, set: (line: string) => number) {
+export function wrap(text: string, width: number, set: (line: string) => number) {
   const lines: string[] = [];
   for (const word of text.split(/\s+/).filter(Boolean)) {
     const last = lines[lines.length - 1];
@@ -495,10 +497,8 @@ const COMPOSERS: Record<TypoLayout, (kit: Kit) => void> = {
   entry,
 };
 
-export function renderTypo({ design, seed, brand, draft = false }: TypoInput) {
-  const colors =
-    TYPO_PALETTES.find((item) => item.id === design.palette) ??
-    TYPO_PALETTES[0];
+export function renderTypo({ design, seed, brand, fabric, draft = false }: TypoInput) {
+  const colors = getTypoInks(design.palette, fabric);
   const offsets = design.offsets[design.layout] ?? {};
   const parts: ArtPart[] = [];
   const words = design.words.trim().split(/\s+/).filter(Boolean);
