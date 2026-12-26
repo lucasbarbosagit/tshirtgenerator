@@ -1,4 +1,6 @@
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { CutoutEditor } from "../bootleg/CutoutEditor";
+import { type BootPhoto } from "../bootleg/design";
 import {
   getCutout,
   getCutoutVersion,
@@ -14,6 +16,7 @@ import {
   COMPOSITIONS,
   PALETTES,
   followImage,
+  getCutPhoto,
   needsCutout,
   type Backdrop,
   type BrutalDesign,
@@ -76,14 +79,17 @@ interface PanelProps {
 function BackdropOptions({
   design,
   onChange,
+  onMessage,
 }: {
   design: BrutalDesign;
+  onMessage: (message: string) => void;
   onChange: (change: Partial<BrutalDesign>) => void;
 }) {
   useSyncExternalStore(subscribeCutouts, getCutoutVersion);
-  if (!design.photoId) return null;
+  const [editing, setEditing] = useState<BootPhoto | null>(null);
+  const photo = getCutPhoto(design);
+  if (!photo) return null;
   const isCut = needsCutout(design);
-  const photo = { id: design.photoId, mode: design.subject };
   return (
     <>
       <OptionGroup
@@ -99,7 +105,7 @@ function BackdropOptions({
           columns={3}
           options={SUBJECT_OPTIONS}
           value={design.subject}
-          onChange={(subject) => onChange({ subject })}
+          onChange={(subject) => onChange({ subject, photoEdit: null })}
         />
       )}
       {isCut && hasFailed(photo) ? (
@@ -113,6 +119,24 @@ function BackdropOptions({
             Tirando o fundo...
           </p>
         )
+      )}
+      {isCut && (
+        <button
+          type="button"
+          className="btn"
+          disabled={!getCutout(photo)}
+          onClick={() => setEditing(photo)}
+        >
+          Corrigir recorte
+        </button>
+      )}
+      {editing && (
+        <CutoutEditor
+          photo={editing}
+          onError={onMessage}
+          onClose={() => setEditing(null)}
+          onSave={({ edit }) => onChange({ photoEdit: edit ?? null })}
+        />
       )}
     </>
   );
@@ -151,9 +175,15 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
         <PhotoPicker
           photoId={design.photoId}
           onMessage={onMessage}
-          onChange={(photoId) => patch({ photoId, ...CENTERED })}
+          onChange={(photoId) => 
+            patch({ photoId, photoEdit: null, ...CENTERED })
+          }
         />
-        <BackdropOptions design={design} onChange={patch} />
+        <BackdropOptions
+          design={design}
+          onChange={patch}
+          onMessage={onMessage}
+        />
         <MoreOptions>
           <OptionGroup
             label="Impressão"

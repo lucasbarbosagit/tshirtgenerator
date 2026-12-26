@@ -4,6 +4,7 @@ import { type PartEdit } from "../types";
 import { IMAGE_IDS, type ImageId } from "../print/imagery";
 import { type IconId } from "../print/icons";
 import { SCREENS, type Treatment } from "../print/tone";
+import { type BootPhoto } from "../bootleg/design";
 import { BRUTAL_FONTS, type BrutalFont } from "./type";
 
 export const COMPOSITIONS = [
@@ -56,6 +57,16 @@ export const needsCutout = ({ photoId, backdrop, composition }: BrutalDesign) =>
   (backdrop === "remove" ||
     (backdrop === "auto" && LOOSE.includes(composition)));
 
+/** A foto do design, com o recorte escolhido ou corrigido a mao. */
+export const getCutPhoto = ({
+  photoId,
+  subject,
+  photoEdit,
+}: BrutalDesign): BootPhoto | null =>
+  photoId === null
+    ? null
+    : { id: photoId, mode: subject, ...(photoEdit ? { edit: photoEdit } : {}) };
+
 export const PIN_KEYS = [
   "text",
   "composition",
@@ -87,6 +98,8 @@ export interface BrutalDesign {
   backdrop: Backdrop;
   /** O que procurar na foto ao tirar o fundo. */
   subject: Subject;
+  /** Recorte corrigido com o pincel. */
+  photoEdit: string | null;
   imageZoom: number;
   imageX: number;
   imageY: number;
@@ -217,6 +230,7 @@ export function pickDesign(seed: number, current?: BrutalDesign): BrutalDesign {
     composition: keep("composition") && current ? current.composition : composition,
     image,
     photoId: current?.photoId ?? null,
+    photoEdit: current?.photoEdit ?? null,
     backdrop: current?.backdrop ?? "auto",
     subject: current?.subject ?? "auto",
     imageZoom: current?.photoId || keep("image") ? (current?.imageZoom ?? 1) : 1,

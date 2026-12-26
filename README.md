@@ -73,7 +73,7 @@ An empty shirt: add texts, images and icons as layers and arrange them.
 - **Print check** — warns when something leaves the print area, blends into the fabric or has too little resolution
 - **Pinned choices** — keep the color or layout while generating new options
 - **Your photos** — converted to halftone or cut out on the device, never uploaded
-- **Loose subjects** — compositions with a floating image remove the background of your photo on their own, including drawings on a flat color
+- **Loose subjects** — compositions with a floating image remove the background of your photo on their own, including drawings on a flat color; black hair on a black background gets its outline completed
 - **Cutout brush** — restore or erase parts of the photo when the automatic cutout misses
 - **History and favorites** — last 14 designs plus all favorites, saved in the browser
 - **Undo and redo** — up to 50 steps

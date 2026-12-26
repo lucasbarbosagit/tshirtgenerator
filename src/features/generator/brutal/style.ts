@@ -24,6 +24,7 @@ import {
   COMPOSITIONS,
   DEFAULT_ICONS,
   DEFAULT_TEXTS,
+  getCutPhoto,
   getPalette,
   needsCutout,
   PALETTES,
@@ -125,6 +126,7 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
       image: oneOf(raw.image, IMAGE_IDS, base.image),
       photoId: revivePhotoId(raw.photoId),
       backdrop: oneOf(raw.backdrop, BACKDROPS, "auto"),
+      photoEdit: revivePhotoId(raw.photoEdit),
       subject: oneOf(raw.subject, SUBJECTS, "auto"),
       imageZoom: num(raw.imageZoom, 1, 1, 4),
       imageX: num(raw.imageX, 0, -1, 1),
@@ -139,10 +141,10 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
   },
 
   getPhotoId: (design) => design.photoId,
-  getCutouts: (design) =>
-    design.photoId && needsCutout(design)
-      ? [{ id: design.photoId, mode: design.subject }]
-      : null,
+  getCutouts: (design) => {
+    const photo = needsCutout(design) ? getCutPhoto(design) : null;
+    return photo && [photo];
+  },
   render: (design, input) => renderBrutal({ design, ...input }),
   getLogoInks: (design, fabric) => {
     const { light, accent, dark } = getPalette(design.palette);
