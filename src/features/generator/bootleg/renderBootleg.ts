@@ -1,15 +1,15 @@
-import { type ArtPart, type TextField } from "../brutal/renderBrutal";
-import { type Rect } from "../brutal/tone";
+import { type ArtPart } from "../art";
+import { type Rect } from "../print/tone";
 import {
   getBootPalette,
-  createRandom,
   type Backdrop,
   type BootDesign,
   type BootLayout,
   type BootPalette,
   type NameShape,
 } from "./design";
-import { textRatio, warpText, type Envelope } from "./warpText";
+import { createRandom } from "../random";
+import { textRatio, warpText, type Envelope } from "../letters/warpText";
 
 /** Foto ja recortada, pronta para entrar na arte. */
 export interface CutoutImage {
@@ -461,7 +461,7 @@ export function renderBootleg({ design, seed, brand, photos }: BootInput) {
     label: string,
     box: Rect | null,
     content: string,
-    fields?: TextField[],
+    fields?: string[],
   ) => {
     if (!content) return;
     if (box) parts.push({ id, label, ...box, fields });

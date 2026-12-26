@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useArtAssets } from "./assets";
-import { TextHotspots, TextPopover } from "./brutal/TextEditing";
+import { type ArtPart } from "./art";
+import { TextHotspots, TextPopover } from "./TextEditing";
 import { EditHandles } from "./EditHandles";
 import { EditorPanel } from "./EditorPanel";
 import { EditSection } from "./EditSection";
 import { HistoryStrip } from "./HistoryStrip";
 import { getMockup } from "./mockups";
-import { getArtName, renderArt, type ArtPart } from "./renderArt";
+import { getArtName, renderArt } from "./renderArt";
 import { type GeneratorController } from "./useGeneratorState";
 import { type StepId } from "./steps";
 import { useZoomPan } from "./useZoomPan";

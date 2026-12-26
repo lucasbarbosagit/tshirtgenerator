@@ -1,4 +1,4 @@
-import { createRandom } from "../bootleg/design";
+import { createRandom } from "../random";
 import { findPalette, isCustomColor } from "../customColor";
 import { type Fabric } from "../shirtColors";
 import { type Offset } from "../types";

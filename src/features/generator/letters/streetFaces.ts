@@ -3,7 +3,7 @@
 // Unidades: 1000 por corpo, y para baixo, linha de base em 0.
 // Cada letra: [largura, caminho]. Pares: ajuste de espaco entre letras vizinhas.
 
-import { type TypoFace } from "../typo/faces";
+import { type TypoFace } from "./textFaces";
 
 export const STREET_FACES = {
   tall: {

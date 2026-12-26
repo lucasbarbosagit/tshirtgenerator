@@ -36,9 +36,15 @@ Metal band lettering grown from whatever word you type, with blades, roots and t
 
 ### Retro
 
-Travel souvenirs from the 70s: striped suns, landscapes, layered lettering and screen-print shading, with real Brazilian places as starting texts.
+Two eras behind one button.
 
-![Retro designs](docs/retro.png)
+**70s** — travel souvenirs: striped suns, landscapes, layered lettering and screen-print shading, with real Brazilian places as starting texts.
+
+![Retro designs from the 70s](docs/retro.png)
+
+**80s** — brush lettering, one giant word in a gradient, neon triangles, chrome titles and a sun over a grid, with mountains, palm trees, a skyline or a car on the horizon.
+
+![Retro designs from the 80s](docs/eighties.png)
 
 ### Bootleg
 
@@ -49,8 +55,8 @@ A 90s rap tee tribute: 1 to 5 photos with the background removed, a warped 3D na
 ## Features
 
 - **Describe it in words** — the home screen understands style, colors, images, texts and placement in Portuguese, using keywords and no AI
-- **Shirt photos** — nine colors in regular and oversized (back only, no washed), plus a white raglan with black sleeves (front only)
-- **Dark ink on white** — neo-brutalism, streetwear and text-only art is redrawn for white shirts; the other styles stay on dark fabric
+- **Shirt photos** — nine colors in regular, eight in oversized (no washed) and a white raglan with black sleeves, all front and back
+- **Dark ink on white** — neo-brutalism, streetwear, text-only and 80s art is redrawn for white shirts; the other styles stay on dark fabric
 - **Any color** — a color picker next to the ready-made palettes in every style
 - **Typeface picker** — each option is drawn in its own letters
 - **3D shirt** — turn it around, see it in nine fabric colors or as a raglan and save a 2000 px mockup photo
@@ -99,21 +105,30 @@ React, TypeScript and Vite. All paths are inside `src/features/generator/`.
 
 | Path | Purpose |
 |---|---|
-| `brutal/` | Neo-brutalism: design rules, images, halftone, typography and compositions |
-| `bootleg/` | Bootleg: photo cutouts, text warping, layouts and the cutout brush |
+| `brutal/`, `street/`, `typo/`, `metal/`, `retro/`, `eighties/`, `bootleg/` | One folder per style |
+| `styleModule.ts` | The shape every style follows |
+| `styles.ts` | The list of styles |
+| `letters/` | Letter outlines, typesetting and warping, shared by all styles |
+| `print/` | Halftone, images, photos and wear, shared by all styles |
 | `home/` | Home screen: request parsing, design options and shirt cards |
-| `metal/` | Gothic: lettering generator, symbols and compositions |
-| `retro/` | Retro: landscapes, palettes and compositions |
 | `shirt3d/` | 3D viewer, fabric textures and print placement |
-| `street/` | Streetwear: figures, palettes for both fabrics and compositions |
-| `typo/` | Text only: typesetting, syllables and compositions |
 | `renderArt.ts` | Single entry point that renders any style |
 | `designStore.ts` | Undo, redo and history |
+| `persistence.ts`, `revive.ts` | Saving to the browser and safely reading it back |
 | `presets.ts` | Front and back placement and default values |
-| `letters.ts` | Every typeface available to the pickers |
-| `customColor.ts` | Palettes built from a color the user picked |
 | `mockups.ts` | Shirt photos, print position on each one and which ink a fabric needs |
 | `exporters.ts` | SVG and PNG export |
+
+### Adding a style
+
+Inside the style folder, `design.ts` holds the options and the random pick, `render*.ts` draws the art, `style.ts` describes the style to the rest of the app and `*Panel.tsx` is its editor panel.
+
+1. Create the folder with those files, following `StyleModule`
+2. Add the design type to `Designs` in `types.ts`
+3. Add the module to `styles.ts` and the panel to `EditorPanel.tsx`
+4. Add the words that name the style to `STYLE_NAMES` in `home/parsePrompt.ts`
+
+History, undo, export, 3D, the home screen and text editing then work on their own, and the compiler points out anything missing in steps 1 to 3. Styles with the same `label` share one button and are told apart by `variant`.
 
 Fonts come from Google Fonts, so exporting neo-brutalism art with the right fonts needs an internet connection.
 
@@ -126,6 +141,7 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Background removal: MODNet and U-2-Netp, Apache 2.0 (see `public/models/README.md`)
 - Letter outlines: Anton, Bowlby One, Lobster, Shrikhand, Righteous, Alfa Slab One and Pirata One (SIL OFL 1.1), Yellowtail (Apache 2.0)
 - Streetwear statue, public domain (CC0) from The Metropolitan Museum of Art: [Marble head of a youth](https://www.metmuseum.org/art/collection/search/248895)
+- 80s outlines: Knewave, Racing Sans One and Monoton (SIL OFL 1.1)
 - Streetwear outlines: Noto Serif Display, Grenze Gotisch and Mr Dafoe (SIL OFL 1.1)
 - Shirt photos: generated with AI; the colored ones are tinted from the white shirt
 - Text-only outlines: Anton, Inter Tight, DM Serif Display and Unbounded (SIL OFL 1.1)

@@ -1,6 +1,6 @@
-import { createRandom } from "../bootleg/design";
+import { createRandom } from "../random";
 import { findPalette } from "../customColor";
-import { type ImageId } from "../brutal/imagery";
+import { type ImageId } from "../print/imagery";
 import { type Fabric } from "../shirtColors";
 import { type Offset } from "../types";
 

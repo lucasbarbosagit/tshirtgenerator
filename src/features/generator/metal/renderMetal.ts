@@ -1,16 +1,13 @@
-import { ringText, textRatio, warpText } from "../bootleg/warpText";
-import { getImage } from "../brutal/imagery";
-import {
-  wearMask,
-  type ArtPart,
-  type TextField,
-} from "../brutal/renderBrutal";
+import { ringText, textRatio, warpText } from "../letters/warpText";
+import { getImage } from "../print/imagery";
+import { type ArtPart } from "../art";
+import { wearMask } from "../print/wearMask";
 import {
   screenPrint,
   silhouette,
   type Rect,
   type ToneMap,
-} from "../brutal/tone";
+} from "../print/tone";
 import {
   MAX_DATES,
   getMetalPalette,
@@ -41,7 +38,7 @@ interface Kit {
     label: string,
     box: Rect,
     markup: string,
-    fields?: TextField[],
+    fields?: string[],
   ) => void;
 }
 

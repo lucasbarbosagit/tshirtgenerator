@@ -1,4 +1,4 @@
-import { TextFields } from "../brutal/TextFields";
+import { TextFields } from "../TextFields";
 import { OptionGroup, Section } from "../controls";
 import { FontPicker } from "../FontPicker";
 import { MoreOptions, PinButton, Swatches } from "../panelParts";
@@ -31,14 +31,13 @@ interface PanelProps {
 }
 
 export function TypoArt({ generator }: PanelProps) {
-  const { state, patchTypo, toggleTypoPin } = generator;
-  const design = state.typo;
+  const { design, patch, togglePin } = generator.getStyle("typo");
   const isEntry = design.layout === "entry";
   const pin = (key: TypoPinKey, name: string) => (
     <PinButton
       name={name}
       isPinned={design.pinned.includes(key)}
-      onToggle={() => toggleTypoPin(key)}
+      onToggle={() => togglePin(key)}
     />
   );
 
@@ -50,14 +49,14 @@ export function TypoArt({ generator }: PanelProps) {
           options={LAYOUT_OPTIONS}
           value={design.layout}
           action={pin("layout", "composição")}
-          onChange={(layout) => patchTypo({ layout }, { pin: "layout" })}
+          onChange={(layout) => patch({ layout }, { pin: "layout" })}
         />
         <FontPicker
           label="Letra"
           options={isEntry ? ENTRY_FONTS : TYPO_FONTS}
           value={isEntry && design.font !== "serif" ? "grotesk" : design.font}
           action={pin("font", "letra")}
-          onChange={(font) => patchTypo({ font }, { pin: "font" })}
+          onChange={(font) => patch({ font }, { pin: "font" })}
         />
         <Swatches
           items={SWATCHES}
@@ -65,7 +64,7 @@ export function TypoArt({ generator }: PanelProps) {
           action={pin("palette", "cor")}
           allowCustom
           onChange={(palette, tag) =>
-            patchTypo({ palette }, { pin: "palette", tag })
+            patch({ palette }, { pin: "palette", tag })
           }
         />
       </Section>
@@ -74,7 +73,7 @@ export function TypoArt({ generator }: PanelProps) {
           label="Desgaste"
           options={WEAR_OPTIONS}
           value={design.wear}
-          onChange={(wear) => patchTypo({ wear })}
+          onChange={(wear) => patch({ wear })}
         />
         <button
           type="button"
@@ -89,8 +88,7 @@ export function TypoArt({ generator }: PanelProps) {
 }
 
 export function TypoText({ generator }: PanelProps) {
-  const { state, toggleTypoPin } = generator;
-  const design = state.typo;
+  const { design, togglePin } = generator.getStyle("typo");
   const isEntry = design.layout === "entry";
   return (
     <Section
@@ -99,7 +97,7 @@ export function TypoText({ generator }: PanelProps) {
         <PinButton
           name="texto"
           isPinned={design.pinned.includes("text")}
-          onToggle={() => toggleTypoPin("text")}
+          onToggle={() => togglePin("text")}
         />
       }
     >

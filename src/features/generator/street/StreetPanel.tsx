@@ -1,8 +1,9 @@
-import { TextFields } from "../brutal/TextFields";
+import { TextFields } from "../TextFields";
 import { OptionGroup, Section } from "../controls";
 import { FontPicker } from "../FontPicker";
 import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
 import { getFabric } from "../mockups";
+import { toOptions } from "../toOptions";
 import { type GeneratorController } from "../useGeneratorState";
 import { WEAR_OPTIONS } from "../wearOptions";
 import {
@@ -17,10 +18,6 @@ import {
   type StreetPinKey,
 } from "./design";
 
-const toOptions = <T extends string>(
-  items: readonly { id: T; label: string }[],
-) => items.map(({ id, label }) => ({ value: id, label }));
-
 const LAYOUT_OPTIONS = toOptions(STREET_LAYOUTS);
 const TONE_OPTIONS = toOptions(STREET_TONES);
 const FIGURE_OPTIONS = toOptions(FIGURES);
@@ -33,15 +30,15 @@ export function StreetArt({
   generator,
   onMessage,
 }: PanelProps & { onMessage: (message: string) => void }) {
-  const { state, patchStreet, toggleStreetPin } = generator;
-  const design = state.street;
+  const { state } = generator;
+  const { design, patch, togglePin } = generator.getStyle("street");
   const fabric = getFabric(state);
   const hasFigure = design.layout === "figure" || design.layout === "arch";
   const pin = (key: StreetPinKey, name: string) => (
     <PinButton
       name={name}
       isPinned={design.pinned.includes(key)}
-      onToggle={() => toggleStreetPin(key)}
+      onToggle={() => togglePin(key)}
     />
   );
 
@@ -53,20 +50,20 @@ export function StreetArt({
           options={LAYOUT_OPTIONS}
           value={design.layout}
           action={pin("layout", "composição")}
-          onChange={(layout) => patchStreet({ layout }, { pin: "layout" })}
+          onChange={(layout) => patch({ layout }, { pin: "layout" })}
         />
         <FontPicker
           label="Letra do título"
           options={STREET_FONTS}
           value={design.font}
           action={pin("font", "letra")}
-          onChange={(font) => patchStreet({ font }, { pin: "font" })}
+          onChange={(font) => patch({ font }, { pin: "font" })}
         />
         <FontPicker
           label="Letra cursiva"
           options={STREET_SCRIPTS}
           value={design.script}
-          onChange={(script) => patchStreet({ script })}
+          onChange={(script) => patch({ script })}
         />
         <Swatches
           items={STREET_PALETTES.map((palette) => ({
@@ -78,7 +75,7 @@ export function StreetArt({
           action={pin("palette", "cor")}
           allowCustom
           onChange={(palette, tag) =>
-            patchStreet({ palette }, { pin: "palette", tag })
+            patch({ palette }, { pin: "palette", tag })
           }
         />
       </Section>
@@ -90,14 +87,14 @@ export function StreetArt({
             value={design.photoId ? null : design.figure}
             action={pin("figure", "figura")}
             onChange={(figure) =>
-              patchStreet(followFigure(design, figure, state.seed), {
+              patch(followFigure(design, figure, state.seed), {
                 pin: "figure",
               })
             }
           />
           <PhotoPicker
             photoId={design.photoId}
-            onChange={(photoId) => patchStreet({ photoId })}
+            onChange={(photoId) => patch({ photoId })}
             onMessage={onMessage}
           />
         </Section>
@@ -107,7 +104,7 @@ export function StreetArt({
           label="Desgaste"
           options={WEAR_OPTIONS}
           value={design.wear}
-          onChange={(wear) => patchStreet({ wear })}
+          onChange={(wear) => patch({ wear })}
         />
         <button
           type="button"
@@ -122,15 +119,15 @@ export function StreetArt({
 }
 
 export function StreetText({ generator }: PanelProps) {
-  const { state, patchStreet, toggleStreetPin } = generator;
+  const { design, patch, togglePin } = generator.getStyle("street");
   return (
     <Section
       title="Texto"
       action={
         <PinButton
           name="texto"
-          isPinned={state.street.pinned.includes("text")}
-          onToggle={() => toggleStreetPin("text")}
+          isPinned={design.pinned.includes("text")}
+          onToggle={() => togglePin("text")}
         />
       }
     >
@@ -141,8 +138,8 @@ export function StreetText({ generator }: PanelProps) {
       <OptionGroup
         label="Sugerir frase"
         options={TONE_OPTIONS}
-        value={state.street.tone}
-        onChange={(tone) => patchStreet(suggestTexts(state.street, tone))}
+        value={design.tone}
+        onChange={(tone) => patch(suggestTexts(design, tone))}
       />
       <p className="hint">
         Clique de novo para ver outra. “Gerar novo” segue o tipo escolhido.

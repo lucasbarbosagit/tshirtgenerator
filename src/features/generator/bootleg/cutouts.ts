@@ -2,7 +2,7 @@ import {
   assertPhotoFile,
   createPhotoId,
   withStore,
-} from "../photoDatabase";
+} from "../print/photoDatabase";
 import { type CutMode } from "./cutModes";
 import { type BootPhoto } from "./design";
 import { type CutoutImage } from "./renderBootleg";

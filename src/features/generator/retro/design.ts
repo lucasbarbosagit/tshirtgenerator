@@ -1,6 +1,6 @@
 import { findPalette, mixColors } from "../customColor";
-import { createRandom } from "../bootleg/design";
-import { type OutlineFontId } from "../bootleg/outlineFonts";
+import { createRandom } from "../random";
+import { type OutlineFontId } from "../letters/outlineFonts";
 import { type Offset } from "../types";
 
 export const RETRO_LAYOUTS = [

@@ -1,6 +1,7 @@
-import { TextFields } from "../brutal/TextFields";
+import { TextFields } from "../TextFields";
 import { OptionGroup, Section } from "../controls";
 import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
+import { toOptions } from "../toOptions";
 import { type GeneratorController } from "../useGeneratorState";
 import { WEAR_OPTIONS } from "../wearOptions";
 import {
@@ -12,10 +13,6 @@ import {
   SUBJECTS,
   type MetalPinKey,
 } from "./design";
-
-const toOptions = <T extends string>(
-  items: readonly { id: T; label: string }[],
-) => items.map(({ id, label }) => ({ value: id, label }));
 
 const SWATCHES = METAL_PALETTES.map(({ id, label, logo, bone }) => ({
   id,
@@ -35,14 +32,14 @@ interface PanelProps {
 }
 
 export function MetalArt({ generator, onMessage }: PanelProps) {
-  const { state, patchMetal, toggleMetalPin } = generator;
-  const design = state.metal;
+  const { state } = generator;
+  const { design, patch, togglePin } = generator.getStyle("metal");
   const hasSubject = design.layout !== "logo";
   const pin = (key: MetalPinKey, name: string) => (
     <PinButton
       name={name}
       isPinned={design.pinned.includes(key)}
-      onToggle={() => toggleMetalPin(key)}
+      onToggle={() => togglePin(key)}
     />
   );
 
@@ -54,7 +51,7 @@ export function MetalArt({ generator, onMessage }: PanelProps) {
           options={toOptions(METAL_LAYOUTS)}
           value={design.layout}
           action={pin("layout", "composição")}
-          onChange={(layout) => patchMetal({ layout }, { pin: "layout" })}
+          onChange={(layout) => patch({ layout }, { pin: "layout" })}
         />
         <Swatches
           items={SWATCHES}
@@ -62,7 +59,7 @@ export function MetalArt({ generator, onMessage }: PanelProps) {
           action={pin("palette", "cor")}
           allowCustom
           onChange={(palette, tag) =>
-            patchMetal({ palette }, { pin: "palette", tag })
+            patch({ palette }, { pin: "palette", tag })
           }
         />
       </Section>
@@ -76,7 +73,7 @@ export function MetalArt({ generator, onMessage }: PanelProps) {
               value={design.subject}
               action={pin("subject", "desenho")}
               onChange={(subject) =>
-                patchMetal(
+                patch(
                   { subject, ...followSubject(design, subject, state.seed) },
                   { pin: "subject" },
                 )
@@ -86,7 +83,7 @@ export function MetalArt({ generator, onMessage }: PanelProps) {
           <PhotoPicker
             photoId={design.photoId}
             onMessage={onMessage}
-            onChange={(photoId) => patchMetal({ photoId })}
+            onChange={(photoId) => patch({ photoId })}
           />
           <OptionGroup
             label="Símbolo"
@@ -94,7 +91,7 @@ export function MetalArt({ generator, onMessage }: PanelProps) {
             options={toOptions(SIGILS)}
             value={design.sigil}
             action={pin("sigil", "símbolo")}
-            onChange={(sigil) => patchMetal({ sigil }, { pin: "sigil" })}
+            onChange={(sigil) => patch({ sigil }, { pin: "sigil" })}
           />
           {design.layout !== "tour" && (
             <label className="check-row">
@@ -102,7 +99,7 @@ export function MetalArt({ generator, onMessage }: PanelProps) {
                 type="checkbox"
                 checked={design.wings}
                 onChange={(event) =>
-                  patchMetal({ wings: event.target.checked })
+                  patch({ wings: event.target.checked })
                 }
               />
               Asas de morcego
@@ -115,7 +112,7 @@ export function MetalArt({ generator, onMessage }: PanelProps) {
           label="Desgaste"
           options={WEAR_OPTIONS}
           value={design.wear}
-          onChange={(wear) => patchMetal({ wear })}
+          onChange={(wear) => patch({ wear })}
         />
         <button
           type="button"
@@ -130,8 +127,7 @@ export function MetalArt({ generator, onMessage }: PanelProps) {
 }
 
 export function MetalText({ generator }: { generator: GeneratorController }) {
-  const { state, patchMetal, toggleMetalPin } = generator;
-  const design = state.metal;
+  const { design, patch, togglePin } = generator.getStyle("metal");
   return (
     <Section
       title="Texto"
@@ -139,7 +135,7 @@ export function MetalText({ generator }: { generator: GeneratorController }) {
         <PinButton
           name="texto"
           isPinned={design.pinned.includes("text")}
-          onToggle={() => toggleMetalPin("text")}
+          onToggle={() => togglePin("text")}
         />
       }
     >
@@ -156,13 +152,13 @@ export function MetalText({ generator }: { generator: GeneratorController }) {
         columns={3}
         options={THORNS}
         value={design.thorns}
-        onChange={(thorns) => patchMetal({ thorns })}
+        onChange={(thorns) => patch({ thorns })}
       />
       <OptionGroup
         label="Letreiro"
         options={toOptions(LOGO_FILLS)}
         value={design.fill}
-        onChange={(fill) => patchMetal({ fill })}
+        onChange={(fill) => patch({ fill })}
       />
       <MoreOptions>
         <TextFields generator={generator} fields={["brand"]} />

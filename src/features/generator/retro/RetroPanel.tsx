@@ -1,6 +1,7 @@
-import { TextFields } from "../brutal/TextFields";
+import { TextFields } from "../TextFields";
 import { OptionGroup, Section } from "../controls";
 import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
+import { toOptions } from "../toOptions";
 import { type GeneratorController } from "../useGeneratorState";
 import { WEAR_OPTIONS } from "../wearOptions";
 import {
@@ -11,10 +12,6 @@ import {
   SCENES,
   type RetroPinKey,
 } from "./design";
-
-const toOptions = <T extends string>(
-  items: readonly { id: T; label: string }[],
-) => items.map(({ id, label }) => ({ value: id, label }));
 
 const SWATCHES = RETRO_PALETTES.map(({ id, label, tones }) => ({
   id,
@@ -30,13 +27,13 @@ interface PanelProps {
 }
 
 export function RetroArt({ generator, onMessage }: PanelProps) {
-  const { state, patchRetro, toggleRetroPin } = generator;
-  const design = state.retro;
+  const { state } = generator;
+  const { design, patch, togglePin } = generator.getStyle("retro");
   const pin = (key: RetroPinKey, name: string) => (
     <PinButton
       name={name}
       isPinned={design.pinned.includes(key)}
-      onToggle={() => toggleRetroPin(key)}
+      onToggle={() => togglePin(key)}
     />
   );
 
@@ -52,7 +49,7 @@ export function RetroArt({ generator, onMessage }: PanelProps) {
               value={design.scene}
               action={pin("scene", "paisagem")}
               onChange={(scene) =>
-                patchRetro(
+                patch(
                   { scene, ...followScene(design, scene, state.seed) },
                   { pin: "scene" },
                 )
@@ -62,7 +59,7 @@ export function RetroArt({ generator, onMessage }: PanelProps) {
           <PhotoPicker
             photoId={design.photoId}
             onMessage={onMessage}
-            onChange={(photoId) => patchRetro({ photoId })}
+            onChange={(photoId) => patch({ photoId })}
           />
         </Section>
       )}
@@ -73,7 +70,7 @@ export function RetroArt({ generator, onMessage }: PanelProps) {
           options={toOptions(RETRO_LAYOUTS)}
           value={design.layout}
           action={pin("layout", "composição")}
-          onChange={(layout) => patchRetro({ layout }, { pin: "layout" })}
+          onChange={(layout) => patch({ layout }, { pin: "layout" })}
         />
         <Swatches
           items={SWATCHES}
@@ -81,7 +78,7 @@ export function RetroArt({ generator, onMessage }: PanelProps) {
           action={pin("palette", "cor")}
           allowCustom
           onChange={(palette, tag) =>
-            patchRetro({ palette }, { pin: "palette", tag })
+            patch({ palette }, { pin: "palette", tag })
           }
         />
         <MoreOptions>
@@ -89,7 +86,7 @@ export function RetroArt({ generator, onMessage }: PanelProps) {
             label="Desgaste"
             options={WEAR_OPTIONS}
             value={design.wear}
-            onChange={(wear) => patchRetro({ wear })}
+            onChange={(wear) => patch({ wear })}
           />
           <button
             type="button"
@@ -105,8 +102,7 @@ export function RetroArt({ generator, onMessage }: PanelProps) {
 }
 
 export function RetroText({ generator }: { generator: GeneratorController }) {
-  const { state, patchRetro, toggleRetroPin } = generator;
-  const design = state.retro;
+  const { design, patch, togglePin } = generator.getStyle("retro");
   return (
     <Section
       title="Texto"
@@ -114,7 +110,7 @@ export function RetroText({ generator }: { generator: GeneratorController }) {
         <PinButton
           name="texto"
           isPinned={design.pinned.includes("text")}
-          onToggle={() => toggleRetroPin("text")}
+          onToggle={() => togglePin("text")}
         />
       }
     >
@@ -128,10 +124,10 @@ export function RetroText({ generator }: { generator: GeneratorController }) {
           <PinButton
             name="fonte"
             isPinned={design.pinned.includes("font")}
-            onToggle={() => toggleRetroPin("font")}
+            onToggle={() => togglePin("font")}
           />
         }
-        onChange={(font) => patchRetro({ font }, { pin: "font" })}
+        onChange={(font) => patch({ font }, { pin: "font" })}
       />
       <MoreOptions>
         <TextFields generator={generator} fields={["footnote", "brand"]} />

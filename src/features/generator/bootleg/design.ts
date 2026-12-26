@@ -1,6 +1,7 @@
+import { createRandom } from "../random";
 import { findPalette, mixColors } from "../customColor";
 import { type Offset } from "../types";
-import { type OutlineFontId } from "./outlineFonts";
+import { SCRIPT_FONTS, type OutlineFontId } from "../letters/outlineFonts";
 import { type CutMode } from "./cutModes";
 
 export const LAYOUTS = [
@@ -37,10 +38,6 @@ export type PhotoTone = (typeof PHOTO_TONES)[number]["id"];
 export const NAME_FONTS: { id: OutlineFontId; label: string }[] = [
   { id: "impact", label: "Alta" },
   { id: "heavy", label: "Pesada" },
-];
-export const SCRIPT_FONTS: { id: OutlineFontId; label: string }[] = [
-  { id: "lobster", label: "Clássica" },
-  { id: "brush", label: "Pincel" },
 ];
 
 export interface BootPalette {
@@ -114,16 +111,6 @@ export interface BootDesign {
   sparkles: boolean;
   pinned: BootPinKey[];
   offsets: Partial<Record<BootLayout, Partial<Record<string, Offset>>>>;
-}
-
-export function createRandom(seed: number) {
-  let state = (seed * 2654435761) >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 /** Sorteia o visual; textos e fotos da pessoa nunca mudam sozinhos. */

@@ -1,0 +1,178 @@
+import {
+  ids,
+  num,
+  oneOf,
+  reviveColor,
+  reviveOffsets,
+  revivePhotoId,
+  revivePins,
+  text,
+} from "../revive";
+import { type StyleModule } from "../styleModule";
+import { find, labelOf, onlyAsked, type Vocabulary } from "../vocabulary";
+import {
+  FIGURE_ROTATION,
+  FIGURES,
+  getFigureSource,
+  getFittingStreetLayouts,
+  getStreetPalette,
+  pickStreetCopy,
+  pickStreetDesign,
+  replaceHook,
+  STREET_FONTS,
+  STREET_LAYOUTS,
+  STREET_PALETTES,
+  STREET_PIN_KEYS,
+  STREET_SCRIPTS,
+  STREET_TEXT_LIMITS,
+  STREET_TONES,
+  type FigureId,
+  type StreetDesign,
+  type StreetLayout,
+  type StreetTone,
+} from "./design";
+import { renderStreet } from "./renderStreet";
+
+const COLOR_WORDS: Vocabulary = [
+  ["red", /\bvermelh[oa]s?\b/],
+  ["gold", /\b(dourad[oa]s?|ouro|amarel[oa]s?)\b/],
+  ["blue", /\b(azul|azuis)\b/],
+  ["green", /\bverdes?\b/],
+  ["pink", /\b(rosa|pink)\b/],
+  ["mono", /\b(preto e branco|pb|p&b|uma cor|monocromatic[oa])\b/],
+];
+
+export const FIGURE_WORDS: Vocabulary<FigureId> = [
+  ["youth", /\b(estatuas?|esculturas?|bustos?|marmore|greg[oa]s?|roman[oa]s?)\b/],
+  ["skull", /\b(caveiras?|cranios?|esqueletos?)\b/],
+  ["eye", /\b(olhos?|olhar)\b/],
+  ["flower", /\b(flor(es)?|dalias?|floral)\b/],
+];
+
+const LAYOUT_WORDS: Vocabulary<StreetLayout> = [
+  ["nape", /\b(nuca|discret[oa]s?|pequen[oa]s?|minimalistas?)\b/],
+  ["arch", /\b(arco|arquead[oa]|curv[oa]d?[oa]?)\b/],
+  ["stack", /\b((so|somente|apenas) (o |um )?(texto|letras?|frases?|titulo))\b/],
+];
+
+export const TONE_WORDS: Vocabulary<StreetTone> = [
+  ["faith", /\b(fe|gospel|crista|cristao|evangelic[oa]s?|religios[oa]s?|biblic[oa]s?|biblia|versiculos?|salmos?)\b/],
+  ["english", /\b(em ingles|ingles|english)\b/],
+  ["humor", /\b(engracad[oa]s?|humor|zoeira|divertid[oa]s?)\b/],
+  ["serious", /\b(seri[oa]s?|latim)\b/],
+];
+
+const hasFigure = (layout: StreetLayout) =>
+  layout === "figure" || layout === "arch";
+
+export const streetStyle: StyleModule<StreetDesign> = {
+  label: "Streetwear",
+  fullName: "Streetwear",
+  artPrefix: "Streetwear",
+  layouts: STREET_LAYOUTS,
+  getLayout: (design) => design.layout,
+  palettes: STREET_PALETTES,
+  pinKeys: STREET_PIN_KEYS,
+  worksOnWhite: true,
+  fields: {
+    hook: {
+      label: "Título",
+      limit: STREET_TEXT_LIMITS.hook,
+      isSentence: true,
+      pinsText: true,
+    },
+    cursive: {
+      label: "Letra cursiva",
+      limit: STREET_TEXT_LIMITS.cursive,
+      isSentence: true,
+      pinsText: true,
+    },
+    passage: {
+      label: "Texto pequeno",
+      limit: STREET_TEXT_LIMITS.passage,
+      rows: 3,
+      pinsText: true,
+    },
+  },
+  write: (design, field, value) =>
+    field === "hook" ? replaceHook(design, value) : null,
+
+  pick: pickStreetDesign,
+  defaults: { wear: 0 },
+  revive: (raw, base) => ({
+    hook: text(raw.hook, base.hook, STREET_TEXT_LIMITS.hook),
+    cursive: text(raw.cursive, base.cursive, STREET_TEXT_LIMITS.cursive),
+    passage: text(raw.passage, base.passage, STREET_TEXT_LIMITS.passage),
+    layout: oneOf(raw.layout, ids(STREET_LAYOUTS), base.layout),
+    figure: oneOf(raw.figure, ids(FIGURES), base.figure),
+    photoId: revivePhotoId(raw.photoId),
+    tone: oneOf(raw.tone, ids(STREET_TONES), base.tone),
+    font: oneOf(raw.font, ids(STREET_FONTS), base.font),
+    script: oneOf(raw.script, ids(STREET_SCRIPTS), base.script),
+    palette: reviveColor(raw.palette, STREET_PALETTES, base.palette),
+    wear: num(raw.wear, 0, 0, 3),
+    pinned: revivePins(raw.pinned, STREET_PIN_KEYS),
+    offsets: reviveOffsets(raw.offsets, STREET_LAYOUTS),
+  }),
+
+  getPhotoId: ({ photoId, figure, layout }) => {
+    if (!hasFigure(layout)) return null;
+    if (photoId) return photoId;
+    const source = getFigureSource(figure);
+    return "file" in source ? source.file : null;
+  },
+  render: (design, input) => renderStreet({ design, ...input }),
+  getLogoInks: (design, fabric) => {
+    const { main, accent } = getStreetPalette(design.palette)[fabric];
+    return { text: main, accent };
+  },
+
+  prompt: {
+    colors: COLOR_WORDS,
+    words: [TONE_WORDS],
+    titleField: "hook",
+    phraseField: "cursive",
+    placement: "back",
+    shirts: [
+      ["oversized", "black"],
+      ["oversized", "white"],
+      ["regular", "washed"],
+    ],
+    read: (request, { title }) => {
+      const figure = find(request, FIGURE_WORDS);
+      const layout = find(request, LAYOUT_WORDS);
+      const tone = title ? null : find(request, TONE_WORDS);
+      return {
+        choices: onlyAsked({ figure, layout, tone }),
+        pins: [...(figure ? ["figure"] : []), ...(layout ? ["layout"] : [])],
+        labels: [
+          labelOf(FIGURES, figure),
+          labelOf(STREET_LAYOUTS, layout),
+          tone && `Frase: ${labelOf(STREET_TONES, tone)?.toLowerCase()}`,
+        ],
+        isSubjectKnown: figure !== null,
+      };
+    },
+    compose: (base, wish, { seed, turn, at, standOut }) => {
+      const { title, phrase, color, choices, pins } = wish;
+      const figure = choices.figure ?? at(FIGURE_ROTATION);
+      const tone = choices.tone ?? "serious";
+      const texts = title
+        ? { hook: title, cursive: phrase ?? "", passage: "" }
+        : pickStreetCopy(figure, tone, turn);
+      const fitting = getFittingStreetLayouts(texts.hook);
+      // Quem citou uma figura quer ve-la em todas as opcoes.
+      const layouts = choices.figure ? fitting.filter(hasFigure) : fitting;
+      return {
+        ...pickStreetDesign(seed, base),
+        ...texts,
+        tone,
+        figure,
+        layout: choices.layout ?? at(layouts),
+        font: turn % 3 === 2 ? "gothic" : "tall",
+        palette: color ?? at(standOut(STREET_PALETTES)).id,
+        pinned: revivePins(pins, STREET_PIN_KEYS),
+      };
+    },
+  },
+};

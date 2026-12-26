@@ -1,20 +1,17 @@
-import { getImage } from "../brutal/imagery";
-import {
-  wearMask,
-  type ArtPart,
-  type TextField,
-} from "../brutal/renderBrutal";
+import { getImage } from "../print/imagery";
+import { type ArtPart } from "../art";
+import { wearMask } from "../print/wearMask";
 import {
   FULL_CROP,
   screenPrint,
   silhouette,
   type Rect,
   type ToneMap,
-} from "../brutal/tone";
+} from "../print/tone";
 import { LETTERS } from "../letters";
 import { type Fabric } from "../shirtColors";
-import { breakings, wrap } from "../typo/renderTypo";
-import { drawText, inkWidth, setText, type Setting } from "../typo/setText";
+import { breakings, wrap } from "../letters/lineBreaks";
+import { drawText, inkWidth, setText, type Setting } from "../letters/setText";
 import {
   getFigureSource,
   getStreetPalette,
@@ -48,7 +45,7 @@ interface Kit {
     label: string,
     box: Rect,
     markup: string,
-    fields?: TextField[],
+    fields?: string[],
     /** Pecas que passam na frente e abrem espaco nesta. */
     behind?: string,
   ) => void;

@@ -1,4 +1,4 @@
-import { type Rect } from "./tone";
+import { type Rect } from "../print/tone";
 
 export const BRUTAL_FONTS = ["anton", "archivo", "rubik", "unbounded"] as const;
 export type BrutalFont = (typeof BRUTAL_FONTS)[number];

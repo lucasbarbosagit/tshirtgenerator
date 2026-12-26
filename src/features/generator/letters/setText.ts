@@ -1,4 +1,4 @@
-import { TYPO_FACES, type TypoFace, type TypoFaceId } from "./faces";
+import { TYPO_FACES, type TypoFace, type TypoFaceId } from "./textFaces";
 
 /** Linha de texto ja composta, em unidades da fonte, com a tinta medida. */
 export interface Setting {

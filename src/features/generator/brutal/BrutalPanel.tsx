@@ -3,9 +3,9 @@ import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
 import { type GeneratorController } from "../useGeneratorState";
 import { WEAR_OPTIONS } from "../wearOptions";
 import { COMPOSITIONS, PALETTES, followImage, type PinKey } from "./design";
-import { type ImageId } from "./imagery";
-import { TextFields } from "./TextFields";
-import { type Treatment } from "./tone";
+import { type ImageId } from "../print/imagery";
+import { TextFields } from "../TextFields";
+import { type Treatment } from "../print/tone";
 import { type BrutalFont } from "./type";
 
 const COMPOSITION_OPTIONS = COMPOSITIONS.map(({ id, label }) => ({
@@ -50,8 +50,8 @@ interface PanelProps {
 }
 
 export function BrutalArt({ generator, onMessage }: PanelProps) {
-  const { state, patchBrutal, togglePin } = generator;
-  const design = state.brutal;
+  const { state } = generator;
+  const { design, patch, togglePin } = generator.getStyle("brutal");
   const pin = (key: PinKey, name: string) => (
     <PinButton
       name={name}
@@ -72,7 +72,7 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
             action={pin("image", "imagem")}
             onChange={(image) =>
               // O texto sugerido acompanha o desenho; o escrito fica.
-              patchBrutal(
+              patch(
                 { image, ...followImage(design, image, state.seed) },
                 { pin: "image" },
               )
@@ -82,7 +82,7 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
         <PhotoPicker
           photoId={design.photoId}
           onMessage={onMessage}
-          onChange={(photoId) => patchBrutal({ photoId, ...CENTERED })}
+          onChange={(photoId) => patch({ photoId, ...CENTERED })}
         />
         <MoreOptions>
           <OptionGroup
@@ -92,7 +92,7 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
             value={design.treatment}
             action={pin("treatment", "impressão")}
             onChange={(treatment) =>
-              patchBrutal({ treatment }, { pin: "treatment" })
+              patch({ treatment }, { pin: "treatment" })
             }
           />
           <Slider
@@ -104,7 +104,7 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
             factor={100}
             unit="%"
             onChange={(imageZoom) =>
-              patchBrutal({ imageZoom }, { tag: "imageZoom" })
+              patch({ imageZoom }, { tag: "imageZoom" })
             }
           />
           <Slider
@@ -114,7 +114,7 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
             step={0.05}
             value={design.imageX}
             factor={100}
-            onChange={(imageX) => patchBrutal({ imageX }, { tag: "imageX" })}
+            onChange={(imageX) => patch({ imageX }, { tag: "imageX" })}
           />
           <Slider
             label="Enquadrar na vertical"
@@ -123,7 +123,7 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
             step={0.05}
             value={design.imageY}
             factor={100}
-            onChange={(imageY) => patchBrutal({ imageY }, { tag: "imageY" })}
+            onChange={(imageY) => patch({ imageY }, { tag: "imageY" })}
           />
         </MoreOptions>
       </Section>
@@ -136,7 +136,7 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
           value={design.composition}
           action={pin("composition", "composição")}
           onChange={(composition) =>
-            patchBrutal({ composition }, { pin: "composition" })
+            patch({ composition }, { pin: "composition" })
           }
         />
         <Swatches
@@ -145,7 +145,7 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
           action={pin("palette", "cor")}
           allowCustom
           onChange={(palette, tag) =>
-            patchBrutal({ palette }, { pin: "palette", tag })
+            patch({ palette }, { pin: "palette", tag })
           }
         />
         <MoreOptions>
@@ -153,7 +153,7 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
             label="Desgaste"
             options={WEAR_OPTIONS}
             value={design.wear}
-            onChange={(wear) => patchBrutal({ wear })}
+            onChange={(wear) => patch({ wear })}
           />
           <button
             type="button"
@@ -169,8 +169,7 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
 }
 
 export function BrutalText({ generator }: { generator: GeneratorController }) {
-  const { state, patchBrutal, togglePin } = generator;
-  const design = state.brutal;
+  const { design, patch, togglePin } = generator.getStyle("brutal");
   return (
     <Section
       title="Texto"
@@ -194,7 +193,7 @@ export function BrutalText({ generator }: { generator: GeneratorController }) {
             onToggle={() => togglePin("font")}
           />
         }
-        onChange={(font) => patchBrutal({ font }, { pin: "font" })}
+        onChange={(font) => patch({ font }, { pin: "font" })}
       />
       <MoreOptions>
         <TextFields

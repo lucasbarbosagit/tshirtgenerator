@@ -1,9 +1,6 @@
-import {
-  wearMask,
-  type ArtPart,
-  type TextField,
-} from "../brutal/renderBrutal";
-import { type Rect } from "../brutal/tone";
+import { type ArtPart } from "../art";
+import { wearMask } from "../print/wearMask";
+import { type Rect } from "../print/tone";
 import {
   getTypoInks,
   type TypoDesign,
@@ -13,7 +10,8 @@ import {
 } from "./design";
 import { type Fabric } from "../shirtColors";
 import { LETTERS } from "../letters";
-import { drawText, inkWidth, setText, type Setting } from "./setText";
+import { breakings, wrap } from "../letters/lineBreaks";
+import { drawText, inkWidth, setText, type Setting } from "../letters/setText";
 import { splitSyllables } from "./syllables";
 
 // Regras do estilo, iguais em toda composicao: um elemento manda, o resto e
@@ -43,7 +41,7 @@ interface Kit {
     label: string,
     box: Rect,
     markup: string,
-    fields: TextField[],
+    fields: string[],
   ) => void;
 }
 
@@ -84,19 +82,6 @@ interface Row {
   scaleX: number;
   scaleY: number;
   baseline: number;
-}
-
-/** Todas as formas de quebrar as palavras em linhas, sem trocar a ordem. */
-export function* breakings(words: string[]): Generator<string[]> {
-  const gaps = Math.min(words.length - 1, 11);
-  for (let mask = 0; mask < 1 << gaps; mask += 1) {
-    const lines = [words[0]];
-    for (let i = 1; i < words.length; i += 1) {
-      if (i <= gaps && mask & (1 << (i - 1))) lines.push(words[i]);
-      else lines[lines.length - 1] += ` ${words[i]}`;
-    }
-    yield lines;
-  }
 }
 
 /** Linhas justificadas: cada uma cresce ate a mesma largura. */
@@ -188,18 +173,6 @@ function addFooter(k: Kit, y: number, left = LEFT, right = RIGHT) {
 }
 
 /** Quebra em linhas que cabem em `width`, na escala pedida. */
-export function wrap(text: string, width: number, set: (line: string) => number) {
-  const lines: string[] = [];
-  for (const word of text.split(/\s+/).filter(Boolean)) {
-    const last = lines[lines.length - 1];
-    if (last !== undefined && set(`${last} ${word}`) <= width) {
-      lines[lines.length - 1] = `${last} ${word}`;
-    } else {
-      lines.push(word);
-    }
-  }
-  return lines;
-}
 
 /** Uma palavra ocupa o peito; o resto da frase fica pequeno em volta. */
 function giant(k: Kit) {

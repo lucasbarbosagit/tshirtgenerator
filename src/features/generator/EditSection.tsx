@@ -1,5 +1,5 @@
 import { Section } from "./controls";
-import { type ArtPart } from "./renderArt";
+import { type ArtPart } from "./art";
 import { type GeneratorController } from "./useGeneratorState";
 
 interface EditSectionProps {

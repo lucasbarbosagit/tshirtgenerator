@@ -1,16 +1,14 @@
-import { SHIRT_COLORS, type ShirtColorId, type ShirtFit } from "./shirtColors";
+import { SHIRT_COLORS, type ShirtColorId, type Fabric, type ShirtFit } from "./shirtColors";
+import { STYLES } from "./styles";
 import {
   type GeneratorState,
   type Side,
   type SideDesign,
-  type StyleId,
 } from "./types";
 
-/** Estilos com versao de tinta escura; os outros sumiriam no tecido branco. */
-const LIGHT_READY: StyleId[] = ["brutal", "typo", "street"];
-
+/** Sem versao de tinta escura, o estilo sumiria no tecido branco. */
 const worksOnWhite = (side: SideDesign) =>
-  side.kind === "none" || LIGHT_READY.includes(side.style);
+  side.kind === "none" || STYLES[side.style].worksOnWhite;
 
 export const canUseWhite = (state: GeneratorState) =>
   worksOnWhite(state) && worksOnWhite(state.other);
@@ -25,7 +23,7 @@ export function getShirtColor(state: GeneratorState): ShirtColorId {
   return color === "white" && !canUseWhite(state) ? "black" : color;
 }
 
-export const getFabric = (state: GeneratorState) =>
+export const getFabric = (state: GeneratorState): Fabric =>
   getShirtColor(state) === "white" ? "light" : "dark";
 
 interface Photo {
@@ -41,14 +39,17 @@ const PHOTOS: Partial<Record<`${ShirtFit}-${ShirtColorId}-${Side}`, Photo>> = {
   "regular-black-back": { top: 12, size: 1 },
   "regular-washed-front": { top: 17, size: 1 },
   "regular-washed-back": { top: 14, size: 1 },
+  "oversized-black-front": { top: 19, size: 0.95 },
   "oversized-black-back": { top: 15, size: 0.95 },
   "raglan-white-front": { top: 16.5, size: 0.95 },
+  "raglan-white-back": { top: 12.5, size: 0.95 },
 };
 // As coloridas foram tingidas a partir da branca: a estampa cai no mesmo lugar.
 for (const { id } of SHIRT_COLORS) {
   if (id === "black" || id === "washed") continue;
   PHOTOS[`regular-${id}-front`] = { top: 16.5, size: 1 };
   PHOTOS[`regular-${id}-back`] = { top: 12.5, size: 1 };
+  PHOTOS[`oversized-${id}-front`] = { top: 19, size: 0.95 };
   PHOTOS[`oversized-${id}-back`] = { top: 15, size: 0.95 };
 }
 

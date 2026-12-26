@@ -3,7 +3,7 @@ import {
   assertPhotoFile,
   createPhotoId,
   withStore,
-} from "../photoDatabase";
+} from "./photoDatabase";
 import { type ToneMap } from "./tone";
 import { balanceTones } from "./toneBalance";
 

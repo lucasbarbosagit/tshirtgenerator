@@ -769,3 +769,9 @@ export const OUTLINE_FONTS = {
 } satisfies Record<string, OutlineFont>;
 
 export type OutlineFontId = keyof typeof OUTLINE_FONTS;
+
+/** Letras cursivas. */
+export const SCRIPT_FONTS: { id: OutlineFontId; label: string }[] = [
+  { id: "lobster", label: "Clássica" },
+  { id: "brush", label: "Pincel" },
+];

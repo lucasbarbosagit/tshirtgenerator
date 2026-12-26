@@ -8,6 +8,7 @@ import {
   type ExportResult,
   type PngWidth,
 } from "./exporters";
+import { STYLES } from "./styles";
 import { type GeneratorState } from "./types";
 
 const SIZES = PNG_WIDTHS.map((value) => ({ value, label: `${value}px` }));
@@ -24,7 +25,7 @@ export function ExportSection({ state, onMessage }: ExportSectionProps) {
 
   const sides = getPrintedSides(state);
   const hasGlow = sides.some(
-    (side) => side.kind === "art" && side.style === "bootleg",
+    (side) => side.kind === "art" && STYLES[side.style].hasGlow,
   );
 
   const run = async (

@@ -1,23 +1,21 @@
-import { type OutlineFontId } from "../bootleg/outlineFonts";
+import { type OutlineFontId } from "../letters/outlineFonts";
 import {
   ringText,
   textRatio,
   warpText,
   type Envelope,
-} from "../bootleg/warpText";
-import {
-  wearMask,
-  type ArtPart,
-  type TextField,
-} from "../brutal/renderBrutal";
-import { screenPrint, type Rect, type ToneMap } from "../brutal/tone";
+} from "../letters/warpText";
+import { type ArtPart } from "../art";
+import { wearMask } from "../print/wearMask";
+import { screenPrint, type Rect, type ToneMap } from "../print/tone";
 import {
   getRetroPalette,
   type RetroDesign,
   type RetroLayout,
   type RetroPalette,
 } from "./design";
-import { drawScene, stripedSun } from "./scenes";
+import { stripedSun } from "../print/landscape";
+import { drawScene } from "./scenes";
 
 export interface RetroInput {
   design: RetroDesign;
@@ -42,7 +40,7 @@ interface Kit {
     label: string,
     box: Rect,
     markup: string,
-    fields?: TextField[],
+    fields?: string[],
   ) => void;
 }
 

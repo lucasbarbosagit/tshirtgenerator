@@ -1,5 +1,5 @@
-import { createRandom } from "../bootleg/design";
-import { type Rect } from "../brutal/tone";
+import { createRandom } from "../random";
+import { type Rect } from "../print/tone";
 
 // Letreiro de banda de metal. Nao e uma fonte: cada letra e um esqueleto de
 // tracos que vira laminas, e os espinhos e raizes crescem da palavra digitada.

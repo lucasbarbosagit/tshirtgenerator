@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { addPhoto } from "./brutal/photos";
+import { addPhoto } from "./print/photos";
 import { isCustomColor } from "./customColor";
 
 interface PinButtonProps {

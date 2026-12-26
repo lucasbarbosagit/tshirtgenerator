@@ -1,6 +1,6 @@
 import { findPalette } from "../customColor";
-import { createRandom } from "../bootleg/design";
-import { type ImageId } from "../brutal/imagery";
+import { createRandom } from "../random";
+import { type ImageId } from "../print/imagery";
 import { type Offset } from "../types";
 
 export const METAL_LAYOUTS = [

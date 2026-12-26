@@ -1,6 +1,7 @@
-import { OUTLINE_FONTS } from "./bootleg/outlineFonts";
-import { STREET_FACES } from "./street/faces";
-import { TYPO_FACES, type TypoFace } from "./typo/faces";
+import { NEON_FACES } from "./neonFaces";
+import { OUTLINE_FONTS } from "./outlineFonts";
+import { STREET_FACES } from "./streetFaces";
+import { TYPO_FACES, type TypoFace } from "./textFaces";
 
 /** Todas as letras que o gerador ja carrega, prontas para `setText`. */
 export const LETTERS = {
@@ -15,5 +16,8 @@ export const LETTERS = {
   script: STREET_FACES.script,
   brush: { ...OUTLINE_FONTS.brush, pairs: {} },
   lobster: { ...OUTLINE_FONTS.lobster, pairs: {} },
+  marker: NEON_FACES.marker,
+  racing: NEON_FACES.racing,
+  tubes: NEON_FACES.tubes,
 } satisfies Record<string, TypoFace>;
 export type LetterId = keyof typeof LETTERS;

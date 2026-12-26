@@ -3,7 +3,8 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { ART_WIDTH, type ArtPart } from "./renderArt";
+import { type ArtPart } from "./art";
+import { ART_WIDTH } from "./renderArt";
 import { type Offset } from "./types";
 import { type GeneratorController } from "./useGeneratorState";
 

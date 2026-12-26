@@ -1,25 +1,17 @@
-import { LAYOUTS } from "./bootleg/design";
-import { renderBootleg, type CutoutImage } from "./bootleg/renderBootleg";
-import { COMPOSITIONS } from "./brutal/design";
-import {
-  renderBrutal,
-  type ArtPart,
-  type TextField,
-} from "./brutal/renderBrutal";
-import { type ToneMap } from "./brutal/tone";
+import { type ArtPart } from "./art";
+import { type CutoutImage } from "./bootleg/renderBootleg";
 import { LOGO_HEIGHT, renderLogo } from "./logo";
-import { METAL_LAYOUTS } from "./metal/design";
-import { renderMetal } from "./metal/renderMetal";
-import { RETRO_LAYOUTS } from "./retro/design";
 import { getFabric } from "./mockups";
-import { renderRetro } from "./retro/renderRetro";
-import { STREET_LAYOUTS } from "./street/design";
-import { renderStreet } from "./street/renderStreet";
-import { TYPO_LAYOUTS } from "./typo/design";
-import { renderTypo } from "./typo/renderTypo";
-import { type GeneratorState, type SideDesign } from "./types";
-
-export type { ArtPart, TextField };
+import { type ToneMap } from "./print/tone";
+import { type RenderInput } from "./styleModule";
+import { STYLES } from "./styles";
+import {
+  type Designs,
+  type GeneratorState,
+  type SideDesign,
+  type StyleId,
+} from "./types";
+import { labelOf } from "./vocabulary";
 
 export const ART_WIDTH = 400;
 const ART_HEIGHT = 480;
@@ -41,31 +33,25 @@ interface RenderOptions extends ArtAssets {
   draft?: boolean;
 }
 
+const renderStyle = <K extends StyleId>(
+  designs: Designs,
+  id: K,
+  input: RenderInput,
+) => STYLES[id].render(designs[id], input);
+
 function renderSide(
   state: GeneratorState,
   { photo, cutouts, draft }: RenderOptions,
 ): RenderedArt {
   const brand = state.noBrand ? "" : state.brand;
+  const fabric = getFabric(state);
   if (state.kind === "none") return { markup: "", parts: [], height: ART_HEIGHT };
   if (state.kind === "logo") {
-    return { ...renderLogo(state, brand, getFabric(state)), height: LOGO_HEIGHT };
+    return { ...renderLogo(state, brand, fabric), height: LOGO_HEIGHT };
   }
-  const { seed } = state;
-  const fabric = getFabric(state);
-  const input = { seed, brand, photo, draft };
-  const art =
-    state.style === "bootleg"
-      ? renderBootleg({ design: state.bootleg, seed, brand, photos: cutouts })
-      : state.style === "retro"
-        ? renderRetro({ design: state.retro, ...input })
-        : state.style === "metal"
-          ? renderMetal({ design: state.metal, ...input })
-          : state.style === "typo"
-            ? renderTypo({ design: state.typo, seed, brand, fabric, draft })
-            : state.style === "street"
-              ? renderStreet({ design: state.street, fabric, ...input })
-              : renderBrutal({ design: state.brutal, fabric, ...input });
-  return { ...art, height: ART_HEIGHT };
+  const { seed, style } = state;
+  const input = { seed, brand, photo, cutouts, fabric, draft };
+  return { ...renderStyle(state, style, input), height: ART_HEIGHT };
 }
 
 /** Ponto unico de renderizacao: desenha o lado em edicao. */
@@ -79,29 +65,17 @@ export function renderArt(
   return { ...art, markup: paper + art.markup };
 }
 
-export function getArtName(design: SideDesign) {
-  if (design.style === "bootleg") {
-    const layout = LAYOUTS.find((item) => item.id === design.bootleg.layout);
-    return `Bootleg ${layout?.label ?? ""}`.trim();
-  }
-  if (design.style === "metal") {
-    const layout = METAL_LAYOUTS.find((item) => item.id === design.metal.layout);
-    return `Gótico ${layout?.label ?? ""}`.trim();
-  }
-  if (design.style === "typo") {
-    const layout = TYPO_LAYOUTS.find((item) => item.id === design.typo.layout);
-    return `Só texto ${layout?.label ?? ""}`.trim();
-  }
-  if (design.style === "street") {
-    const layout = STREET_LAYOUTS.find((item) => item.id === design.street.layout);
-    return `Streetwear ${layout?.label ?? ""}`.trim();
-  }
-  if (design.style === "retro") {
-    const layout = RETRO_LAYOUTS.find((item) => item.id === design.retro.layout);
-    return `Retrô ${layout?.label ?? ""}`.trim();
-  }
-  return (
-    COMPOSITIONS.find((item) => item.id === design.brutal.composition)?.label ??
-    "Arte"
-  );
+const getLayout = <K extends StyleId>(designs: Designs, id: K) =>
+  STYLES[id].getLayout(designs[id]);
+
+export function getArtName(side: SideDesign) {
+  const { artPrefix, layouts } = STYLES[side.style];
+  const layout = labelOf(layouts, getLayout(side, side.style)) ?? "";
+  return `${artPrefix} ${layout}`.trim();
+}
+
+/** Nome para o arquivo; o estilo principal dispensa o prefixo. */
+export function getArtSlug(side: SideDesign) {
+  const layout = getLayout(side, side.style);
+  return STYLES[side.style].artPrefix ? `${side.style}-${layout}` : layout;
 }

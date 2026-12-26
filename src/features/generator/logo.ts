@@ -1,44 +1,13 @@
-import { type SideDesign } from "./types";
-import { getBootPalette } from "./bootleg/design";
-import { textRatio, warpText } from "./bootleg/warpText";
-import { getPalette } from "./brutal/design";
-import { type ArtPart } from "./brutal/renderBrutal";
-import { getMetalPalette } from "./metal/design";
-import { getRetroPalette } from "./retro/design";
+import { STYLES } from "./styles";
+import { type Designs, type SideDesign, type StyleId } from "./types";
+import { textRatio, warpText } from "./letters/warpText";
+import { type ArtPart } from "./art";
 import { type Fabric } from "./shirtColors";
-import { getStreetPalette } from "./street/design";
-import { getTypoInks } from "./typo/design";
 
 export const LOGO_HEIGHT = 120;
 
-function logoColors(design: SideDesign, fabric: Fabric) {
-  if (design.style === "bootleg") {
-    const palette = getBootPalette(design.bootleg.palette);
-    return { text: palette.script, accent: palette.glow };
-  }
-  if (design.style === "metal") {
-    const palette = getMetalPalette(design.metal.palette);
-    return { text: palette.bone, accent: palette.logo };
-  }
-  if (design.style === "typo") {
-    const { main, accent } = getTypoInks(design.typo.palette, fabric);
-    return { text: main, accent };
-  }
-  if (design.style === "street") {
-    const palette = getStreetPalette(design.street.palette);
-    return { text: palette[fabric].main, accent: palette[fabric].accent };
-  }
-  if (design.style === "retro") {
-    const { tones } = getRetroPalette(design.retro.palette);
-    return { text: tones[0], accent: tones[2] };
-  }
-  const palette = getPalette(design.brutal.palette);
-  if (fabric === "dark") return { text: palette.light, accent: palette.accent };
-  return {
-    text: palette.dark,
-    accent: palette.accent === palette.light ? palette.dark : palette.accent,
-  };
-}
+const getLogoInks = <K extends StyleId>(design: Designs, id: K, fabric: Fabric) =>
+  STYLES[id].getLogoInks(design[id], fabric);
 
 /** Assinatura pequena para o peito, com o numero da arte. */
 export function renderLogo(
@@ -46,7 +15,7 @@ export function renderLogo(
   brand: string,
   fabric: Fabric,
 ) {
-  const { text, accent } = logoColors(design, fabric);
+  const { text, accent } = getLogoInks(design, design.style, fabric);
   const code = `Nº ${String(design.seed).padStart(5, "0")}`;
   const name = brand.trim().toUpperCase() || code;
   const flat = (value: string, x: number, y: number, h: number, w: number) => {

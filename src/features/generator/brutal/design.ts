@@ -1,8 +1,8 @@
-import { createRandom } from "../bootleg/design";
+import { createRandom } from "../random";
 import { findPalette } from "../customColor";
 import { type Offset } from "../types";
-import { IMAGE_IDS, type ImageId } from "./imagery";
-import { TREATMENTS, type Treatment } from "./tone";
+import { IMAGE_IDS, type ImageId } from "../print/imagery";
+import { TREATMENTS, type Treatment } from "../print/tone";
 import { BRUTAL_FONTS, type BrutalFont } from "./type";
 
 export const COMPOSITIONS = [

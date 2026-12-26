@@ -1,7 +1,8 @@
 import { buildEmbeddedFontCss } from "./fontEmbedding";
 import { loadArtAssets } from "./assets";
 import { showSide } from "./presets";
-import { ART_WIDTH, renderArt } from "./renderArt";
+import { ART_WIDTH, getArtSlug, renderArt } from "./renderArt";
+import { STYLES } from "./styles";
 import { type GeneratorState } from "./types";
 
 export const PNG_WIDTHS = [1200, 2400, 3600] as const;
@@ -18,12 +19,7 @@ export interface ExportResult {
 
 function makeBaseFilename(state: GeneratorState) {
   const seed = String(state.seed).padStart(5, "0");
-  const layout =
-    state.kind === "logo"
-      ? "logo"
-      : state.style === "brutal"
-        ? state.brutal.composition
-        : `${state.style}-${state[state.style].layout}`;
+  const layout = state.kind === "logo" ? "logo" : getArtSlug(state);
   const side = state.side === "front" ? "frente" : "costas";
   return `estampai-${seed}-${side}-${layout}`;
 }
@@ -168,7 +164,7 @@ export async function exportArtAsPng(
     state,
     options,
   );
-  const hasGlow = state.kind === "art" && state.style === "bootleg";
+  const hasGlow = state.kind === "art" && STYLES[state.style].hasGlow;
   if (options.transparent && hasGlow) screenTransparency(context);
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(

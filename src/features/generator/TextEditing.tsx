@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
-import { type Offset } from "../types";
-import { type GeneratorController } from "../useGeneratorState";
-import { type ArtPart, type TextField } from "./renderBrutal";
+import { type Offset } from "./types";
+import { type GeneratorController } from "./useGeneratorState";
+import { type ArtPart } from "./art";
 import { TextFields } from "./TextFields";
 
 interface TextHotspotsProps {
@@ -49,7 +49,7 @@ export function TextHotspots({
 interface TextPopoverProps {
   generator: GeneratorController;
   part: ArtPart;
-  fields: TextField[];
+  fields: string[];
   left: number;
   top: number;
   onClose: () => void;

@@ -1,7 +1,9 @@
 import { useRef, useState, useSyncExternalStore } from "react";
-import { TextFields } from "../brutal/TextFields";
+import { TextFields } from "../TextFields";
 import { OptionGroup, Section } from "../controls";
 import { MoreOptions, PinButton, Swatches } from "../panelParts";
+import { SCRIPT_FONTS } from "../letters/outlineFonts";
+import { toOptions } from "../toOptions";
 import { type GeneratorController } from "../useGeneratorState";
 import { CutoutEditor } from "./CutoutEditor";
 import { type CutMode } from "./cutModes";
@@ -19,14 +21,10 @@ import {
   MAX_PHOTOS,
   NAME_FONTS,
   PHOTO_TONES,
-  SCRIPT_FONTS,
   SHAPES,
   type BootPhoto,
   type BootPinKey,
 } from "./design";
-
-const toOptions = <T extends string>(items: readonly { id: T; label: string }[]) =>
-  items.map(({ id, label }) => ({ value: id, label }));
 
 const CUT_OPTIONS: { value: CutMode; label: string }[] = [
   { value: "person", label: "Pessoa" },
@@ -49,8 +47,7 @@ interface BootlegPanelProps {
 }
 
 export function BootlegArt({ generator, onMessage }: BootlegPanelProps) {
-  const { state, patchBootleg, toggleBootPin } = generator;
-  const design = state.bootleg;
+  const { design, patch, togglePin } = generator.getStyle("bootleg");
   const fileRef = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState("");
   const [editing, setEditing] = useState<BootPhoto | null>(null);
@@ -69,7 +66,7 @@ export function BootlegArt({ generator, onMessage }: BootlegPanelProps) {
       await new Promise((resolve) => setTimeout(resolve, 60));
       try {
         const photo = await addCutoutPhoto(file);
-        patchBootleg((current) => ({
+        patch((current) => ({
           photos: [...current.photos, photo].slice(0, MAX_PHOTOS),
         }));
       } catch (error) {
@@ -84,7 +81,7 @@ export function BootlegArt({ generator, onMessage }: BootlegPanelProps) {
     await new Promise((resolve) => setTimeout(resolve, 60));
     try {
       await loadCutout({ id: photo.id, mode });
-      patchBootleg((current) => ({
+      patch((current) => ({
         photos: current.photos.map((item) =>
           item.id === photo.id ? { id: item.id, mode } : item,
         ),
@@ -96,12 +93,12 @@ export function BootlegArt({ generator, onMessage }: BootlegPanelProps) {
   };
 
   const makeMain = (photo: BootPhoto) =>
-    patchBootleg((current) => ({
+    patch((current) => ({
       photos: [photo, ...current.photos.filter((item) => item.id !== photo.id)],
     }));
 
   const remove = (photo: BootPhoto) =>
-    patchBootleg((current) => ({
+    patch((current) => ({
       photos: current.photos.filter((item) => item.id !== photo.id),
     }));
 
@@ -109,7 +106,7 @@ export function BootlegArt({ generator, onMessage }: BootlegPanelProps) {
     <PinButton
       name={name}
       isPinned={design.pinned.includes(key)}
-      onToggle={() => toggleBootPin(key)}
+      onToggle={() => togglePin(key)}
     />
   );
 
@@ -212,7 +209,7 @@ export function BootlegArt({ generator, onMessage }: BootlegPanelProps) {
             onError={onMessage}
             onClose={() => setEditing(null)}
             onSave={(edited) =>
-              patchBootleg((current) => ({
+              patch((current) => ({
                 photos: current.photos.map((item) =>
                   item.id === edited.id ? edited : item,
                 ),
@@ -228,7 +225,7 @@ export function BootlegArt({ generator, onMessage }: BootlegPanelProps) {
           options={toOptions(LAYOUTS)}
           value={design.layout}
           action={pin("layout", "montagem")}
-          onChange={(layout) => patchBootleg({ layout }, { pin: "layout" })}
+          onChange={(layout) => patch({ layout }, { pin: "layout" })}
         />
         <Swatches
           items={SWATCHES}
@@ -236,7 +233,7 @@ export function BootlegArt({ generator, onMessage }: BootlegPanelProps) {
           action={pin("palette", "cor")}
           allowCustom
           onChange={(palette, tag) =>
-            patchBootleg({ palette }, { pin: "palette", tag })
+            patch({ palette }, { pin: "palette", tag })
           }
         />
         <OptionGroup
@@ -245,7 +242,7 @@ export function BootlegArt({ generator, onMessage }: BootlegPanelProps) {
           value={design.backdrop}
           action={pin("backdrop", "fundo")}
           onChange={(backdrop) =>
-            patchBootleg({ backdrop }, { pin: "backdrop" })
+            patch({ backdrop }, { pin: "backdrop" })
           }
         />
         <MoreOptions>
@@ -255,14 +252,14 @@ export function BootlegArt({ generator, onMessage }: BootlegPanelProps) {
             options={toOptions(PHOTO_TONES)}
             value={design.tone}
             action={pin("tone", "cor das fotos")}
-            onChange={(tone) => patchBootleg({ tone }, { pin: "tone" })}
+            onChange={(tone) => patch({ tone }, { pin: "tone" })}
           />
           <label className="check-row">
             <input
               type="checkbox"
               checked={design.sparkles}
               onChange={(event) =>
-                patchBootleg({ sparkles: event.target.checked })
+                patch({ sparkles: event.target.checked })
               }
             />
             Brilhos
@@ -281,13 +278,12 @@ export function BootlegArt({ generator, onMessage }: BootlegPanelProps) {
 }
 
 export function BootlegText({ generator }: { generator: GeneratorController }) {
-  const { state, patchBootleg, toggleBootPin } = generator;
-  const design = state.bootleg;
+  const { design, patch, togglePin } = generator.getStyle("bootleg");
   const pin = (key: BootPinKey, name: string) => (
     <PinButton
       name={name}
       isPinned={design.pinned.includes(key)}
-      onToggle={() => toggleBootPin(key)}
+      onToggle={() => togglePin(key)}
     />
   );
   return (
@@ -298,7 +294,7 @@ export function BootlegText({ generator }: { generator: GeneratorController }) {
         options={toOptions(SHAPES)}
         value={design.shape}
         action={pin("shape", "formato")}
-        onChange={(shape) => patchBootleg({ shape }, { pin: "shape" })}
+        onChange={(shape) => patch({ shape }, { pin: "shape" })}
       />
       <MoreOptions>
         <OptionGroup
@@ -306,13 +302,13 @@ export function BootlegText({ generator }: { generator: GeneratorController }) {
           options={toOptions(NAME_FONTS)}
           value={design.font}
           action={pin("font", "fonte")}
-          onChange={(font) => patchBootleg({ font }, { pin: "font" })}
+          onChange={(font) => patch({ font }, { pin: "font" })}
         />
         <OptionGroup
           label="Fonte da frase"
           options={toOptions(SCRIPT_FONTS)}
           value={design.script}
-          onChange={(script) => patchBootleg({ script })}
+          onChange={(script) => patch({ script })}
         />
         <TextFields generator={generator} fields={["detail", "brand"]} />
       </MoreOptions>

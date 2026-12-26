@@ -1,7 +1,9 @@
+import { type ComponentType } from "react";
 import { BootlegArt, BootlegText } from "./bootleg/BootlegPanel";
 import { BrutalArt, BrutalText } from "./brutal/BrutalPanel";
-import { TextFields } from "./brutal/TextFields";
+import { TextFields } from "./TextFields";
 import { OptionGroup, Section, Slider } from "./controls";
+import { EightiesArt, EightiesText } from "./eighties/EightiesPanel";
 import { ExportSection } from "./ExportSection";
 import { MetalArt, MetalText } from "./metal/MetalPanel";
 import { MoreOptions, Swatches } from "./panelParts";
@@ -12,25 +14,41 @@ import { RetroArt, RetroText } from "./retro/RetroPanel";
 import { SeedField } from "./SeedField";
 import { STEPS, type StepId } from "./steps";
 import { StreetArt, StreetText } from "./street/StreetPanel";
+import { STYLE_IDS, STYLES } from "./styles";
 import { type StyleId } from "./types";
 import { TypoArt, TypoText } from "./typo/TypoPanel";
 import { type GeneratorController } from "./useGeneratorState";
 
-const STYLES: { value: StyleId; label: string }[] = [
-  { value: "brutal", label: "Brutalism" },
-  { value: "street", label: "Streetwear" },
-  { value: "typo", label: "Só texto" },
-  { value: "metal", label: "Gótico" },
-  { value: "retro", label: "Retrô" },
-  { value: "bootleg", label: "Bootleg" },
-];
+interface StylePanel {
+  Art: ComponentType<{
+    generator: GeneratorController;
+    onMessage: (message: string) => void;
+  }>;
+  Text: ComponentType<{ generator: GeneratorController }>;
+}
 
-const PANELS = {
+/** Estilos com o mesmo nome sao epocas diferentes do mesmo botao. */
+const COLLECTION = STYLE_IDS.filter(
+  (id, i) =>
+    STYLE_IDS.findIndex((other) => STYLES[other].label === STYLES[id].label) ===
+    i,
+).map((id) => ({ value: id, label: STYLES[id].label }));
+
+const getVariants = (style: StyleId) =>
+  STYLE_IDS.flatMap((id) => {
+    const { label, variant } = STYLES[id];
+    return variant && label === STYLES[style].label
+      ? [{ value: id, label: variant }]
+      : [];
+  });
+
+const PANELS: Record<StyleId, StylePanel> = {
   brutal: { Art: BrutalArt, Text: BrutalText },
   street: { Art: StreetArt, Text: StreetText },
   typo: { Art: TypoArt, Text: TypoText },
   metal: { Art: MetalArt, Text: MetalText },
   retro: { Art: RetroArt, Text: RetroText },
+  eighties: { Art: EightiesArt, Text: EightiesText },
   bootleg: { Art: BootlegArt, Text: BootlegText },
 };
 
@@ -56,6 +74,7 @@ export function EditorPanel({
 }: EditorPanelProps) {
   const { state } = generator;
   const { Art, Text } = PANELS[state.style];
+  const variants = getVariants(state.style);
 
   return (
     <aside className="gen-panel" aria-label="Edição da camiseta">
@@ -87,10 +106,27 @@ export function EditorPanel({
               <Section title="Estilo">
                 <OptionGroup
                   label="Coleção"
-                  options={STYLES}
-                  value={state.style}
-                  onChange={generator.setStyle}
+                  options={COLLECTION}
+                  value={
+                    COLLECTION.find(
+                      ({ label }) => label === STYLES[state.style].label,
+                    )?.value ?? null
+                  }
+                  onChange={(style) => {
+                    // Ja esta nesta colecao: a epoca escolhida continua.
+                    if (STYLES[style].label !== STYLES[state.style].label) {
+                      generator.setStyle(style);
+                    }
+                  }}
                 />
+                {variants.length > 1 && (
+                  <OptionGroup
+                    label="Época"
+                    options={variants}
+                    value={state.style}
+                    onChange={generator.setStyle}
+                  />
+                )}
               </Section>
               <Art generator={generator} onMessage={onMessage} />
             </>
@@ -192,8 +228,8 @@ function ShirtStep({
         )}
         {wantsWhite && !canUseWhite(state) && (
           <p className="hint">
-            Gótico, Retrô e Bootleg ainda não têm versão para tecido branco.
-            Mostrando na preta.
+            Este estilo ainda não tem versão para tecido branco. Mostrando na
+            preta.
           </p>
         )}
         {!getMockup(state).hasFit && (

@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import { LETTERS, type LetterId } from "./letters";
-import { drawText, inkWidth, setText } from "./typo/setText";
+import { drawText, inkWidth, setText } from "./letters/setText";
 
 /** Nome da letra desenhado com ela mesma. */
 function Sample({ id, text }: { id: LetterId; text: string }) {
@@ -54,9 +54,9 @@ export function FontPicker<T extends LetterId>({
             <Sample
               id={option.id}
               text={
-                option.id === "tall" || option.id === "slab" || option.id === "heavy"
-                  ? option.label.toUpperCase()
-                  : option.label
+                "a" in LETTERS[option.id].glyphs
+                  ? option.label
+                  : option.label.toUpperCase()
               }
             />
           </button>
