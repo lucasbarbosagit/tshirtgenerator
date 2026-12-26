@@ -127,7 +127,12 @@ export function useGeneratorState() {
     redo: () => dispatch({ type: "redo" }),
     /** Abre uma arte pronta, vinda da tela inicial. */
     openDesign: (design: GeneratorState) =>
-      edit(() => ({ ...design, designId: createDesignId() })),
+      edit((prev) => ({
+        ...design,
+        designId: createDesignId(),
+        // A estamparia continua a mesma de uma arte para outra.
+        printArea: prev.printArea,
+      })),
     restoreDesign: (id: string) => dispatch({ type: "restore", id }),
     removeDesign: (id: string) => dispatch({ type: "remove", id }),
     toggleFavorite: (id: string) => dispatch({ type: "toggle-favorite", id }),

@@ -17,6 +17,7 @@ import {
   getFigureSource,
   getFittingStreetLayouts,
   getStreetPalette,
+  hasFigure,
   pickStreetCopy,
   pickStreetDesign,
   replaceHook,
@@ -32,6 +33,7 @@ import {
   type StreetLayout,
   type StreetTone,
 } from "./design";
+import { STREET_FRAMES } from "./frames";
 import { renderStreet } from "./renderStreet";
 
 const COLOR_WORDS: Vocabulary = [
@@ -46,7 +48,8 @@ const COLOR_WORDS: Vocabulary = [
 export const FIGURE_WORDS: Vocabulary<FigureId> = [
   ["prayer", /\b(anj[oa]s? (rezando|orando|em prece|ajoelhad[oa])|rezando|orando|prece)\b/],
   ["scribe", /\banj[oa]s? (com|lendo|escrevendo|segurando)( [a-z]+)? livros?\b/],
-  ["bow", /\b(anj[oa]s?|arcanjos?|querubi(m|ns))\b/],
+  ["michael", /\b(arcanjos?|(sao |anjo )?miguel|gravuras?)\b/],
+  ["scribe", /\b(anj[oa]s?|querubi(m|ns))\b/],
   ["youth", /\b(estatuas?|esculturas?|bustos?|marmore|greg[oa]s?|roman[oa]s?)\b/],
   ["skull", /\b(caveiras?|cranios?|esqueletos?)\b/],
   ["eye", /\b(olhos?|olhar)\b/],
@@ -55,6 +58,7 @@ export const FIGURE_WORDS: Vocabulary<FigureId> = [
 
 const LAYOUT_WORDS: Vocabulary<StreetLayout> = [
   ["nape", /\b(nuca|discret[oa]s?|pequen[oa]s?|minimalistas?)\b/],
+  ["emblem", /\b(emblemas?|brasao|brasoes|moldura|vitral|catedral)\b/],
   ["arch", /\b(arco|arquead[oa]|curv[oa]d?[oa]?)\b/],
   ["stack", /\b((so|somente|apenas) (o |um )?(texto|letras?|frases?|titulo))\b/],
 ];
@@ -65,9 +69,6 @@ export const TONE_WORDS: Vocabulary<StreetTone> = [
   ["humor", /\b(engracad[oa]s?|humor|zoeira|divertid[oa]s?)\b/],
   ["serious", /\b(seri[oa]s?|latim)\b/],
 ];
-
-const hasFigure = (layout: StreetLayout) =>
-  layout === "figure" || layout === "arch";
 
 export const streetStyle: StyleModule<StreetDesign> = {
   label: "Streetwear",
@@ -113,6 +114,7 @@ export const streetStyle: StyleModule<StreetDesign> = {
     tone: oneOf(raw.tone, ids(STREET_TONES), base.tone),
     font: oneOf(raw.font, ids(STREET_FONTS), base.font),
     script: oneOf(raw.script, ids(STREET_SCRIPTS), base.script),
+    frame: oneOf(raw.frame, ids(STREET_FRAMES), base.frame),
     palette: reviveColor(raw.palette, STREET_PALETTES, base.palette),
     wear: num(raw.wear, 0, 0, 3),
     pinned: revivePins(raw.pinned, STREET_PIN_KEYS),
@@ -164,7 +166,7 @@ export const streetStyle: StyleModule<StreetDesign> = {
       const texts = title
         ? { hook: title, cursive: phrase ?? "", passage: "" }
         : pickStreetCopy(figure, tone, turn);
-      const fitting = getFittingStreetLayouts(texts.hook);
+      const fitting = getFittingStreetLayouts(texts.hook, figure);
       // Quem citou uma figura quer ve-la em todas as opcoes.
       const layouts = choices.figure ? fitting.filter(hasFigure) : fitting;
       return {

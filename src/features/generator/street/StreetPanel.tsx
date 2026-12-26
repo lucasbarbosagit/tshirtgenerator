@@ -8,7 +8,10 @@ import { type GeneratorController } from "../useGeneratorState";
 import { TREATMENT_OPTIONS } from "../treatmentOptions";
 import { WEAR_OPTIONS } from "../wearOptions";
 import {
+  FIGURE_KINDS,
   FIGURES,
+  getFigureKind,
+  hasFigure,
   followFigure,
   STREET_FONTS,
   STREET_LAYOUTS,
@@ -16,12 +19,15 @@ import {
   STREET_SCRIPTS,
   STREET_TONES,
   suggestTexts,
+  type FigureId,
   type StreetPinKey,
 } from "./design";
+import { STREET_FRAMES } from "./frames";
 
 const LAYOUT_OPTIONS = toOptions(STREET_LAYOUTS);
 const TONE_OPTIONS = toOptions(STREET_TONES);
-const FIGURE_OPTIONS = toOptions(FIGURES);
+const KIND_OPTIONS = toOptions(FIGURE_KINDS);
+const FRAME_OPTIONS = toOptions(STREET_FRAMES);
 
 interface PanelProps {
   generator: GeneratorController;
@@ -34,7 +40,10 @@ export function StreetArt({
   const { state } = generator;
   const { design, patch, togglePin } = generator.getStyle("street");
   const fabric = getFabric(state);
-  const hasFigure = design.layout === "figure" || design.layout === "arch";
+  const kind = getFigureKind(design.figure);
+  const isEngraving = kind === "engraving" && !design.photoId;
+  const chooseFigure = (figure: FigureId) =>
+    patch(followFigure(design, figure, state.seed), { pin: "figure" });
   const pin = (key: StreetPinKey, name: string) => (
     <PinButton
       name={name}
@@ -80,30 +89,48 @@ export function StreetArt({
           }
         />
       </Section>
-      {hasFigure && (
+      {hasFigure(design.layout) && (
         <Section title="Figura">
           <OptionGroup
-            label="Imagem"
-            options={FIGURE_OPTIONS}
-            value={design.photoId ? null : design.figure}
+            label="Tipo"
+            columns={3}
+            options={KIND_OPTIONS}
+            value={design.photoId ? null : kind}
             action={pin("figure", "figura")}
-            onChange={(figure) =>
-              patch(followFigure(design, figure, state.seed), {
-                pin: "figure",
-              })
-            }
+            onChange={(next) => {
+              const first = FIGURES.find((figure) => figure.kind === next);
+              if (first && (next !== kind || design.photoId)) chooseFigure(first.id);
+            }}
           />
+          <OptionGroup
+            label="Imagem"
+            options={toOptions(FIGURES.filter((figure) => figure.kind === kind))}
+            value={design.photoId ? null : design.figure}
+            onChange={chooseFigure}
+          />
+          {design.layout === "emblem" && (
+            <OptionGroup
+              label="Moldura"
+              options={FRAME_OPTIONS}
+              value={design.frame}
+              action={pin("frame", "moldura")}
+              onChange={(frame) => patch({ frame }, { pin: "frame" })}
+            />
+          )}
           <PhotoPicker
             photoId={design.photoId}
             onChange={(photoId) => patch({ photoId })}
             onMessage={onMessage}
           />
-          <OptionGroup
-            label="Impressão"
-            options={TREATMENT_OPTIONS}
-            value={design.treatment}
-            onChange={(treatment) => patch({ treatment })}
-          />
+          {/* A gravura ja e feita de tracos: pontos por cima borrariam. */}
+          {!isEngraving && (
+            <OptionGroup
+              label="Impressão"
+              options={TREATMENT_OPTIONS}
+              value={design.treatment}
+              onChange={(treatment) => patch({ treatment })}
+            />
+          )}
         </Section>
       )}
       <Section title="Acabamento">

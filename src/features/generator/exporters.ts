@@ -34,7 +34,7 @@ export function getPrintedSides(state: GeneratorState) {
 /** O arquivo nao pode depender da pagina: as imagens viram data URI. */
 async function inlineImages(markup: string) {
   const hrefs = [
-    ...new Set([...markup.matchAll(/href="(blob:[^"]+)"/g)].map(([, href]) => href)),
+    ...new Set([...markup.matchAll(/href="(blob:[^"]+|\/figures\/[^"]+)"/g)].map(([, href]) => href)),
   ];
   const data = await Promise.all(
     hrefs.map(async (href) => [href, await fetch(href).then(toDataUrl)] as const),

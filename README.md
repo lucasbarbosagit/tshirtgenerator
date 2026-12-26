@@ -18,7 +18,7 @@ Six compositions with heavy typography, halftone images and solid color blocks.
 
 ### Streetwear
 
-Made for the back of the shirt: a tall serif or blackletter title, a statue, an angel or another figure, a script line across it and a small paragraph below. Four layouts, from a full back print to a small mark between the shoulders. Suggested phrases come in four tones: serious, faith, English and funny.
+Made for the back of the shirt: a tall serif or blackletter title, a statue, an angel or another figure, a script line across it and a small paragraph below. Five layouts, from a full back print to a small mark between the shoulders. *Emblem* sets the figure in a gothic arch, rays or a rose window; engraved figures take the accent color of the design. Suggested phrases come in four tones: serious, faith, English and funny.
 
 ![Streetwear designs on oversized, washed, raglan and colored shirts](docs/streetwear.png)
 
@@ -68,9 +68,10 @@ An empty shirt: add texts, images and icons as layers and arrange them.
 - **Three-step editor** — art, text and shirt, with fine adjustments under "Mais opções"
 - **Front and back** — front only, back only, back with a chest logo, or art on both sides
 - **Seeds** — the same number always brings back the same visual choices
-- **Layers** — every piece of every style can be moved, resized, rotated, recolored, reordered or hidden, and you can add your own texts, images and icons on top
+- **Layers** — every piece of every style can be moved, resized, rotated, recolored, dragged into a new order, hidden or removed (and brought back), and you can add your own texts, images and icons on top
 - **Editable art** — click any text or icon on the shirt to change it
 - **Print check** — warns when something leaves the print area, blends into the fabric or has too little resolution
+- **Print area** — pick the print shop limit (A4, A3, 32 × 46 cm or your own), see the real size in cm and shrink the art to fit
 - **Pinned choices** — keep the color or layout while generating new options
 - **Your photos** — converted to halftone or cut out on the device, never uploaded
 - **Loose subjects** — compositions with a floating image remove the background of your photo on their own, including drawings on a flat color; black hair on a black background gets its outline completed
@@ -156,6 +157,7 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Streetwear statue, public domain (CC0) from The Metropolitan Museum of Art: [Marble head of a youth](https://www.metmuseum.org/art/collection/search/248895)
 - Streetwear angels, public domain (CC0): two from The Metropolitan Museum of Art ([207512](https://commons.wikimedia.org/wiki/File:Angel_(one_of_a_pair)_MET_207512.jpg), [207508](https://commons.wikimedia.org/wiki/File:Angel_(one_of_a_pair)_MET_207508.jpg)) and the [Phipps-Loomis angel](https://commons.wikimedia.org/wiki/File:Phipps-Loomis_Angel,_Allegheny_Cemetery,_02.jpg) in Allegheny Cemetery
 - 80s outlines: Knewave, Racing Sans One and Monoton (SIL OFL 1.1)
+- Streetwear engraving of Saint Michael: made with Google Gemini, cut and recolored by `scripts/cut-engraving.py`
 - Streetwear outlines: Noto Serif Display, Grenze Gotisch and Mr Dafoe (SIL OFL 1.1)
 - Shirt photos: generated with AI; the colored ones are tinted from the white shirt
 - Look photos, [Pexels license](https://www.pexels.com/license/): [14123596](https://www.pexels.com/photo/man-in-white-t-shirt-14123596/), [8217535](https://www.pexels.com/photo/a-man-wearing-a-plain-white-shirt-and-denim-pants-8217535/), [39457678](https://www.pexels.com/photo/women-s-white-t-shirt-fashion-studio-shot-39457678/) and [13424783](https://www.pexels.com/photo/backview-of-stylish-man-13424783/), cropped so that no face is recognizable

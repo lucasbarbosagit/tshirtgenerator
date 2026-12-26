@@ -47,6 +47,9 @@ function reviveState(raw: unknown): GeneratorState | null {
     noBrand: raw.noBrand === true,
     shirtColor: oneOf(raw.shirtColor, ids(SHIRT_COLORS), "black"),
     fit: oneOf(raw.fit, ids(SHIRT_FITS), "regular"),
+    printArea: isRecord(raw.printArea)
+      ? { w: num(raw.printArea.w, 29, 5, 60), h: num(raw.printArea.h, 42, 5, 80) }
+      : null,
   };
   // Toda camiseta precisa de ao menos uma arte.
   if (state.kind !== "art" && state.other.kind !== "art") {

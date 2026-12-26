@@ -1,5 +1,6 @@
 import { listColors, type ArtPart } from "../art";
 import { Section, Slider } from "../controls";
+import { keepInside } from "../partBox";
 import { ART_WIDTH } from "../renderArt";
 import { TextFields } from "../TextFields";
 import { type GeneratorController } from "../useGeneratorState";
@@ -12,7 +13,9 @@ interface PartSettingsProps {
   generator: GeneratorController;
   part: ArtPart;
   isFresh: boolean;
+  artHeight: number;
   onSelectPart: (part: string | null) => void;
+  onRemovePart: (part: string) => void;
   onMessage: (message: string) => void;
 }
 
@@ -21,7 +24,9 @@ export function PartSettings({
   generator,
   part,
   isFresh,
+  artHeight,
   onSelectPart,
+  onRemovePart,
   onMessage,
 }: PartSettingsProps) {
   const { state, getEdit, editPart } = generator;
@@ -111,14 +116,20 @@ export function PartSettings({
             type="button"
             className="btn"
             onClick={() =>
-              editPart(part.id, { x: ART_WIDTH / 2 - (part.x + part.w / 2) })
+              editPart(
+                part.id,
+                keepInside(
+                  part,
+                  { x: ART_WIDTH / 2 - (part.x + part.w / 2), y: edit.y },
+                  artHeight,
+                ),
+              )
             }
           >
             Centralizar
           </button>
         )}
         {layer ? (
-          <>
             <button
               type="button"
               className="btn"
@@ -126,17 +137,6 @@ export function PartSettings({
             >
               Duplicar
             </button>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                generator.removeLayer(layer.id);
-                onSelectPart(null);
-              }}
-            >
-              Remover
-            </button>
-          </>
         ) : (
           <button
             type="button"
@@ -148,6 +148,14 @@ export function PartSettings({
           </button>
         )}
       </div>
+      <button
+        type="button"
+        className="btn"
+        title="Remover (Delete)"
+        onClick={() => onRemovePart(part.id)}
+      >
+        Remover
+      </button>
     </Section>
   );
 }

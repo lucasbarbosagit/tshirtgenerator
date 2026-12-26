@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { downloadBlob, drawArtCanvas } from "../exporters";
 import { showMainArt, showSide } from "../presets";
 import { getShirtColor } from "../mockups";
+import { getSheetWidth, STAGE_CM } from "../printSize";
 import { getShirtHex } from "../shirtColors";
 import { type GeneratorState, type Side } from "../types";
 import { ShirtViewer, type PrintArea } from "./ShirtViewer";
@@ -11,16 +12,14 @@ const TEXTURE_WIDTH = 1600;
 const PHOTO_SIZE = 2000;
 const PHOTO_BACKGROUND = "#e4e2de";
 
-// Escala de 50% vira uma estampa de 36 cm, tamanho comum em impressao. A tela
-// de referencia dos deslocamentos tem 578 px.
-const STAGE_CM = 72;
+// A tela de referencia dos deslocamentos tem 578 px.
 const CM_PER_PIXEL = STAGE_CM / 578;
 const PRINT_TOP: Record<Side, number> = { front: 62.6, back: 69.4 };
 
 const EMPTY: PrintArea = { centerX: 0, top: 0, width: 1, height: 1 };
 
 function getPrintArea(state: GeneratorState, ratio: number): PrintArea {
-  const width = (state.scale / 100) * STAGE_CM;
+  const width = getSheetWidth(state.scale);
   return {
     centerX: state.posX * CM_PER_PIXEL,
     top: PRINT_TOP[state.side] - state.posY * CM_PER_PIXEL,

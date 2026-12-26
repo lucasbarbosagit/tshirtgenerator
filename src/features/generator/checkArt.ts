@@ -1,7 +1,7 @@
 import { listColors, type ArtPart } from "./art";
 import { getContrast } from "./customColor";
 import { getShirtColor } from "./mockups";
-import { getPartBox } from "./partBox";
+import { getPartBox, getTurnedBox } from "./partBox";
 import {
   ART_WIDTH,
   createGetEdit,
@@ -9,22 +9,32 @@ import {
   type RenderedArt,
 } from "./renderArt";
 import { getShirtHex } from "./shirtColors";
+import { formatCm, getPrintSize, isTooBig } from "./printSize";
 import { type GeneratorState } from "./types";
 
 /** Abaixo disto a tinta se confunde com o tecido. */
 const MIN_CONTRAST = 1.7;
 /** Pontos da imagem por unidade da arte; menos que isto sai borrado. */
 const MIN_DENSITY = 2.5;
-/** Folga em volta da area de impressao. */
+/** Folga em volta da arte. */
 const MARGIN = 6;
 
 /** Problemas que dao para medir; se a arte e bonita, quem decide e a pessoa. */
 export function checkArt(
   state: GeneratorState,
-  { parts, height }: RenderedArt,
+  art: RenderedArt,
   layerImages: ArtAssets["layerImages"],
 ): string[] {
-  if (state.kind !== "art") return [];
+  const size = getPrintSize(state, art);
+  const { printArea } = state;
+  const overall =
+    size && printArea && isTooBig(size, printArea)
+      ? [
+          `A estampa mede ${formatCm(size)} e passa da área de impressão de ${formatCm(printArea)}. Ajuste em Camiseta.`,
+        ]
+      : [];
+  if (state.kind !== "art") return overall;
+  const { parts, height } = art;
   const getEdit = createGetEdit(state);
   const shirt = getShirtHex(getShirtColor(state));
 
@@ -44,22 +54,20 @@ export function checkArt(
     });
   };
 
-  return visible.flatMap((part, index) => {
+  const byPart = visible.flatMap((part, index) => {
     if (part.isBackdrop) return [];
     const edit = getEdit(part.id);
     const problems: string[] = [];
 
-    const { cx, cy, w, h, rotate } = boxOf(part);
-    const angle = (rotate * Math.PI) / 180;
-    const halfW = (Math.abs(w * Math.cos(angle)) + Math.abs(h * Math.sin(angle))) / 2;
-    const halfH = (Math.abs(w * Math.sin(angle)) + Math.abs(h * Math.cos(angle))) / 2;
+    const { w } = boxOf(part);
+    const box = getTurnedBox(part, edit ?? { x: 0, y: 0 });
     if (
-      cx - halfW < -MARGIN ||
-      cy - halfH < -MARGIN ||
-      cx + halfW > ART_WIDTH + MARGIN ||
-      cy + halfH > height + MARGIN
+      box.left < -MARGIN ||
+      box.top < -MARGIN ||
+      box.right > ART_WIDTH + MARGIN ||
+      box.bottom > height + MARGIN
     ) {
-      problems.push(`${part.label} passa da área de impressão e vai sair cortado.`);
+      problems.push(`${part.label} passa da borda da arte e vai sair cortado.`);
     }
 
     const inks = listColors(part.markup).map(
@@ -81,4 +89,5 @@ export function checkArt(
     }
     return problems;
   });
+  return [...overall, ...byPart];
 }

@@ -8,6 +8,7 @@ import {
   type ExportResult,
   type PngWidth,
 } from "./exporters";
+import { formatWidth, getSheetWidth } from "./printSize";
 import { STYLES } from "./styles";
 import { type GeneratorState } from "./types";
 
@@ -62,6 +63,16 @@ export function ExportSection({ state, onMessage }: ExportSectionProps) {
         value={width}
         onChange={setWidth}
       />
+      <p className="hint">
+        {sides
+          .map(({ side, scale }) => {
+            const sheet = getSheetWidth(scale);
+            const dpi = Math.round(width / (sheet / 2.54));
+            const name = side === "front" ? "Frente" : "Costas";
+            return `${name}: imprima o PNG com ${formatWidth(sheet)} de largura (${dpi} DPI).`;
+          })
+          .join(" ")}
+      </p>
       <label className="check-row">
         <input
           type="checkbox"

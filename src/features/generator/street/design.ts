@@ -4,11 +4,13 @@ import { type ImageId } from "../print/imagery";
 import { type Treatment } from "../print/tone";
 import { type Fabric } from "../shirtColors";
 import { type PartEdit } from "../types";
+import { STREET_FRAMES, type StreetFrame } from "./frames";
 
 export const STREET_LAYOUTS = [
   { id: "figure", label: "Figura" },
   { id: "stack", label: "Título" },
   { id: "arch", label: "Arco" },
+  { id: "emblem", label: "Emblema" },
   { id: "nape", label: "Nuca" },
 ] as const;
 export type StreetLayout = (typeof STREET_LAYOUTS)[number]["id"];
@@ -42,32 +44,42 @@ export const STREET_TONES = [
 ] as const;
 export type StreetTone = (typeof STREET_TONES)[number]["id"];
 
-/** As esculturas vem de arquivo; as outras o gerador ja desenha. */
+/** Esculturas e gravuras vem de arquivo; os simbolos o gerador ja desenha. */
 export const FIGURES = [
-  { id: "youth", label: "Estátua" },
-  { id: "bow", label: "Anjo" },
-  { id: "prayer", label: "Anjo em prece" },
-  { id: "scribe", label: "Anjo com livro" },
-  { id: "skull", label: "Caveira" },
-  { id: "eye", label: "Olho" },
-  { id: "flower", label: "Flor" },
+  { id: "scribe", label: "Anjo com livro", kind: "statue" },
+  { id: "youth", label: "Busto", kind: "statue" },
+  { id: "prayer", label: "Anjo em prece", kind: "statue" },
+  { id: "bow", label: "Anjo", kind: "statue" },
+  { id: "michael", label: "São Miguel", kind: "engraving" },
+  { id: "skull", label: "Caveira", kind: "symbol" },
+  { id: "eye", label: "Olho", kind: "symbol" },
+  { id: "flower", label: "Flor", kind: "symbol" },
 ] as const;
+export const FIGURE_KINDS = [
+  { id: "statue", label: "Estátua" },
+  { id: "engraving", label: "Gravura" },
+  { id: "symbol", label: "Símbolo" },
+] as const;
+export type FigureKind = (typeof FIGURE_KINDS)[number]["id"];
 export type FigureId = (typeof FIGURES)[number]["id"];
 
-/** As esculturas sao as melhores figuras do estilo: aparecem mais. */
+/** As melhores figuras do estilo aparecem mais; "bow" so sai escolhendo. */
 export const FIGURE_ROTATION: readonly FigureId[] = [
-  "youth",
-  "bow",
-  "skull",
   "scribe",
+  "michael",
+  "youth",
+  "skull",
+  "michael",
+  "scribe",
+  "eye",
   "youth",
   "prayer",
-  "eye",
   "flower",
 ];
 
-/** Fotos de esculturas em dominio publico (creditos no README). */
-const STATUES = {
+/** Fotos de esculturas em dominio publico (creditos no README) e gravuras. */
+const FILES = {
+  michael: "/figures/michael.webp",
   youth: "/figures/youth.webp",
   bow: "/figures/angel-bow.webp",
   prayer: "/figures/angel-prayer.webp",
@@ -79,7 +91,20 @@ export const getFigureSource = (
 ): { file: string } | { image: ImageId } =>
   id === "skull" || id === "eye" || id === "flower"
     ? { image: id }
-    : { file: STATUES[id] };
+    : { file: FILES[id] };
+
+/**
+ * Partes da gravura que levam a cor da arte (auréola, espada), em uma mascara
+ * do mesmo tamanho. Para somar uma gravura: os dois arquivos e uma linha em
+ * FIGURES, FILES, ACCENTS e COPY.
+ */
+const ACCENTS: Partial<Record<FigureId, string>> = {
+  michael: "/figures/michael-accent.webp",
+};
+export const getFigureAccent = (id: FigureId) => ACCENTS[id];
+
+export const getFigureKind = (id: FigureId): FigureKind =>
+  FIGURES.find((figure) => figure.id === id)?.kind ?? "statue";
 
 export interface StreetInks {
   main: string;
@@ -112,6 +137,7 @@ export const STREET_PIN_KEYS = [
   "figure",
   "font",
   "palette",
+  "frame",
 ] as const;
 export type StreetPinKey = (typeof STREET_PIN_KEYS)[number];
 
@@ -133,6 +159,8 @@ export interface StreetDesign extends StreetTexts {
   tone: StreetTone;
   font: StreetFont;
   script: StreetScript;
+  /** Moldura da composicao Emblema. */
+  frame: StreetFrame;
   palette: string;
   wear: number;
   pinned: StreetPinKey[];
@@ -157,6 +185,10 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     bow: [
       copy("Non angli", "sed angeli", "Não anglos, mas anjos. Papa Gregório Magno, segundo Beda, o Venerável."),
       copy("Todo anjo", "é terrível", "Ein jeder Engel ist schrecklich. Rilke, Elegias de Duíno, I. 1923"),
+    ],
+    michael: [
+      copy("Quis ut Deus", "Quem como Deus?", "O significado do nome Miguel, em latim, como aparece no escudo do arcanjo."),
+      copy("Arcanjo Miguel", "Príncipe da milícia", "Princeps militiae caelestis: comandante do exército celeste."),
     ],
     prayer: [
       copy("Ora et labora", "reza e trabalha", "Lema ligado à ordem de São Bento."),
@@ -187,6 +219,10 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     bow: [
       copy("Não temais", "Lucas 2:10", "E o anjo lhes disse: Não temais, porque eis aqui vos trago novas de grande alegria."),
       copy("Guardado", "Salmo 91", "Porque aos seus anjos dará ordem a teu respeito, para te guardarem em todos os teus caminhos."),
+    ],
+    michael: [
+      copy("São Miguel", "Defendei-nos no combate", "Oração a São Miguel Arcanjo. Papa Leão XIII"),
+      copy("Batalha no céu", "Apocalipse 12:7", "Miguel e os seus anjos batalhavam contra o dragão."),
     ],
     prayer: [
       copy("Vigiai e orai", "Mateus 26:41", "O espírito está pronto, mas a carne é fraca."),
@@ -219,6 +255,10 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Better angels", "of our nature", "Abraham Lincoln, first inaugural address. 1861"),
       copy("Fear not", "Luke 2:10", "For, behold, I bring you good tidings of great joy."),
     ],
+    michael: [
+      copy("Archangel Michael", "Defend us in battle", "And there was war in heaven. Revelation 12:7"),
+      copy("War in heaven", "Revelation 12:7", "Michael and his angels fought against the dragon."),
+    ],
     prayer: [
       copy("Fools rush in", "where angels fear to tread", "Alexander Pope, An Essay on Criticism. 1711"),
       copy("Amazing grace", "how sweet the sound", "John Newton, Olney Hymns. 1779"),
@@ -248,6 +288,10 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     bow: [
       copy("Anjo da guarda", "fazendo hora extra", "Pediu aumento duas vezes só este mês."),
       copy("Santo", "do pau oco", "Por fora, uma beleza."),
+    ],
+    michael: [
+      copy("Hoje não", "Satanás", "Tente de novo amanhã."),
+      copy("Sai de baixo", "que ele tá armado", "Plantão 24 horas, de domingo a domingo."),
     ],
     prayer: [
       copy("Haja paciência", "amém", "Pedido feito de segunda a sexta, às 7h."),
@@ -309,13 +353,23 @@ export function replaceHook(current: StreetTexts, hook: string): StreetTexts {
   return { hook, cursive: drop("cursive"), passage: drop("passage") };
 }
 
-/** Composicoes que ficam boas com esse titulo. */
-export function getFittingStreetLayouts(hook: string): StreetLayout[] {
+export const hasFigure = (layout: StreetLayout) =>
+  layout === "figure" || layout === "arch" || layout === "emblem";
+
+/** Composicoes que ficam boas com esse titulo e essa figura. */
+export function getFittingStreetLayouts(
+  hook: string,
+  figure: FigureId,
+): StreetLayout[] {
   const text = hook.trim();
+  // A gravura e a estrela da arte: so onde ela sai grande.
+  if (getFigureKind(figure) === "engraving") {
+    return ["emblem", "emblem", "arch"];
+  }
   return [
     "figure",
     ...(/\s/.test(text) ? (["stack"] as const) : []),
-    ...(text.length <= 16 ? (["arch"] as const) : []),
+    ...(text.length <= 16 ? (["arch", "emblem"] as const) : []),
     "nape",
   ];
 }
@@ -326,7 +380,7 @@ export function pickStreetDesign(
 ): StreetDesign {
   const random = createRandom(seed + 61);
   // Todos os sorteios acontecem sempre, para fixar um item nao mudar os outros.
-  const rolls = Array.from({ length: 5 }, () => random());
+  const rolls = Array.from({ length: 6 }, () => random());
   const pick = <T>(items: readonly T[], roll: number) =>
     items[Math.floor(roll * items.length)];
   const keep = (key: StreetPinKey) => current?.pinned.includes(key) ?? false;
@@ -339,7 +393,7 @@ export function pickStreetDesign(
       ? current
       : pickStreetCopy(figure, tone, Math.floor(rolls[1] * 1000));
   // A composicao da nuca nao tem figura: sai menos.
-  const layouts = getFittingStreetLayouts(texts.hook);
+  const layouts = getFittingStreetLayouts(texts.hook, figure);
   return {
     hook: texts.hook,
     cursive: texts.cursive,
@@ -351,12 +405,19 @@ export function pickStreetDesign(
     layout:
       current && keep("layout")
         ? current.layout
-        : pick(["figure", ...layouts] as const, rolls[2]),
+        : pick(layouts[0] === "figure" ? (["figure", ...layouts] as const) : layouts, rolls[2]),
     font:
       current && keep("font")
         ? current.font
-        : pick(["tall", "tall", "gothic"] as const, rolls[3]),
+        : pick(
+            getFigureKind(figure) === "engraving"
+              ? (["gothic", "gothic", "tall", "serif"] as const)
+              : (["tall", "tall", "gothic"] as const),
+            rolls[3],
+          ),
     script: current?.script ?? "script",
+    frame:
+      current && keep("frame") ? current.frame : pick(STREET_FRAMES, rolls[5]).id,
     palette:
       current && keep("palette")
         ? current.palette

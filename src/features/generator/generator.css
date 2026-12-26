@@ -542,6 +542,72 @@
   gap: 6px;
 }
 
+.parts-list[data-dragging] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.parts-list li {
+  position: relative;
+}
+
+.parts-list li[data-dragged] {
+  opacity: 0.4;
+}
+
+.parts-list li[data-drop]::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
+}
+
+.parts-list li[data-drop="after"]::before {
+  top: auto;
+  bottom: -1px;
+}
+
+.drag-handle {
+  width: 20px;
+  line-height: 28px;
+  text-align: center;
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.removed-parts > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.print-area {
+  position: relative;
+}
+
+.print-area > div {
+  position: absolute;
+  border: 1px dashed #fff;
+  outline: 1px dashed rgb(0 0 0 / 60%);
+}
+
+.print-area span {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  padding: 2px 5px;
+  background: rgb(0 0 0 / 75%);
+  color: #fff;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
 .parts-list li[data-hidden] .part-row {
   color: var(--text-muted);
 }
@@ -927,15 +993,30 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  min-height: 0;
   padding: 16px;
+  container-type: size;
   background: repeating-conic-gradient(#3d5a4a 0 25%, #34503f 0 50%) 0 0 / 24px 24px;
 }
 
 .cutout-stage canvas {
-  max-width: 100%;
-  max-height: 100%;
-  cursor: crosshair;
+  height: auto;
+  cursor: none;
   touch-action: none;
+}
+
+.brush-cursor {
+  position: fixed;
+  aspect-ratio: 1;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  outline: 1px solid rgb(0 0 0 / 70%);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.brush-cursor[data-tool="erase"] {
+  border-color: var(--accent);
 }
 
 .cutout-tools {

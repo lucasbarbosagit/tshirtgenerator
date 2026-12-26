@@ -4,6 +4,7 @@ import { Section } from "../controls";
 import { Warnings } from "../panelParts";
 import { type GeneratorController } from "../useGeneratorState";
 import { createIconLayer, createTextLayer, type Layer } from "./layer";
+import { LayerList } from "./LayerList";
 import { PartSettings } from "./PartSettings";
 
 interface LayersPanelProps {
@@ -12,6 +13,8 @@ interface LayersPanelProps {
   parts: ArtPart[];
   selectedPart: string | null;
   onSelectPart: (part: string | null) => void;
+  onRemovePart: (part: string) => void;
+  artHeight: number;
   warnings: string[];
   isLoading: boolean;
   onAddImages: (files: File[]) => void;
@@ -23,6 +26,8 @@ export function LayersPanel({
   parts,
   selectedPart,
   onSelectPart,
+  onRemovePart,
+  artHeight,
   warnings,
   isLoading,
   onAddImages,
@@ -32,19 +37,15 @@ export function LayersPanel({
   /** Texto recem criado: ja abre pronto para digitar. */
   const [freshId, setFreshId] = useState<string | null>(null);
   const { state, getEdit } = generator;
-  const selected = parts.find((part) => part.id === selectedPart);
+  const selected = parts.find(
+    ({ id }) => id === selectedPart && !getEdit(id).isRemoved,
+  );
   const isBlank = state.style === "blank";
 
   const add = (layer: Layer) => {
     generator.addLayer(layer);
     setFreshId(layer.id);
     onSelectPart(layer.id);
-  };
-
-  const swap = (from: number, to: number) => {
-    const ids = parts.map(({ id }) => id);
-    [ids[from], ids[to]] = [ids[to], ids[from]];
-    generator.setOrder(ids);
   };
 
   return (
@@ -100,57 +101,13 @@ export function LayersPanel({
             Comece com um texto ou uma imagem. Depois é só arrastar na camiseta.
           </p>
         ) : (
-          <ul className="parts-list" aria-label="Camadas, da frente para trás">
-            {parts
-              .map((part, i) => {
-                const isHidden = getEdit(part.id).isHidden ?? false;
-                return (
-                  <li key={part.id} data-hidden={isHidden || undefined}>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      aria-pressed={!isHidden}
-                      aria-label={`${isHidden ? "Mostrar" : "Esconder"} ${part.label}`}
-                      title={isHidden ? "Mostrar" : "Esconder"}
-                      onClick={() =>
-                        generator.editPart(part.id, { isHidden: !isHidden })
-                      }
-                    >
-                      {isHidden ? "○" : "●"}
-                    </button>
-                    <button
-                      type="button"
-                      className="part-row"
-                      aria-pressed={part.id === selectedPart}
-                      onClick={() => onSelectPart(part.id)}
-                    >
-                      {part.label}
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      aria-label={`Trazer ${part.label} para frente`}
-                      title="Trazer para frente"
-                      disabled={i === parts.length - 1}
-                      onClick={() => swap(i, i + 1)}
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      aria-label={`Mandar ${part.label} para trás`}
-                      title="Mandar para trás"
-                      disabled={i === 0}
-                      onClick={() => swap(i, i - 1)}
-                    >
-                      ↓
-                    </button>
-                  </li>
-                );
-              })
-              .reverse()}
-          </ul>
+          <LayerList
+            generator={generator}
+            parts={parts}
+            selectedPart={selectedPart}
+            onSelectPart={onSelectPart}
+            onRemove={onRemovePart}
+          />
         )}
         <Warnings items={warnings} />
       </Section>
@@ -160,7 +117,9 @@ export function LayersPanel({
           generator={generator}
           part={selected}
           isFresh={selected.id === freshId}
+          artHeight={artHeight}
           onSelectPart={onSelectPart}
+          onRemovePart={onRemovePart}
           onMessage={onMessage}
         />
       )}

@@ -10,7 +10,9 @@ import { LayersPanel } from "./layers/LayersPanel";
 import { useAddImage } from "./layers/useAddImage";
 import { LookView } from "./looks/LookView";
 import { getMockup } from "./mockups";
-import { getArtName, renderArt } from "./renderArt";
+import { formatCm, getPrintSize, type PrintSize } from "./printSize";
+import { ART_WIDTH, getArtName, renderArt } from "./renderArt";
+import { type PrintArea } from "./types";
 import { type GeneratorController } from "./useGeneratorState";
 import { type StepId } from "./steps";
 import { useZoomPan } from "./useZoomPan";
@@ -37,6 +39,37 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "look", label: "Look" },
   { id: "3d", label: "3D" },
 ];
+
+/** Contorno do limite da estamparia, em volta do que leva tinta. */
+function PrintAreaFrame({
+  size: { box, cmPerUnit },
+  area,
+  artHeight,
+}: {
+  size: PrintSize;
+  area: PrintArea;
+  artHeight: number;
+}) {
+  const w = area.w / cmPerUnit;
+  const h = area.h / cmPerUnit;
+  return (
+    <div
+      className="print-area"
+      style={{ aspectRatio: ART_WIDTH / artHeight }}
+    >
+      <div
+        style={{
+          left: `${((box.x + box.w / 2 - w / 2) / ART_WIDTH) * 100}%`,
+          top: `${((box.y + box.h / 2 - h / 2) / artHeight) * 100}%`,
+          width: `${(w / ART_WIDTH) * 100}%`,
+          height: `${(h / artHeight) * 100}%`,
+        }}
+      >
+        <span>{formatCm(area)}</span>
+      </div>
+    </div>
+  );
+}
 
 interface GeneratorWorkspaceProps {
   generator: GeneratorController;
@@ -73,6 +106,7 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
     () => checkArt(state, art, assets.layerImages),
     [art, assets, state],
   );
+  const printSize = useMemo(() => getPrintSize(state, art), [art, state]);
   // Objeto estavel: o React so reescreve o SVG quando a arte muda.
   const artHtml = useMemo(() => ({ __html: art.markup }), [art.markup]);
 
@@ -105,12 +139,14 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
     setMessage,
   );
 
-  /** Camada da pessoa sai; peca do estilo so se esconde. */
+  /** Camada da pessoa sai de vez; peca do estilo pode ser devolvida. */
+  const removePart = (id: string) => {
+    if (isLayer(id)) generator.removeLayer(id);
+    else generator.editPart(id, { isHidden: true, isRemoved: true });
+    if (id === selectedPart) setSelectedPart(null);
+  };
   const removeSelected = () => {
-    if (!isEditing || !selectedPart) return;
-    if (isLayer(selectedPart)) generator.removeLayer(selectedPart);
-    else generator.editPart(selectedPart, { isHidden: true });
-    setSelectedPart(null);
+    if (isEditing && selectedPart) removePart(selectedPart);
   };
 
   useEffect(() => {
@@ -206,6 +242,7 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
         step={step}
         onStepChange={setStep}
         warnings={warnings}
+        printSize={printSize}
         onMessage={setMessage}
       />
 
@@ -392,6 +429,15 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
                 dangerouslySetInnerHTML={artHtml}
               />
             </div>
+            {state.printArea && printSize && (isEditing || step === "shirt") && (
+              <div className="art-overlay" style={artPlacement}>
+                <PrintAreaFrame
+                  size={printSize}
+                  area={state.printArea}
+                  artHeight={art.height}
+                />
+              </div>
+            )}
             {!isEditing && (
               <div className="handles-overlay" style={artPlacement}>
                 <TextHotspots
@@ -442,6 +488,8 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
             parts={art.parts}
             selectedPart={selectedPart}
             onSelectPart={setSelectedPart}
+            onRemovePart={removePart}
+            artHeight={art.height}
             warnings={warnings}
             isLoading={isLoading}
             onAddImages={(files) => void addImages(files)}

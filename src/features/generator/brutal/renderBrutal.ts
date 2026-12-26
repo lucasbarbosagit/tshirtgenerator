@@ -528,6 +528,10 @@ export function renderBrutal({
     colors,
     type: (fill, extra) => ({ font: design.font, fill, ...extra }),
     image: (rect, color, ink, options = {}) =>
+      // Nos pontos, preto e falta de tinta: o fundo mantido viraria tecido.
+      (photo && !cut && design.backdrop === "keep" && ink === "light" && options.shape !== "circle"
+        ? block(rect.x + 0.8, rect.y + 0.8, rect.w - 1.6, rect.h - 1.6, colors.dark)
+        : "") +
       screenPrint(map, rect, {
         color,
         // As tintas trocaram de papel: sem isto a imagem sairia em negativo.

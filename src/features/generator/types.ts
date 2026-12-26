@@ -39,6 +39,8 @@ export interface PartEdit extends Offset {
   /** Em graus. */
   rotate?: number;
   isHidden?: boolean;
+  /** Fora da lista de camadas, mas da para devolver. Vem com `isHidden`. */
+  isRemoved?: boolean;
   /** Cor original para a cor escolhida. */
   colors?: Partial<Record<string, string>>;
 }
@@ -57,6 +59,12 @@ export interface SideDesign extends Designs {
   orders: Partial<Record<string, string[]>>;
 }
 
+/** Tamanho maximo que a estamparia imprime, em cm. */
+export interface PrintArea {
+  w: number;
+  h: number;
+}
+
 /** O lado em edicao fica na raiz; o outro aguarda em `other`. */
 export interface GeneratorState extends SideDesign {
   designId: string;
@@ -66,6 +74,8 @@ export interface GeneratorState extends SideDesign {
   noBrand: boolean;
   shirtColor: ShirtColorId;
   fit: ShirtFit;
+  /** null: sem limite. */
+  printArea: PrintArea | null;
 }
 
 export interface GalleryEntry {

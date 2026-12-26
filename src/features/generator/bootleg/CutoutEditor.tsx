@@ -16,6 +16,8 @@ const TOOLS: { value: Tool; label: string }[] = [
 ];
 
 const UNDO_LIMIT = 12;
+const MIN_SIZE = 1;
+const MAX_SIZE = 25;
 
 interface CutoutEditorProps {
   photo: BootPhoto;
@@ -48,12 +50,16 @@ export function CutoutEditor({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const viewRef = useRef<HTMLCanvasElement>(null);
   const editRef = useRef<EditableCutout | null>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
   const undoRef = useRef<HTMLCanvasElement[]>([]);
+  const redoRef = useRef<HTMLCanvasElement[]>([]);
   const lastRef = useRef<{ x: number; y: number } | null>(null);
   const [tool, setTool] = useState<Tool>("restore");
   const [size, setSize] = useState(6);
   const [isReady, setIsReady] = useState(false);
   const [undoCount, setUndoCount] = useState(0);
+  const [redoCount, setRedoCount] = useState(0);
+  const [shape, setShape] = useState({ width: 1, height: 1 });
   const [isSaving, setIsSaving] = useState(false);
 
   const redraw = () => {
@@ -85,6 +91,7 @@ export function CutoutEditor({
         editRef.current = edit;
         view.width = edit.original.width;
         view.height = edit.original.height;
+        setShape({ width: view.width, height: view.height });
         redraw();
         setIsReady(true);
       })
@@ -134,12 +141,44 @@ export function CutoutEditor({
     redraw();
   };
 
-  const undo = () => {
-    const previous = undoRef.current.pop();
-    if (!previous || !editRef.current) return;
-    editRef.current.mask = previous;
+  const syncHistory = () => {
     setUndoCount(undoRef.current.length);
+    setRedoCount(redoRef.current.length);
+  };
+
+  /** Troca o recorte atual pelo ultimo de uma pilha e guarda ele na outra. */
+  const step = (from: HTMLCanvasElement[], to: HTMLCanvasElement[]) => {
+    // Desfazer no meio de um traco deixaria metade dele para tras.
+    const next = lastRef.current ? undefined : from.pop();
+    if (!next || !editRef.current) return;
+    to.push(editRef.current.mask);
+    editRef.current.mask = next;
+    syncHistory();
     redraw();
+  };
+  const undo = () => step(undoRef.current, redoRef.current);
+  const redo = () => step(redoRef.current, undoRef.current);
+
+  /** Circulo do tamanho exato do pincel, acompanhando o ponteiro. */
+  const placeCursor = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const cursor = cursorRef.current;
+    if (!cursor) return;
+    cursor.hidden = false;
+    cursor.style.left = `${event.clientX}px`;
+    cursor.style.top = `${event.clientY}px`;
+    const box = event.currentTarget.getBoundingClientRect();
+    cursor.style.width = `${(Math.max(box.width, box.height) * size) / 100}px`;
+  };
+  const hideCursor = () => {
+    if (cursorRef.current) cursorRef.current.hidden = true;
+  };
+  const resize = (next: number) => {
+    const value = Math.max(MIN_SIZE, Math.min(MAX_SIZE, next));
+    setSize(value);
+    const cursor = cursorRef.current;
+    if (cursor && !cursor.hidden) {
+      cursor.style.width = `${(parseFloat(cursor.style.width) / size) * value}px`;
+    }
   };
 
   const save = async () => {
@@ -162,10 +201,16 @@ export function CutoutEditor({
       onClose={onClose}
       onKeyDown={(event) => {
         event.stopPropagation();
-        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+        const key = event.key.toLowerCase();
+        if (event.ctrlKey || event.metaKey) {
+          if (key !== "z" && key !== "y") return;
           event.preventDefault();
-          undo();
+          if (key === "y" || event.shiftKey) redo();
+          else undo();
+          return;
         }
+        if (key === "[") resize(size - 1);
+        if (key === "]") resize(size + 1);
       }}
     >
       <div className="cutout-stage">
@@ -173,6 +218,10 @@ export function CutoutEditor({
         <canvas
           ref={viewRef}
           hidden={!isReady}
+          style={{
+            // Foto pequena cresce ate encher o espaco: da para pintar com calma.
+            width: `min(100cqw, calc(100cqh * ${shape.width / shape.height}))`,
+          }}
           aria-label="Pinte sobre a foto para corrigir o recorte"
           onPointerDown={(event) => {
             if (event.button !== 0 || !editRef.current) return;
@@ -181,26 +230,59 @@ export function CutoutEditor({
               ...undoRef.current,
               copyCanvas(editRef.current.mask),
             ].slice(-UNDO_LIMIT);
-            setUndoCount(undoRef.current.length);
+            redoRef.current = [];
+            syncHistory();
             lastRef.current = null;
+            placeCursor(event);
             paint(toImage(event));
           }}
           onPointerMove={(event) => {
+            placeCursor(event);
             if (lastRef.current) paint(toImage(event));
           }}
-          onPointerUp={() => {
+          onPointerUp={(event) => {
             lastRef.current = null;
+            if (event.pointerType !== "mouse") hideCursor();
           }}
           onPointerCancel={() => {
             lastRef.current = null;
+            hideCursor();
           }}
+          onPointerLeave={hideCursor}
         />
       </div>
+      <div
+        ref={cursorRef}
+        className="brush-cursor"
+        data-tool={tool}
+        aria-hidden="true"
+        hidden
+      />
       <div className="cutout-tools">
         <h2>Corrigir recorte</h2>
         <p className="hint">
           Pinte por cima da foto. A parte apagada é o que foi removido.
         </p>
+        <div className="button-row">
+          <button
+            type="button"
+            className="btn"
+            disabled={undoCount === 0}
+            title="Desfazer (Ctrl+Z)"
+            onClick={undo}
+          >
+            ↶ Desfazer
+          </button>
+          <button
+            type="button"
+            className="btn"
+            disabled={redoCount === 0}
+            title="Refazer (Ctrl+Shift+Z)"
+            onClick={redo}
+          >
+            ↷ Refazer
+          </button>
+        </div>
         <OptionGroup
           label="Pincel"
           options={TOOLS}
@@ -209,19 +291,12 @@ export function CutoutEditor({
         />
         <Slider
           label="Tamanho"
-          min={1}
-          max={25}
+          min={MIN_SIZE}
+          max={MAX_SIZE}
           value={size}
-          onChange={setSize}
+          onChange={resize}
         />
-        <button
-          type="button"
-          className="btn"
-          disabled={undoCount === 0}
-          onClick={undo}
-        >
-          ↶ Desfazer
-        </button>
+        <p className="hint">No teclado, [ diminui e ] aumenta o pincel.</p>
         <div className="button-row">
           <button type="button" className="btn" onClick={onClose}>
             Cancelar

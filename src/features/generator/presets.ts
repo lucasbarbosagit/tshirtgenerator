@@ -52,6 +52,7 @@ export function createInitialState(seed = 20371): GeneratorState {
     noBrand: false,
     shirtColor: "black",
     fit: "regular",
+    printArea: null,
   };
 }
 

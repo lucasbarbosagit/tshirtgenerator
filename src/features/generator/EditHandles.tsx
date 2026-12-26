@@ -5,7 +5,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { type ArtPart } from "./art";
-import { getPartBox, getPartStyle } from "./partBox";
+import { getPartBox, getPartStyle, keepInside } from "./partBox";
 import { ART_WIDTH } from "./renderArt";
 import { type Offset, type PartEdit } from "./types";
 import { type GeneratorController } from "./useGeneratorState";
@@ -119,7 +119,11 @@ export function EditHandles({
       if (near.x !== guides.x || near.y !== guides.y) setGuides(near);
       editPart(
         part.id,
-        { x: near.x ? toCenterX : x, y: near.y ? toCenterY : y },
+        keepInside(
+          part,
+          { x: near.x ? toCenterX : x, y: near.y ? toCenterY : y },
+          artHeight,
+        ),
         tag,
       );
       return;
@@ -147,16 +151,20 @@ export function EditHandles({
     setGuides({ x: false, y: false });
   };
 
-  const nudge = (event: ReactKeyboardEvent, part: string) => {
+  const nudge = (event: ReactKeyboardEvent, part: ArtPart) => {
     const arrow = ARROWS[event.key];
     if (!arrow) return;
     event.preventDefault();
-    const { x, y } = getEdit(part);
+    const { x, y } = getEdit(part.id);
     const step = event.shiftKey ? 10 : 1;
     editPart(
-      part,
-      { x: x + arrow.x * step, y: y + arrow.y * step },
-      `nudge:${part}`,
+      part.id,
+      keepInside(
+        part,
+        { x: x + arrow.x * step, y: y + arrow.y * step },
+        artHeight,
+      ),
+      `nudge:${part.id}`,
     );
   };
 
@@ -191,7 +199,7 @@ export function EditHandles({
           onPointerUp={end}
           onPointerCancel={end}
           onDoubleClick={(event) => onEditText(part, event.currentTarget)}
-          onKeyDown={(event) => nudge(event, part.id)}
+          onKeyDown={(event) => nudge(event, part)}
         >
           <span>{part.label}</span>
         </button>

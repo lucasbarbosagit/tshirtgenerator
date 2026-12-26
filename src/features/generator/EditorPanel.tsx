@@ -8,6 +8,8 @@ import { EightiesArt, EightiesText } from "./eighties/EightiesPanel";
 import { ExportSection } from "./ExportSection";
 import { MetalArt, MetalText } from "./metal/MetalPanel";
 import { MoreOptions, Swatches, Warnings } from "./panelParts";
+import { PrintAreaSection } from "./PrintAreaSection";
+import { type PrintSize } from "./printSize";
 import { getMockup, getShirtColor } from "./mockups";
 import { SHIRT_COLORS, SHIRT_FITS, type ShirtColorId } from "./shirtColors";
 import { PLACEMENTS, showMainArt } from "./presets";
@@ -67,6 +69,7 @@ interface EditorPanelProps {
   onStepChange: (step: StepId) => void;
   /** O que pode atrapalhar a impressao. */
   warnings: string[];
+  printSize: PrintSize | null;
   onMessage: (message: string) => void;
 }
 
@@ -75,6 +78,7 @@ export function EditorPanel({
   step,
   onStepChange,
   warnings,
+  printSize,
   onMessage,
 }: EditorPanelProps) {
   const { state } = generator;
@@ -160,6 +164,7 @@ export function EditorPanel({
           <ShirtStep
             generator={generator}
             warnings={warnings}
+            printSize={printSize}
             onMessage={onMessage}
           />
         )}
@@ -211,8 +216,12 @@ function OtherSideNotice({ generator }: { generator: GeneratorController }) {
 function ShirtStep({
   generator,
   warnings,
+  printSize,
   onMessage,
-}: Pick<EditorPanelProps, "generator" | "warnings" | "onMessage">) {
+}: Pick<
+  EditorPanelProps,
+  "generator" | "warnings" | "printSize" | "onMessage"
+>) {
   const { state, patch } = generator;
   const isRaglan = state.fit === "raglan";
   const side = state.side === "front" ? "de frente" : "de costas";
@@ -257,6 +266,7 @@ function ShirtStep({
           value={generator.placement}
           onChange={generator.setPlacement}
         />
+        <PrintAreaSection generator={generator} size={printSize} />
         {state.kind !== "none" && (
           <MoreOptions>
             <Slider

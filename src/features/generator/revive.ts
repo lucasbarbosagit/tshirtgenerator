@@ -57,6 +57,7 @@ export function reviveEdit(raw: unknown): PartEdit {
       ? {}
       : { rotate: num(raw.rotate, 0, -180, 180) }),
     ...(raw.isHidden === true ? { isHidden: true } : {}),
+    ...(raw.isRemoved === true ? { isHidden: true, isRemoved: true } : {}),
     ...(colors.length > 0 ? { colors: Object.fromEntries(colors) } : {}),
   };
 }
