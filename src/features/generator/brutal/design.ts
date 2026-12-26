@@ -44,6 +44,18 @@ export const getPalette = (id: string) =>
     accent,
   }));
 
+/** Fundo da foto enviada: "auto" tira so onde a composicao pede. */
+export const BACKDROPS = ["auto", "remove", "keep"] as const;
+export type Backdrop = (typeof BACKDROPS)[number];
+
+// Nestas, a imagem fica solta por cima de outras pecas ou direto no tecido.
+const LOOSE: CompositionId[] = ["eco", "torre", "alerta"];
+
+export const needsCutout = ({ photoId, backdrop, composition }: BrutalDesign) =>
+  photoId !== null &&
+  (backdrop === "remove" ||
+    (backdrop === "auto" && LOOSE.includes(composition)));
+
 export const PIN_KEYS = [
   "text",
   "composition",
@@ -53,6 +65,9 @@ export const PIN_KEYS = [
   "treatment",
 ] as const;
 export type PinKey = (typeof PIN_KEYS)[number];
+
+export const SUBJECTS = ["auto", "person", "object"] as const;
+export type Subject = (typeof SUBJECTS)[number];
 
 export interface BrutalDesign {
   title: string;
@@ -69,6 +84,9 @@ export interface BrutalDesign {
   image: ImageId;
   /** Foto enviada; quando existe, substitui a imagem do gerador. */
   photoId: string | null;
+  backdrop: Backdrop;
+  /** O que procurar na foto ao tirar o fundo. */
+  subject: Subject;
   imageZoom: number;
   imageX: number;
   imageY: number;
@@ -199,6 +217,8 @@ export function pickDesign(seed: number, current?: BrutalDesign): BrutalDesign {
     composition: keep("composition") && current ? current.composition : composition,
     image,
     photoId: current?.photoId ?? null,
+    backdrop: current?.backdrop ?? "auto",
+    subject: current?.subject ?? "auto",
     imageZoom: current?.photoId || keep("image") ? (current?.imageZoom ?? 1) : 1,
     imageX: current?.photoId || keep("image") ? (current?.imageX ?? 0) : 0,
     imageY: current?.photoId || keep("image") ? (current?.imageY ?? 0) : 0,

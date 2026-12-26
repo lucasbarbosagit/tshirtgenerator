@@ -57,7 +57,8 @@ export function useArtAssets(
   state: GeneratorState,
   size: CutoutSize,
 ): ArtAssets {
-  const { photoId, cutouts, layers } = getNeeds(state);
+  // Sem isto a lista de recortes seria outra a cada desenho da tela.
+  const { photoId, cutouts, layers } = useMemo(() => getNeeds(state), [state]);
   const photo = usePhoto(photoId);
   const version = useSyncExternalStore(subscribeCutouts, getCutoutVersion);
 

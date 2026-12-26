@@ -1025,6 +1025,38 @@
   pointer-events: auto;
 }
 
+/* ─── Look: a camiseta vestida ─── */
+.look-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+}
+
+.look-photo {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.look-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.look-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+}
+
 .toolbar > .primary {
   margin-left: 8px;
 }

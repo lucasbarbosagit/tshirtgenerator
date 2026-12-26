@@ -107,7 +107,8 @@ export interface StyleModule<D extends StyleDesign> {
   write?: (design: D, field: string, value: string) => Partial<D> | null;
 
   getPhotoId: (design: D) => string | null;
-  getCutouts?: (design: D) => BootPhoto[];
+  /** Fotos sem fundo; null quando a arte nao usa nenhuma. */
+  getCutouts?: (design: D) => BootPhoto[] | null;
   render: (design: D, input: RenderInput) => StyleArt;
   /** Cores do logo pequeno do peito. */
   getLogoInks: (design: D, fabric: Fabric) => { text: string; accent: string };

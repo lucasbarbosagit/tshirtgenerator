@@ -51,7 +51,9 @@ function liftShadows(
   return tone.map((value, i) => {
     const local = Math.max(0.04, Math.min(0.96, around[i]));
     const power = Math.max(0.42, Math.min(1, Math.log(TARGET) / Math.log(local)));
-    return value ** (1 + (power - 1) * strength);
+    // Fundo quase preto continua preto: clarear ali so levanta granulado.
+    const toe = Math.max(0, Math.min(1, (value - 0.03) / 0.09));
+    return value ** (1 + (power - 1) * strength * toe);
   });
 }
 

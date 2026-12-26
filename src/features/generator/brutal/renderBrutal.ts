@@ -6,6 +6,7 @@ import {
   type CompositionId,
   type Palette,
 } from "./design";
+import { type CutoutImage } from "../bootleg/renderBootleg";
 import { getContrast } from "../customColor";
 import { drawIcon } from "../print/icons";
 import { getImage } from "../print/imagery";
@@ -43,6 +44,8 @@ export interface BrutalInput {
   /** Assinatura; vazia quando a pessoa escolhe "sem marca". */
   brand: string;
   photo: ToneMap | null;
+  /** A mesma foto sem fundo, quando a composicao pede. */
+  cutouts?: CutoutImage[];
   fabric: Fabric;
   /** Versao leve para miniaturas. */
   draft?: boolean;
@@ -68,13 +71,18 @@ interface Kit {
     options?: { extraZoom?: number; shape?: CutShape; pitch?: number },
   ) => string;
   cutout: (rect: Rect, color: string, shape?: CutShape) => string;
+  /** Foto com fundo, que ocupa o quadro inteiro. */
   isPhoto: boolean;
+  /** Foto da pessoa, ja sem fundo. */
+  isCutout: boolean;
   /** Variacao sorteada pela seed: 0 ou 1. */
   flip: boolean;
   /** Cor clara demais para ficar solta no tecido branco. */
   isPale: boolean;
   /** Tinta que se le em cima da cor de destaque. */
   onAccent: string;
+  /** Fundo de cor da imagem. */
+  accentBlock: (rect: Rect) => string;
   imageOnAccent: (rect: Rect, options?: Parameters<Kit["image"]>[3]) => string;
   add: AddPart;
   /** Sem frase, a peca some em vez de repetir o titulo. */
@@ -97,7 +105,7 @@ function monolito(k: Kit) {
     "Imagem",
     imageRect,
     onColor
-      ? block(imageRect.x, imageRect.y, imageRect.w, imageRect.h, c.accent) +
+      ? k.accentBlock(imageRect) +
           k.imageOnAccent(imageRect)
       : k.image(imageRect, c.light, "light"),
   );
@@ -267,7 +275,9 @@ function eco(k: Kit) {
   }
   k.add("title", "Título", { x: 18, y: top, w: 364, h: used - top }, echoes, ["title"]);
 
-  const imageRect = { x: 62, y: 64, w: 276, h: 304 };
+  // Recorte de foto fica de pe na ultima linha; o desenho passa um pouco dela.
+  const floor = top + (rows - 1) * (rowH + gap);
+  const imageRect = { x: 62, y: 64, w: 276, h: k.isCutout ? floor - 64 : 304 };
   const shape: CutShape = k.isPhoto ? "circle" : "rect";
   k.add(
     "image",
@@ -319,7 +329,7 @@ function torre(k: Kit) {
     "image",
     "Imagem",
     hero,
-    block(hero.x, hero.y, hero.w, hero.h, c.accent) +
+    k.accentBlock(hero) +
       k.imageOnAccent(hero),
   );
 
@@ -400,11 +410,11 @@ function alerta(k: Kit) {
   const bottom = 436 - phraseH;
   const side = 104;
   // O assunto invade o painel do titulo; foto fica dentro do quadro.
-  const overlap = k.isPhoto ? 0 : 34;
+  const overlap = k.isPhoto ? 0 : k.isCutout ? 12 : 34;
   const room = 364 - side - 10;
   const height = bottom - top + overlap;
   // Recorte inteiro (proporcao 5:6), sem decepar o assunto.
-  const width = k.isPhoto ? room : Math.min(room, (height * 5) / 6);
+  const width = k.isPhoto || k.isCutout ? room : Math.min(room, (height * 5) / 6);
   const imageRect = {
     x: 18 + side + 10 + (room - width) / 2,
     y: top - overlap,
@@ -471,15 +481,29 @@ function invertPalette({ id, label, light, accent, dark }: Palette): Palette {
   };
 }
 
+const fitted = new WeakMap<ToneMap, ToneMap>();
+
+/** Sempre o mesmo objeto por recorte, para a reticula pronta valer de novo. */
+function fitCutout({ tone, cuts }: CutoutImage): ToneMap {
+  let map = fitted.get(tone);
+  if (!map) {
+    map = { ...tone, fit: cuts.bottom ? "bottom" : "center" };
+    fitted.set(tone, map);
+  }
+  return map;
+}
+
 export function renderBrutal({
   design,
   seed,
   brand,
   photo,
+  cutouts = [],
   fabric,
   draft = false,
 }: BrutalInput): StyleArt {
-  const map = photo ?? getImage(design.image);
+  const cut = photo ? cutouts.at(0) : undefined;
+  const map = cut ? fitCutout(cut) : (photo ?? getImage(design.image));
   const palette = getPalette(design.palette);
   const isLight = fabric === "light";
   const colors = isLight ? invertPalette(palette) : palette;
@@ -526,10 +550,16 @@ export function renderBrutal({
         { zoom: design.imageZoom, x: design.imageX, y: design.imageY },
         shape,
       ),
-    isPhoto: photo !== null,
+    isPhoto: photo !== null && !cut,
+    isCutout: cut !== undefined,
     flip: ((seed * 7919) >>> 3) % 2 === 1,
     isPale: isLight && getContrast(colors.accent, "#ffffff") < 1.7,
     onAccent: isBlackOnAccent ? colors.light : colors.dark,
+    accentBlock: ({ x, y, w, h }) => {
+      // A foto cobre tudo: um fundo do mesmo tamanho vazaria como contorno.
+      const inset = photo && !cut ? 0.8 : 0;
+      return block(x + inset, y + inset, w - inset * 2, h - inset * 2, colors.accent);
+    },
     imageOnAccent: (rect, options) =>
       isBlackOnAccent
         ? kit.image(rect, colors.light, "light", options)

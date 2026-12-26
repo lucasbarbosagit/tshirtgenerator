@@ -8,6 +8,11 @@ export interface ToneMap {
   alpha: Float32Array;
   /** Arquivo original, para imprimir sem reticula; os desenhos nao tem. */
   source?: { href: string; thumb: string };
+  /**
+   * Assunto recortado: cabe inteiro no quadro em vez de preenche-lo. "bottom"
+   * apoia embaixo quem foi cortado pela borda da foto.
+   */
+  fit?: "center" | "bottom";
 }
 
 export interface Rect {
@@ -34,14 +39,17 @@ export type Treatment = (typeof TREATMENTS)[number];
 
 export type CutShape = "rect" | "circle";
 
-/** Preenche o retangulo sem distorcer, como object-fit: cover. */
+/** Encaixa sem distorcer: preenche o retangulo ou, no recorte, cabe nele. */
 function frameMap(map: ToneMap, rect: Rect, crop: Crop) {
+  const pick = map.fit ? Math.min : Math.max;
   const scale =
-    Math.max(rect.w / map.width, rect.h / map.height) * Math.max(1, crop.zoom);
+    pick(rect.w / map.width, rect.h / map.height) * Math.max(1, crop.zoom);
+  const slackY = map.height - rect.h / scale;
+  const y = map.fit === "bottom" && slackY < 0 ? 1 : crop.y;
   return {
     scale,
     left: ((map.width - rect.w / scale) / 2) * (1 + crop.x),
-    top: ((map.height - rect.h / scale) / 2) * (1 + crop.y),
+    top: (slackY / 2) * (1 + y),
   };
 }
 
@@ -68,8 +76,13 @@ function createSampler(
     ) {
       return { tone: 0, alpha: 0 };
     }
-    const fx = Math.max(0, Math.min(map.width - 1.001, left + dx / scale));
-    const fy = Math.max(0, Math.min(map.height - 1.001, top + dy / scale));
+    const mapX = left + dx / scale;
+    const mapY = top + dy / scale;
+    if (mapX < -1 || mapY < -1 || mapX > map.width || mapY > map.height) {
+      return { tone: 0, alpha: 0 };
+    }
+    const fx = Math.max(0, Math.min(map.width - 1.001, mapX));
+    const fy = Math.max(0, Math.min(map.height - 1.001, mapY));
     const x0 = Math.floor(fx);
     const y0 = Math.floor(fy);
     const tx = fx - x0;
@@ -169,10 +182,20 @@ function drawScreen(
   const pitch =
     wanted === "none" ? Math.min(FINE_PITCH, wantedPitch) : wantedPitch;
   const sample = createSampler(map, rect, crop, shape);
+  // Os pontos passam um pouco da borda e o recorte apara: terminando nela, a
+  // meia-lua do ultimo ponto deixava a cor de baixo aparecer como um contorno.
+  const right = rect.x + rect.w;
+  const bottom = rect.y + rect.h;
   const inkAt = (px: number, py: number) => {
-    const { tone, alpha } = sample(px, py);
+    const { tone, alpha } = sample(
+      Math.max(rect.x, Math.min(right, px)),
+      Math.max(rect.y, Math.min(bottom, py)),
+    );
     if (alpha < 0.5) return 0;
-    return ink === "light" ? tone : 1 - tone;
+    const amount = ink === "light" ? tone : 1 - tone;
+    // Quase cheio vira cheio, e quase vazio some: sem poeira no fundo liso.
+    if (amount > 0.94) return 1;
+    return amount < 0.05 ? 0 : amount;
   };
 
   if (treatment === "pixels") {
@@ -198,9 +221,9 @@ function drawScreen(
     // Reticula a 45 graus: linhas alternadas deslocadas meio passo.
     const rowStep = pitch / 2;
     let row = 0;
-    for (let y = rect.y + rowStep; y < rect.y + rect.h; y += rowStep) {
-      const shift = row % 2 === 0 ? pitch / 2 : 0;
-      for (let x = rect.x + shift; x < rect.x + rect.w; x += pitch) {
+    for (let y = rect.y; y < bottom + rowStep; y += rowStep) {
+      const shift = row % 2 === 0 ? 0 : pitch / 2;
+      for (let x = rect.x + shift; x < right + pitch; x += pitch) {
         const level = Math.round(inkAt(x, y) * LEVELS);
         if (level > 0) buckets[level] += `M${n(x)} ${n(y)}h0`;
       }
@@ -220,7 +243,10 @@ function drawScreen(
       return `<path d="${path}" stroke-width="${width.toFixed(2)}"/>`;
     })
     .join("");
-  return `<g fill="none" stroke="${color}" stroke-linecap="${cap}">${paths}</g>`;
+  const dots = `<g fill="none" stroke="${color}" stroke-linecap="${cap}">${paths}</g>`;
+  if (treatment !== "dots" || shape === "circle") return dots;
+  const [x, y, w, h] = [rect.x, rect.y, rect.w, rect.h].map(n);
+  return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${dots}</svg>`;
 }
 
 /** Pontilhado Atkinson: visual de fotocopia / tela de 1 bit. */

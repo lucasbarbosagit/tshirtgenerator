@@ -1,5 +1,8 @@
 export const CUT_MODES = ["person", "object", "none"] as const;
-export type CutMode = (typeof CUT_MODES)[number];
+/** Os recortes feitos por um modelo. */
+export type ModelMode = "person" | "object";
+/** "auto": fundo liso sai direto; o resto passa pelo modelo de pessoa. */
+export type CutMode = (typeof CUT_MODES)[number] | "auto";
 
 export const CUT_OPTIONS: { value: CutMode; label: string }[] = [
   { value: "person", label: "Pessoa" },

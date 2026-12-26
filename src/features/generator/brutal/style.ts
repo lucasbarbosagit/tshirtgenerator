@@ -20,14 +20,17 @@ import {
   type Vocabulary,
 } from "../vocabulary";
 import {
+  BACKDROPS,
   COMPOSITIONS,
   DEFAULT_ICONS,
   DEFAULT_TEXTS,
   getPalette,
+  needsCutout,
   PALETTES,
   pickCopy,
   pickDesign,
   PIN_KEYS,
+  SUBJECTS,
   TEXT_LIMITS,
   type BrutalDesign,
   type CompositionId,
@@ -121,6 +124,8 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
       composition: oneOf(raw.composition, ids(COMPOSITIONS), base.composition),
       image: oneOf(raw.image, IMAGE_IDS, base.image),
       photoId: revivePhotoId(raw.photoId),
+      backdrop: oneOf(raw.backdrop, BACKDROPS, "auto"),
+      subject: oneOf(raw.subject, SUBJECTS, "auto"),
       imageZoom: num(raw.imageZoom, 1, 1, 4),
       imageX: num(raw.imageX, 0, -1, 1),
       imageY: num(raw.imageY, 0, -1, 1),
@@ -134,6 +139,10 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
   },
 
   getPhotoId: (design) => design.photoId,
+  getCutouts: (design) =>
+    design.photoId && needsCutout(design)
+      ? [{ id: design.photoId, mode: design.subject }]
+      : null,
   render: (design, input) => renderBrutal({ design, ...input }),
   getLogoInks: (design, fabric) => {
     const { light, accent, dark } = getPalette(design.palette);

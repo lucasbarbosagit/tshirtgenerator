@@ -1,7 +1,8 @@
 import * as ort from "onnxruntime-web/wasm";
 import wasmModuleUrl from "onnxruntime-web/ort-wasm-simd-threaded.mjs?url";
 import wasmBinaryUrl from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
-import { type CutMode } from "./cutModes";
+import { type ModelMode } from "./cutModes";
+import { labelRegions } from "./regions";
 
 // Recorte de fundo no proprio navegador: a foto nunca sai do aparelho.
 // MODNet e U-2-Netp tem licenca Apache 2.0 (ver public/models/README.md).
@@ -13,7 +14,7 @@ interface ModelSpec {
   size: (width: number, height: number) => [number, number];
 }
 
-const MODELS: Record<Exclude<CutMode, "none">, ModelSpec> = {
+const MODELS: Record<ModelMode, ModelSpec> = {
   person: {
     url: "/models/modnet.onnx",
     mean: [0.5, 0.5, 0.5],
@@ -61,47 +62,6 @@ function createCanvas(width: number, height: number) {
   return { canvas, context };
 }
 
-/** Agrupa pontos vizinhos que passam no teste e devolve o tamanho de cada grupo. */
-function labelRegions(
-  width: number,
-  height: number,
-  test: (index: number) => boolean,
-) {
-  const labels = new Int32Array(width * height);
-  const regions: { size: number; touchesEdge: boolean; indexes: number[] }[] = [
-    { size: 0, touchesEdge: false, indexes: [] },
-  ];
-  for (let start = 0; start < labels.length; start += 1) {
-    if (labels[start] !== 0 || !test(start)) continue;
-    const id = regions.length;
-    const region = { size: 0, touchesEdge: false, indexes: [] as number[] };
-    regions.push(region);
-    const stack = [start];
-    labels[start] = id;
-    while (stack.length > 0) {
-      const index = stack.pop() as number;
-      const x = index % width;
-      const y = (index - x) / width;
-      region.size += 1;
-      region.indexes.push(index);
-      if (x === 0 || y === 0 || x === width - 1 || y === height - 1) {
-        region.touchesEdge = true;
-      }
-      const visit = (next: number) => {
-        if (labels[next] === 0 && test(next)) {
-          labels[next] = id;
-          stack.push(next);
-        }
-      };
-      if (x > 0) visit(index - 1);
-      if (x < width - 1) visit(index + 1);
-      if (y > 0) visit(index - width);
-      if (y < height - 1) visit(index + width);
-    }
-  }
-  return { labels, regions };
-}
-
 /** Tapa furos dentro do assunto e apaga manchas soltas do fundo. */
 function cleanMatte(matte: Float32Array, width: number, height: number) {
   const inside = labelRegions(width, height, (i) => matte[i] > 0.4);
@@ -126,7 +86,7 @@ function cleanMatte(matte: Float32Array, width: number, height: number) {
 /** Devolve a foto com transparencia, no mesmo tamanho da entrada. */
 export async function removeBackground(
   source: HTMLCanvasElement,
-  mode: Exclude<CutMode, "none">,
+  mode: ModelMode,
 ): Promise<HTMLCanvasElement> {
   const model = MODELS[mode];
   const session = await getSession(model.url);

@@ -63,6 +63,7 @@ An empty shirt: add texts, images and icons as layers and arrange them.
 - **Dark ink on white** — every style is redrawn for white shirts
 - **Any color** — a color picker next to the ready-made palettes in every style
 - **Typeface picker** — each option is drawn in its own letters
+- **Worn looks** — the shirt on a person, front or back, in every color, with the light and folds of the photo on the print, and a button to save it
 - **3D shirt** — turn it around, see it in nine fabric colors or as a raglan and save a 2000 px mockup photo
 - **Three-step editor** — art, text and shirt, with fine adjustments under "Mais opções"
 - **Front and back** — front only, back only, back with a chest logo, or art on both sides
@@ -72,6 +73,7 @@ An empty shirt: add texts, images and icons as layers and arrange them.
 - **Print check** — warns when something leaves the print area, blends into the fabric or has too little resolution
 - **Pinned choices** — keep the color or layout while generating new options
 - **Your photos** — converted to halftone or cut out on the device, never uploaded
+- **Loose subjects** — compositions with a floating image remove the background of your photo on their own, including drawings on a flat color
 - **Cutout brush** — restore or erase parts of the photo when the automatic cutout misses
 - **History and favorites** — last 14 designs plus all favorites, saved in the browser
 - **Undo and redo** — up to 50 steps
@@ -121,6 +123,7 @@ React, TypeScript and Vite. All paths are inside `src/features/generator/`.
 | `letters/` | Letter outlines, typesetting and warping, shared by all styles |
 | `print/` | Halftone, images, photos and wear, shared by all styles |
 | `home/` | Home screen: request parsing, design options and shirt cards |
+| `looks/` | Photos of people wearing the shirt, recolored and printed pixel by pixel |
 | `shirt3d/` | 3D viewer, fabric textures and print placement |
 | `renderArt.ts` | Single entry point that renders any style |
 | `designStore.ts` | Undo, redo and history |
@@ -155,4 +158,5 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - 80s outlines: Knewave, Racing Sans One and Monoton (SIL OFL 1.1)
 - Streetwear outlines: Noto Serif Display, Grenze Gotisch and Mr Dafoe (SIL OFL 1.1)
 - Shirt photos: generated with AI; the colored ones are tinted from the white shirt
+- Look photos, [Pexels license](https://www.pexels.com/license/): [14123596](https://www.pexels.com/photo/man-in-white-t-shirt-14123596/), [8217535](https://www.pexels.com/photo/a-man-wearing-a-plain-white-shirt-and-denim-pants-8217535/), [39457678](https://www.pexels.com/photo/women-s-white-t-shirt-fashion-studio-shot-39457678/) and [13424783](https://www.pexels.com/photo/backview-of-stylish-man-13424783/), cropped so that no face is recognizable
 - Text-only outlines: Anton, Inter Tight, DM Serif Display and Unbounded (SIL OFL 1.1)

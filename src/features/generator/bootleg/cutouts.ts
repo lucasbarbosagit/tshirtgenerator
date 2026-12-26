@@ -5,8 +5,9 @@ import {
 } from "../print/photoDatabase";
 import { toToneMap } from "../print/photos";
 import { type ToneMap } from "../print/tone";
-import { type CutMode } from "./cutModes";
+import { type CutMode, type ModelMode } from "./cutModes";
 import { type BootPhoto } from "./design";
+import { removeFlatBackground } from "./flatBackground";
 import { type CutoutImage } from "./renderBootleg";
 
 // Lado maximo guardado: suficiente para a foto principal em 300 DPI.
@@ -28,6 +29,8 @@ interface Cutout {
 
 const ready = new Map<string, Cutout>();
 const pending = new Map<string, Promise<Cutout | null>>();
+/** Fotos em que o recorte nao deu certo, para nao tentar a cada mudanca. */
+const failed = new Set<string>();
 const listeners = new Set<() => void>();
 let version = 0;
 
@@ -121,14 +124,20 @@ async function decode(file: Blob) {
   return canvas;
 }
 
+async function runModel(canvas: HTMLCanvasElement, mode: ModelMode) {
+  const { removeBackground } = await import("./segmentation");
+  return removeBackground(canvas, mode);
+}
+
 async function createCutout(file: Blob, mode: CutMode): Promise<Cutout> {
   let canvas = await decode(file);
 
   let subject = findSubject(canvas);
   // Arquivo que ja chega recortado nao passa pelo modelo.
   if (mode !== "none" && !subject.hasTransparency) {
-    const { removeBackground } = await import("./segmentation");
-    canvas = await removeBackground(canvas, mode);
+    canvas =
+      (mode === "auto" ? removeFlatBackground(canvas) : null) ??
+      (await runModel(canvas, mode === "auto" ? "person" : mode));
     subject = findSubject(canvas);
   }
   if (subject.isEmpty) {
@@ -153,10 +162,15 @@ async function createCutout(file: Blob, mode: CutMode): Promise<Cutout> {
   };
 }
 
-function publish(key: string, cutout: Cutout) {
-  ready.set(key, cutout);
+function notify() {
   version += 1;
   listeners.forEach((listener) => listener());
+}
+
+function publish(key: string, cutout: Cutout) {
+  ready.set(key, cutout);
+  failed.delete(key);
+  notify();
 }
 
 function load(key: string, create: () => Promise<Cutout | null>) {
@@ -168,6 +182,11 @@ function load(key: string, create: () => Promise<Cutout | null>) {
       .then((result) => {
         if (result) publish(key, result);
         return result;
+      })
+      .catch((error: unknown) => {
+        failed.add(key);
+        notify();
+        throw error;
       })
       .finally(() => pending.delete(key));
     pending.set(key, task);
@@ -264,7 +283,9 @@ export type CutoutSize = "preview" | "thumb";
 /** Recortes ja prontos, na ordem do design; dispara os que faltam. */
 export function requestCutouts(photos: BootPhoto[]) {
   const tasks =
-    photos.length === 0 ? [loadSample()] : photos.map(loadCutout);
+    photos.length === 0
+      ? [loadSample()]
+      : photos.filter((photo) => !hasFailed(photo)).map(loadCutout);
   return Promise.allSettled(tasks);
 }
 
@@ -292,5 +313,7 @@ export function getCutoutImage(photo: BootPhoto, size: CutoutSize) {
   const cutout = getCutout(photo);
   return cutout && toImage(cutout, size);
 }
+
+export const hasFailed = (photo: BootPhoto) => failed.has(keyOf(photo));
 
 export const getCutout = (photo: BootPhoto) => ready.get(keyOf(photo));

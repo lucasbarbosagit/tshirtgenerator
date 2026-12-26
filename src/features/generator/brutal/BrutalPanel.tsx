@@ -1,3 +1,10 @@
+import { useSyncExternalStore } from "react";
+import {
+  getCutout,
+  getCutoutVersion,
+  hasFailed,
+  subscribeCutouts,
+} from "../bootleg/cutouts";
 import { OptionGroup, Section, Slider } from "../controls";
 import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
 import { type GeneratorController } from "../useGeneratorState";
@@ -7,8 +14,12 @@ import {
   COMPOSITIONS,
   PALETTES,
   followImage,
+  needsCutout,
+  type Backdrop,
+  type BrutalDesign,
   type CompositionId,
   type PinKey,
+  type Subject,
 } from "./design";
 import { type ImageId } from "../print/imagery";
 import { TextFields } from "../TextFields";
@@ -42,11 +53,69 @@ const SWATCHES = PALETTES.map(({ id, label, accent, light }) => ({
   background: `linear-gradient(135deg, ${accent} 50%, ${light} 50%)`,
 }));
 
+const BACKDROP_OPTIONS: { value: Backdrop; label: string }[] = [
+  { value: "auto", label: "Automático" },
+  { value: "remove", label: "Tirar" },
+  { value: "keep", label: "Deixar" },
+];
+
+const SUBJECT_OPTIONS: { value: Subject; label: string }[] = [
+  { value: "auto", label: "Automático" },
+  { value: "person", label: "Pessoa" },
+  { value: "object", label: "Objeto" },
+];
+
 const CENTERED = { imageZoom: 1, imageX: 0, imageY: 0 };
 
 interface PanelProps {
   generator: GeneratorController;
   onMessage: (message: string) => void;
+}
+
+/** Fundo da foto enviada, com aviso enquanto o recorte nao fica pronto. */
+function BackdropOptions({
+  design,
+  onChange,
+}: {
+  design: BrutalDesign;
+  onChange: (change: Partial<BrutalDesign>) => void;
+}) {
+  useSyncExternalStore(subscribeCutouts, getCutoutVersion);
+  if (!design.photoId) return null;
+  const isCut = needsCutout(design);
+  const photo = { id: design.photoId, mode: design.subject };
+  return (
+    <>
+      <OptionGroup
+        label="Fundo da foto"
+        columns={3}
+        options={BACKDROP_OPTIONS}
+        value={design.backdrop}
+        onChange={(backdrop) => onChange({ backdrop })}
+      />
+      {isCut && (
+        <OptionGroup
+          label="O que recortar"
+          columns={3}
+          options={SUBJECT_OPTIONS}
+          value={design.subject}
+          onChange={(subject) => onChange({ subject })}
+        />
+      )}
+      {isCut && hasFailed(photo) ? (
+        <p className="hint" role="status">
+          Não deu para separar o fundo. Tente a outra opção de recorte.
+        </p>
+      ) : (
+        isCut &&
+        !getCutout(photo) && (
+          <p className="hint" role="status">
+            Tirando o fundo...
+          </p>
+        )
+      )}
+    </>
+  );
 }
 
 export function BrutalArt({ generator, onMessage }: PanelProps) {
@@ -84,6 +153,7 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
           onMessage={onMessage}
           onChange={(photoId) => patch({ photoId, ...CENTERED })}
         />
+        <BackdropOptions design={design} onChange={patch} />
         <MoreOptions>
           <OptionGroup
             label="Impressão"

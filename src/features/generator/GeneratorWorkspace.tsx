@@ -8,6 +8,7 @@ import { EditorPanel } from "./EditorPanel";
 import { HistoryStrip } from "./HistoryStrip";
 import { LayersPanel } from "./layers/LayersPanel";
 import { useAddImage } from "./layers/useAddImage";
+import { LookView } from "./looks/LookView";
 import { getMockup } from "./mockups";
 import { getArtName, renderArt } from "./renderArt";
 import { type GeneratorController } from "./useGeneratorState";
@@ -28,6 +29,15 @@ function isTextField(target: EventTarget | null) {
 // O 3D pesa: so carrega quando alguem abre.
 const Shirt3D = lazy(() => import("./shirt3d/Shirt3D"));
 
+/** So a foto de estudio aceita edicao; look e 3D sao para ver. */
+type View = "studio" | "look" | "3d";
+
+const VIEWS: { id: View; label: string }[] = [
+  { id: "studio", label: "Foto" },
+  { id: "look", label: "Look" },
+  { id: "3d", label: "3D" },
+];
+
 interface GeneratorWorkspaceProps {
   generator: GeneratorController;
 }
@@ -41,11 +51,12 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
   const [message, setMessage] = useState("");
   const [step, setStep] = useState<StepId>("art");
   const mockup = getMockup(state);
-  const [is3D, setIs3D] = useState(false);
+  const [preview, setPreview] = useState<View>("studio");
+  const isStudio = preview === "studio";
   // Do zero nao tem outro modo: o painel de camadas fica sempre aberto.
   const isBlank = state.style === "blank";
   const isEditing =
-    state.kind === "art" && !is3D && (wantsEditing || isBlank);
+    state.kind === "art" && isStudio && (wantsEditing || isBlank);
   const isLayer = (id: string) => state.layers.some((layer) => layer.id === id);
   const [textEdit, setTextEdit] = useState<{
     partId: string;
@@ -73,19 +84,21 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
 
   // As pecas so podem ser arrastadas na vista plana.
   const toggleEditing = () => {
-    if (!isEditing) setIs3D(false);
+    if (!isEditing) setPreview("studio");
     setWantsEditing(!isEditing);
   };
-  const open3D = () => {
-    setWantsEditing(false);
-    setTextEdit(null);
-    setIs3D(true);
+  const openPreview = (next: View) => {
+    if (next !== "studio") {
+      setWantsEditing(false);
+      setTextEdit(null);
+    }
+    setPreview(next);
   };
 
   const { isLoading, addImages } = useAddImage(
     generator,
     (id) => {
-      setIs3D(false);
+      setPreview("studio");
       setWantsEditing(true);
       setSelectedPart(id);
     },
@@ -256,24 +269,19 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
             {isFavorite ? "★ Favorita" : "☆ Favoritar"}
           </button>
           <div className="side-switch" role="group" aria-label="Visualização">
-            <button
-              type="button"
-              className="btn"
-              aria-pressed={!is3D}
-              onClick={() => setIs3D(false)}
-            >
-              Foto
-            </button>
-            <button
-              type="button"
-              className="btn"
-              aria-pressed={is3D}
-              onClick={open3D}
-            >
-              3D
-            </button>
+            {VIEWS.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                className="btn"
+                aria-pressed={preview === id}
+                onClick={() => openPreview(id)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-          <div className="zoom-controls" hidden={is3D}>
+          <div className="zoom-controls" hidden={!isStudio}>
             <button
               type="button"
               className="btn"
@@ -310,7 +318,19 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
           </button>
         </div>
 
-        {is3D && (
+        {preview === "look" && (
+          <div className="canvas-panel">
+            <LookView
+              state={state}
+              onShowSide={generator.showSide}
+              onMessage={setMessage}
+            />
+            <p className="toast" role="status">
+              {message}
+            </p>
+          </div>
+        )}
+        {preview === "3d" && (
           <div className="canvas-panel">
             <Suspense
               fallback={<p className="shirt-3d-status">Abrindo o 3D...</p>}
@@ -319,7 +339,7 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
                 state={state}
                 onMessage={setMessage}
                 onFail={() => {
-                  setIs3D(false);
+                  setPreview("studio");
                   setMessage("Este navegador não conseguiu abrir o 3D");
                 }}
               />
@@ -330,7 +350,7 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
           </div>
         )}
         <div
-          hidden={is3D}
+          hidden={!isStudio}
           className="canvas-panel"
           ref={canvasRef}
           data-pannable={view.zoom > 1 || undefined}
