@@ -1,6 +1,5 @@
 import { getImage } from "../print/imagery";
-import { type ArtPart } from "../art";
-import { wearMask } from "../print/wearMask";
+import { collectParts, type AddPart } from "../art";
 import {
   FULL_CROP,
   screenPrint,
@@ -40,17 +39,7 @@ interface Kit {
   fabric: Fabric;
   map: ToneMap | null;
   code: string;
-  add: (
-    id: string,
-    label: string,
-    box: Rect,
-    markup: string,
-    fields?: string[],
-    /** Pecas que passam na frente e abrem espaco nesta. */
-    behind?: string,
-  ) => void;
-  /** Recorte que acompanha a peca quando ela e arrastada. */
-  follow: (id: string, markup: string) => string;
+  add: AddPart;
   draft: boolean;
 }
 
@@ -70,6 +59,17 @@ interface Row {
   tall: number;
   baseline: number;
 }
+
+/** Figura e cursiva abrem espaco no que esta atras delas. */
+const cutBy = (
+  figure: { halo: string } | null,
+  cursive: { halo: string } | null,
+) => ({
+  cutBy: [
+    ...(figure ? [{ id: "figure", halo: figure.halo }] : []),
+    ...(cursive ? [{ id: "cursive", halo: cursive.halo }] : []),
+  ],
+});
 
 /** Titulo justificado: escolhe a quebra que chega mais perto da altura. */
 function setTitle(k: Kit, target: number, maxLines: number, width = WIDTH) {
@@ -160,10 +160,7 @@ function setCursive(k: Kit, y: number, maxWidth: number, maxCap: number) {
     box: { x: CENTER - w / 2, y: y - lean, w, h: h + lean * 2 },
     markup: (color: string) =>
       `<g transform="${turn}">${fill(path, color)}</g>`,
-    halo: k.follow(
-      "cursive",
-      `<path transform="${turn}" d="${path}" fill="#000" stroke="#000" stroke-width="${GROW * 2}" stroke-linejoin="round"/>`,
-    ),
+    halo: `<path transform="${turn}" d="${path}" fill="#000" stroke="#000" stroke-width="${GROW * 2}" stroke-linejoin="round"/>`,
   };
 }
 
@@ -188,11 +185,12 @@ function setFigure(k: Kit, area: Rect) {
     markup: (color: string) =>
       screenPrint(map, rect, {
         color,
-        treatment: "dots",
+        treatment: k.design.treatment,
+        isDraft: k.draft,
         ink: k.fabric === "light" ? "dark" : "light",
         pitch: k.draft ? 3.2 : 2.2,
       }),
-    halo: k.follow("figure", silhouette(map, rect, "#000", FULL_CROP, "rect", 2)),
+    halo: silhouette(map, rect, "#000", FULL_CROP, "rect", 2),
   };
 }
 
@@ -264,10 +262,10 @@ function figureLayout(k: Kit) {
     { x: CENTER - title.width / 2, y: top, w: title.width, h: title.height },
     fill(title.draw(top), k.inks.accent),
     ["hook"],
-    (figure?.halo ?? "") + (cursive?.halo ?? ""),
+    cutBy(figure, cursive),
   );
   if (figure) {
-    k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main), undefined, cursive?.halo);
+    k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main), undefined, cutBy(null, cursive));
   }
   if (cursive) {
     k.add("cursive", "Letra cursiva", cursive.box, cursive.markup(k.inks.accent), ["cursive"]);
@@ -296,7 +294,7 @@ function stack(k: Kit) {
     { x: CENTER - title.width / 2, y: top, w: title.width, h: title.height },
     fill(title.draw(top), k.inks.main),
     ["hook"],
-    cursive?.halo,
+    cutBy(null, cursive),
   );
   if (cursive) {
     k.add("cursive", "Letra cursiva", cursive.box, cursive.markup(k.inks.accent), ["cursive"]);
@@ -332,10 +330,10 @@ function arch(k: Kit) {
     { x: CENTER - w / 2, y: top, w, h: h + rise },
     fill(path, k.inks.main),
     ["hook"],
-    figure?.halo,
+    cutBy(figure, null),
   );
   if (figure) {
-    k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main), undefined, cursive?.halo);
+    k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main), undefined, cutBy(null, cursive));
   }
   if (cursive) {
     k.add("cursive", "Letra cursiva", cursive.box, cursive.markup(k.inks.accent), ["cursive"]);
@@ -383,43 +381,17 @@ export function renderStreet({
   const map =
     photo ??
     (design.photoId === null && "image" in source ? getImage(source.image) : null);
-  const offsets = design.offsets[design.layout] ?? {};
   const code = String(seed).padStart(5, "0");
-  const parts: ArtPart[] = [];
-  let defs = "";
-  let markup = "";
-
-  const follow = (id: string, content: string) => {
-    const offset = offsets[id];
-    return offset && (offset.x !== 0 || offset.y !== 0)
-      ? `<g transform="translate(${offset.x},${offset.y})">${content}</g>`
-      : content;
-  };
-
+  const { parts, add } = collectParts();
   COMPOSERS[design.layout]({
     design,
     fabric,
     map,
     inks: palette[fabric],
     code: brand.trim() ? `${brand.trim()} Nº ${code}` : `Nº ${code}`,
-    follow,
     draft,
-    add: (id, label, box, content, fields, behind) => {
-      parts.push({ id, label, ...box, fields });
-      const moved = follow(id, content);
-      if (!behind) {
-        markup += moved;
-        return;
-      }
-      const mask = `street${id}`;
-      defs += `<mask id="${mask}" maskUnits="userSpaceOnUse" x="-400" y="-480" width="1200" height="1440"><rect x="-400" y="-480" width="1200" height="1440" fill="#fff"/>${behind}</mask>`;
-      markup += `<g mask="url(#${mask})">${moved}</g>`;
-    },
+    add,
   });
 
-  if (design.wear > 0 && !draft) {
-    defs += wearMask("streetWear", design.wear, seed);
-    markup = `<g mask="url(#streetWear)">${markup}</g>`;
-  }
-  return { markup: (defs ? `<defs>${defs}</defs>` : "") + markup, parts };
+  return { parts, wear: draft ? 0 : design.wear };
 }

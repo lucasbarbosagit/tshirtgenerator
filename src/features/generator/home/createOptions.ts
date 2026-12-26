@@ -46,10 +46,8 @@ export function createDesign(
     ? at(shirts)
     : ([base.fit, base.shirtColor] as const);
   if (brief.shirtColor || brief.fit) {
-    shirtColor =
-      brief.shirtColor ?? (shirtColor === "washed" ? "black" : shirtColor);
-    // A lavada ainda nao tem foto oversized.
-    fit = brief.fit ?? (shirtColor === "washed" ? "regular" : fit);
+    shirtColor = brief.shirtColor ?? shirtColor;
+    fit = brief.fit ?? fit;
   }
 
   const state = compose(base, brief, { seed, turn, at, standOut });

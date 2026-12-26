@@ -1,4 +1,6 @@
 import { useEffect, useReducer } from "react";
+import { duplicateLayer, type IconLayer, type ImageLayer, type Layer, type TextLayer } from "./layers/layer";
+import { createGetEdit, getOrderKey } from "./renderArt";
 import { designReducer } from "./designStore";
 import { loadStore, saveStore } from "./persistence";
 import {
@@ -8,6 +10,7 @@ import {
   getPlacement,
   LOGO_PLACEMENT,
   randomSeed,
+  showMainArt,
   showSide,
   withPlacement,
   type Placement,
@@ -17,10 +20,19 @@ import { getDesigns, pickDesigns, resetDesigns, STYLES } from "./styles";
 import {
   type Designs,
   type GeneratorState,
-  type Offset,
+  type PartEdit,
   type Side,
   type StyleId,
 } from "./types";
+
+/** Campos de qualquer tipo de camada, fora o que a identifica. */
+type LayerValues = Partial<
+  Omit<TextLayer, "id" | "kind"> &
+    Omit<ImageLayer, "id" | "kind"> &
+    Omit<IconLayer, "id" | "kind">
+>;
+
+const NO_EDIT: PartEdit = { x: 0, y: 0 };
 
 /** Composicao atual e as pecas arrastadas nela, em qualquer estilo. */
 function getArtLayout<K extends StyleId>(designs: Designs, id: K) {
@@ -36,6 +48,35 @@ function updateDesign<K extends StyleId>(
   values: Partial<Designs[K]> | Partial<StyleDesign>,
 ): GeneratorState {
   return { ...state, [id]: { ...state[id], ...values } };
+}
+
+const updateLayers = (
+  state: GeneratorState,
+  update: (layers: Layer[]) => Layer[],
+): GeneratorState => ({ ...state, layers: update(state.layers) });
+
+/** Ajuste de uma peca do estilo ou de uma camada da pessoa. */
+function updatePart(
+  state: GeneratorState,
+  id: string,
+  change: (edit: PartEdit) => PartEdit,
+): GeneratorState {
+  if (state.kind !== "art") return state;
+  const saved = createGetEdit(state)(id) ?? NO_EDIT;
+  const edit = change(saved);
+  if (JSON.stringify(edit) === JSON.stringify(saved)) return state;
+  if (state.layers.some((layer) => layer.id === id)) {
+    return updateLayers(state, (layers) =>
+      layers.map((layer) => (layer.id === id ? { ...layer, edit } : layer)),
+    );
+  }
+  const { layout, offsets } = getArtLayout(state, state.style);
+  return updateDesign(state, state.style, {
+    offsets: {
+      ...state[state.style].offsets,
+      [layout]: { ...offsets, [id]: edit },
+    },
+  });
 }
 
 /** Aplica a mudanca no lado que tem arte, mesmo com o logo em edicao. */
@@ -72,6 +113,8 @@ export function useGeneratorState() {
   return {
     state,
     placement: getPlacement(state),
+    /** Do zero nao tem o que sortear. */
+    canGenerate: showMainArt(state).style !== "blank",
     gallery: store.gallery,
     canUndo: store.past.length > 0,
     canRedo: store.future.length > 0,
@@ -102,10 +145,13 @@ export function useGeneratorState() {
     generate: (seed = randomSeed()) => {
       const designId = createDesignId();
       edit((prev) => {
+        if (showMainArt(prev).style === "blank") return prev;
         const next = updateArtSide(prev, (side) => ({
           ...side,
           seed,
           ...pickDesigns(seed, side),
+          // As pecas do estilo voltam ao lugar; as camadas da pessoa ficam.
+          orders: side.layers.length > 0 ? side.orders : {},
         }));
         // O logo acompanha o numero e a cor da arte principal.
         const follow = {
@@ -166,23 +212,49 @@ export function useGeneratorState() {
         })),
       ),
 
-    offsets:
-      state.kind === "art" ? getArtLayout(state, state.style).offsets : {},
-    resetOffsets: () =>
-      edit((prev) => updateDesign(prev, prev.style, { offsets: {} })),
-    setPartOffset: (part: string, offset: Offset, tag?: string) =>
-      edit((prev) => {
-        if (prev.kind !== "art") return prev;
-        const { layout, offsets } = getArtLayout(prev, prev.style);
-        const saved = offsets[part] ?? { x: 0, y: 0 };
-        if (saved.x === offset.x && saved.y === offset.y) return prev;
-        return updateDesign(prev, prev.style, {
-          offsets: {
-            ...prev[prev.style].offsets,
-            [layout]: { ...offsets, [part]: offset },
-          },
-        });
-      }, tag),
+    getEdit: (id: string): PartEdit => createGetEdit(state)(id) ?? NO_EDIT,
+    editPart: (id: string, values: Partial<PartEdit>, tag?: string) =>
+      edit(
+        (prev) => updatePart(prev, id, (saved) => ({ ...saved, ...values })),
+        tag,
+      ),
+    /** Volta ao lugar, ao tamanho e as cores de origem. */
+    resetPart: (id: string) => edit((prev) => updatePart(prev, id, () => NO_EDIT)),
+    /** Todas as pecas do estilo voltam ao lugar; as camadas da pessoa ficam. */
+    resetParts: () =>
+      edit((prev) => ({
+        ...updateDesign(prev, prev.style, { offsets: {} }),
+        orders: { ...prev.orders, [getOrderKey(prev)]: undefined },
+      })),
+    setOrder: (ids: string[]) =>
+      edit((prev) => ({
+        ...prev,
+        orders: { ...prev.orders, [getOrderKey(prev)]: ids },
+      })),
+
+    addLayer: (layer: Layer) =>
+      edit((prev) => updateLayers(prev, (layers) => [...layers, layer])),
+    patchLayer: (id: string, values: LayerValues, tag?: string) =>
+      edit(
+        (prev) =>
+          updateLayers(prev, (layers) =>
+            layers.map((layer) =>
+              layer.id === id ? ({ ...layer, ...values } as Layer) : layer,
+            ),
+          ),
+        tag,
+      ),
+    removeLayer: (id: string) =>
+      edit((prev) =>
+        updateLayers(prev, (layers) => layers.filter((layer) => layer.id !== id)),
+      ),
+    duplicateLayer: (id: string) => {
+      const source = state.layers.find((layer) => layer.id === id);
+      if (!source) return null;
+      const copy = duplicateLayer(source);
+      edit((prev) => updateLayers(prev, (layers) => [...layers, copy]));
+      return copy.id;
+    },
   };
 }
 

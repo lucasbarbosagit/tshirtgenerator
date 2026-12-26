@@ -1,4 +1,5 @@
 import { type ComponentType } from "react";
+import { BlankArt, BlankText } from "./blank/BlankPanel";
 import { BootlegArt, BootlegText } from "./bootleg/BootlegPanel";
 import { BrutalArt, BrutalText } from "./brutal/BrutalPanel";
 import { TextFields } from "./TextFields";
@@ -6,8 +7,8 @@ import { OptionGroup, Section, Slider } from "./controls";
 import { EightiesArt, EightiesText } from "./eighties/EightiesPanel";
 import { ExportSection } from "./ExportSection";
 import { MetalArt, MetalText } from "./metal/MetalPanel";
-import { MoreOptions, Swatches } from "./panelParts";
-import { canUseWhite, getMockup, getShirtColor, getShirtFit } from "./mockups";
+import { MoreOptions, Swatches, Warnings } from "./panelParts";
+import { getMockup, getShirtColor } from "./mockups";
 import { SHIRT_COLORS, SHIRT_FITS, type ShirtColorId } from "./shirtColors";
 import { PLACEMENTS, showMainArt } from "./presets";
 import { RetroArt, RetroText } from "./retro/RetroPanel";
@@ -50,6 +51,7 @@ const PANELS: Record<StyleId, StylePanel> = {
   retro: { Art: RetroArt, Text: RetroText },
   eighties: { Art: EightiesArt, Text: EightiesText },
   bootleg: { Art: BootlegArt, Text: BootlegText },
+  blank: { Art: BlankArt, Text: BlankText },
 };
 
 const PLACEMENT_OPTIONS = PLACEMENTS.map(({ id, label }) => ({
@@ -63,6 +65,8 @@ interface EditorPanelProps {
   generator: GeneratorController;
   step: StepId;
   onStepChange: (step: StepId) => void;
+  /** O que pode atrapalhar a impressao. */
+  warnings: string[];
   onMessage: (message: string) => void;
 }
 
@@ -70,6 +74,7 @@ export function EditorPanel({
   generator,
   step,
   onStepChange,
+  warnings,
   onMessage,
 }: EditorPanelProps) {
   const { state } = generator;
@@ -154,6 +159,7 @@ export function EditorPanel({
         {step === "shirt" && (
           <ShirtStep
             generator={generator}
+            warnings={warnings}
             onMessage={onMessage}
           />
         )}
@@ -162,12 +168,18 @@ export function EditorPanel({
       <div className="panel-footer">
         <SeedField
           seed={showMainArt(state).seed}
+          isDisabled={!generator.canGenerate}
           onCommit={generator.generate}
         />
         <button
           type="button"
           className="generate-btn"
-          title="Nova seed (G)"
+          title={
+            generator.canGenerate
+              ? "Nova seed (G)"
+              : "A arte do zero é montada por você: escolha um estilo para gerar"
+          }
+          disabled={!generator.canGenerate}
           onClick={() => generator.generate()}
         >
           Gerar novo
@@ -198,11 +210,11 @@ function OtherSideNotice({ generator }: { generator: GeneratorController }) {
 
 function ShirtStep({
   generator,
+  warnings,
   onMessage,
-}: Pick<EditorPanelProps, "generator" | "onMessage">) {
+}: Pick<EditorPanelProps, "generator" | "warnings" | "onMessage">) {
   const { state, patch } = generator;
   const isRaglan = state.fit === "raglan";
-  const wantsWhite = isRaglan || state.shirtColor === "white";
   const side = state.side === "front" ? "de frente" : "de costas";
   return (
     <>
@@ -226,19 +238,18 @@ function ShirtStep({
             onChange={(id) => patch({ shirtColor: id as ShirtColorId })}
           />
         )}
-        {wantsWhite && !canUseWhite(state) && (
-          <p className="hint">
-            Este estilo ainda não tem versão para tecido branco. Mostrando na
-            preta.
-          </p>
-        )}
         {!getMockup(state).hasFit && (
           <p className="hint">
-            Ainda não há foto da {getShirtFit(state)} {side}. A foto mostra o
+            Ainda não há foto da {state.fit} {side}. A foto mostra o
             modelo normal.
           </p>
         )}
       </Section>
+      {warnings.length > 0 && (
+        <Section title="Atenção">
+          <Warnings items={warnings} />
+        </Section>
+      )}
       <Section title="Estampa">
         <OptionGroup
           label="Onde estampar"

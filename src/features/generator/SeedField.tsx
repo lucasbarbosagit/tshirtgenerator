@@ -4,10 +4,11 @@ const formatSeed = (seed: number) => String(seed).padStart(5, "0");
 
 interface SeedFieldProps {
   seed: number;
+  isDisabled: boolean;
   onCommit: (seed: number) => void;
 }
 
-export function SeedField({ seed, onCommit }: SeedFieldProps) {
+export function SeedField({ seed, isDisabled, onCommit }: SeedFieldProps) {
   const [draft, setDraft] = useState<string | null>(null);
 
   const commit = () => {
@@ -20,6 +21,7 @@ export function SeedField({ seed, onCommit }: SeedFieldProps) {
       type="text"
       className="seed-input"
       inputMode="numeric"
+      disabled={isDisabled}
       aria-label="Seed"
       title="Digite uma seed e aperte Enter"
       value={draft ?? formatSeed(seed)}

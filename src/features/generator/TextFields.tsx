@@ -1,3 +1,5 @@
+import { IconPicker } from "./IconPicker";
+import { type IconId } from "./print/icons";
 import { type FieldSpec } from "./styleModule";
 import { STYLES } from "./styles";
 import { type StyleId } from "./types";
@@ -7,7 +9,7 @@ const BRAND: FieldSpec = { label: "Assinatura", limit: 14 };
 
 interface TextFieldsProps {
   generator: GeneratorController;
-  /** `brand` ou nomes de `fields` do estilo em uso. */
+  /** `brand` ou nomes de `fields` do estilo; `labels.1` abre so um da lista. */
   fields: string[];
   /** Foca o primeiro campo ao abrir. */
   autoFocus?: boolean;
@@ -77,10 +79,11 @@ function StyleField({
   field,
   ...focus
 }: FocusProps & { generator: GeneratorController; field: string }) {
+  const [name, index] = field.split(".");
   const { spec, saved, change } = getField(
     generator,
     generator.state.style,
-    field,
+    name,
   );
   if (!spec) return null;
   if (!Array.isArray(saved)) {
@@ -94,6 +97,40 @@ function StyleField({
     );
   }
   const list: string[] = saved.map(String);
+  const singular = spec.label.replace(/s$/, "");
+  const setItem = (i: number, value: string) =>
+    change(
+      list.map((other, j) => (j === i ? value : other)),
+      `${name}${i}`,
+    );
+  if (spec.isIcon) {
+    const shown = index ? [Number(index)] : list.map((_, i) => i);
+    return (
+      <>
+        {shown.map((i) => (
+          <IconPicker
+            key={i}
+            label={index ? singular : `${singular} ${i + 1}`}
+            value={list[i] as IconId | "none"}
+            allowNone
+            startsOpen={focus.selectOnFocus}
+            onChange={(icon) => setItem(i, icon)}
+          />
+        ))}
+      </>
+    );
+  }
+  if (index) {
+    const i = Number(index);
+    return (
+      <TextInput
+        spec={{ ...spec, label: singular }}
+        value={list[i] ?? ""}
+        onChange={(value) => setItem(i, value)}
+        {...focus}
+      />
+    );
+  }
   return (
     <div className="field" role="group" aria-label={spec.label}>
       <span className="field-label">{spec.label}</span>
@@ -102,19 +139,14 @@ function StyleField({
           key={i}
           type="text"
           className="uppercase"
-          aria-label={`${spec.label.replace(/s$/, "")} ${i + 1}`}
+          aria-label={`${singular} ${i + 1}`}
           maxLength={spec.limit}
           autoFocus={focus.autoFocus && i === 0}
           value={item}
           onFocus={(event) => {
             if (focus.selectOnFocus) event.target.select();
           }}
-          onChange={(event) =>
-            change(
-              list.map((other, j) => (j === i ? event.target.value : other)),
-              `${field}${i}`,
-            )
-          }
+          onChange={(event) => setItem(i, event.target.value)}
         />
       ))}
     </div>

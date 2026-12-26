@@ -18,7 +18,7 @@ Six compositions with heavy typography, halftone images and solid color blocks.
 
 ### Streetwear
 
-Made for the back of the shirt: a tall serif or blackletter title, a statue or another figure, a script line across it and a small paragraph below. Four layouts, from a full back print to a small mark between the shoulders. Suggested phrases come in four tones: serious, faith, English and funny.
+Made for the back of the shirt: a tall serif or blackletter title, a statue, an angel or another figure, a script line across it and a small paragraph below. Four layouts, from a full back print to a small mark between the shoulders. Suggested phrases come in four tones: serious, faith, English and funny.
 
 ![Streetwear designs on oversized, washed, raglan and colored shirts](docs/streetwear.png)
 
@@ -48,22 +48,28 @@ Two eras behind one button.
 
 ### Bootleg
 
-A 90s rap tee tribute: 1 to 5 photos with the background removed, a warped 3D name and a script phrase.
+A 90s rap tee tribute: 1 to 5 photos with the background removed, a warped 3D name and a script phrase. The name can also be a worn varsity slab with a double outline, over a chiseled Roman phrase.
 
 ![Bootleg style](docs/bootleg.png)
+
+### From scratch
+
+An empty shirt: add texts, images and icons as layers and arrange them.
 
 ## Features
 
 - **Describe it in words** — the home screen understands style, colors, images, texts and placement in Portuguese, using keywords and no AI
-- **Shirt photos** — nine colors in regular, eight in oversized (no washed) and a white raglan with black sleeves, all front and back
-- **Dark ink on white** — neo-brutalism, streetwear, text-only and 80s art is redrawn for white shirts; the other styles stay on dark fabric
+- **Shirt photos** — nine colors in regular and oversized, plus a white raglan with black sleeves, all front and back
+- **Dark ink on white** — every style is redrawn for white shirts
 - **Any color** — a color picker next to the ready-made palettes in every style
 - **Typeface picker** — each option is drawn in its own letters
 - **3D shirt** — turn it around, see it in nine fabric colors or as a raglan and save a 2000 px mockup photo
 - **Three-step editor** — art, text and shirt, with fine adjustments under "Mais opções"
 - **Front and back** — front only, back only, back with a chest logo, or art on both sides
 - **Seeds** — the same number always brings back the same visual choices
-- **Editable art** — click any text on the shirt to change it, or drag the pieces around
+- **Layers** — every piece of every style can be moved, resized, rotated, recolored, reordered or hidden, and you can add your own texts, images and icons on top
+- **Editable art** — click any text or icon on the shirt to change it
+- **Print check** — warns when something leaves the print area, blends into the fabric or has too little resolution
 - **Pinned choices** — keep the color or layout while generating new options
 - **Your photos** — converted to halftone or cut out on the device, never uploaded
 - **Cutout brush** — restore or erase parts of the photo when the automatic cutout misses
@@ -94,6 +100,7 @@ The build in `dist/` is a static site and can be published on any static host.
 | `G` | Generate a new design |
 | `V` | Switch between front and back |
 | `E` | Toggle art editing (arrow keys move the focused piece, `Shift` moves 10 units) |
+| `Delete` | Remove the selected layer, or hide a piece of the style |
 | `F` | Favorite the current design |
 | `R` | Go back to the look of the seed |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo |
@@ -105,7 +112,10 @@ React, TypeScript and Vite. All paths are inside `src/features/generator/`.
 
 | Path | Purpose |
 |---|---|
-| `brutal/`, `street/`, `typo/`, `metal/`, `retro/`, `eighties/`, `bootleg/` | One folder per style |
+| `brutal/`, `street/`, `typo/`, `metal/`, `retro/`, `eighties/`, `bootleg/`, `blank/` | One folder per style |
+| `layers/` | Texts, images and icons added by the user, and the layers panel |
+| `art.ts` | Joins the pieces of a style with the user's edits, order and masks |
+| `checkArt.ts` | Print warnings |
 | `styleModule.ts` | The shape every style follows |
 | `styles.ts` | The list of styles |
 | `letters/` | Letter outlines, typesetting and warping, shared by all styles |
@@ -121,14 +131,14 @@ React, TypeScript and Vite. All paths are inside `src/features/generator/`.
 
 ### Adding a style
 
-Inside the style folder, `design.ts` holds the options and the random pick, `render*.ts` draws the art, `style.ts` describes the style to the rest of the app and `*Panel.tsx` is its editor panel.
+Inside the style folder, `design.ts` holds the options and the random pick, `render*.ts` returns the art as a list of pieces, `style.ts` describes the style to the rest of the app and `*Panel.tsx` is its editor panel.
 
 1. Create the folder with those files, following `StyleModule`
 2. Add the design type to `Designs` in `types.ts`
 3. Add the module to `styles.ts` and the panel to `EditorPanel.tsx`
 4. Add the words that name the style to `STYLE_NAMES` in `home/parsePrompt.ts`
 
-History, undo, export, 3D, the home screen and text editing then work on their own, and the compiler points out anything missing in steps 1 to 3. Styles with the same `label` share one button and are told apart by `variant`.
+Layers, history, undo, export, 3D, the home screen and text editing then work on their own, and the compiler points out anything missing in steps 1 to 3. Styles with the same `label` share one button and are told apart by `variant`.
 
 Fonts come from Google Fonts, so exporting neo-brutalism art with the right fonts needs an internet connection.
 
@@ -139,8 +149,9 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Skull: based on [Gray190](https://commons.wikimedia.org/wiki/File:Gray190.png), an engraving by Henry Vandyke Carter for *Anatomy of the Human Body* (1918), public domain
 - Bootleg sample: *Girl with a Pearl Earring* by Johannes Vermeer, public domain
 - Background removal: MODNet and U-2-Netp, Apache 2.0 (see `public/models/README.md`)
-- Letter outlines: Anton, Bowlby One, Lobster, Shrikhand, Righteous, Alfa Slab One and Pirata One (SIL OFL 1.1), Yellowtail (Apache 2.0)
+- Letter outlines: Anton, Bowlby One, Lobster, Shrikhand, Righteous, Alfa Slab One, Pirata One, Graduate and Cinzel (SIL OFL 1.1), Yellowtail (Apache 2.0)
 - Streetwear statue, public domain (CC0) from The Metropolitan Museum of Art: [Marble head of a youth](https://www.metmuseum.org/art/collection/search/248895)
+- Streetwear angels, public domain (CC0): two from The Metropolitan Museum of Art ([207512](https://commons.wikimedia.org/wiki/File:Angel_(one_of_a_pair)_MET_207512.jpg), [207508](https://commons.wikimedia.org/wiki/File:Angel_(one_of_a_pair)_MET_207508.jpg)) and the [Phipps-Loomis angel](https://commons.wikimedia.org/wiki/File:Phipps-Loomis_Angel,_Allegheny_Cemetery,_02.jpg) in Allegheny Cemetery
 - 80s outlines: Knewave, Racing Sans One and Monoton (SIL OFL 1.1)
 - Streetwear outlines: Noto Serif Display, Grenze Gotisch and Mr Dafoe (SIL OFL 1.1)
 - Shirt photos: generated with AI; the colored ones are tinted from the white shirt

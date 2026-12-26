@@ -16,7 +16,7 @@ function cached(url: string, load: (response: Response) => Promise<string>) {
   return result;
 }
 
-async function toDataUrl(response: Response) {
+export async function toDataUrl(response: Response) {
   const blob = await response.blob();
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();

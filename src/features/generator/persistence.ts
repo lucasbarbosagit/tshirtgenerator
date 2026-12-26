@@ -1,4 +1,5 @@
 import { createStore, type DesignStore } from "./designStore";
+import { reviveLayers, reviveOrders } from "./layers/layer";
 import { createInitialState, createSide } from "./presets";
 import { ids, isRecord, num, oneOf, text, type Raw } from "./revive";
 import { SHIRT_COLORS, SHIRT_FITS } from "./shirtColors";
@@ -26,6 +27,8 @@ function reviveSide(raw: Raw, fallback: SideDesign): SideDesign | null {
     scale: num(raw.scale, fallback.scale, 5, 150),
     posX: num(raw.posX, fallback.posX, -400, 400),
     posY: num(raw.posY, fallback.posY, -400, 400),
+    layers: reviveLayers(raw.layers),
+    orders: reviveOrders(raw.orders),
   };
 }
 

@@ -8,6 +8,7 @@ import {
   revivePins,
   text,
 } from "../revive";
+import { TREATMENTS } from "../print/tone";
 import { type StyleModule } from "../styleModule";
 import { find, labelOf, onlyAsked, type Vocabulary } from "../vocabulary";
 import {
@@ -43,6 +44,9 @@ const COLOR_WORDS: Vocabulary = [
 ];
 
 export const FIGURE_WORDS: Vocabulary<FigureId> = [
+  ["prayer", /\b(anj[oa]s? (rezando|orando|em prece|ajoelhad[oa])|rezando|orando|prece)\b/],
+  ["scribe", /\banj[oa]s? (com|lendo|escrevendo|segurando)( [a-z]+)? livros?\b/],
+  ["bow", /\b(anj[oa]s?|arcanjos?|querubi(m|ns))\b/],
   ["youth", /\b(estatuas?|esculturas?|bustos?|marmore|greg[oa]s?|roman[oa]s?)\b/],
   ["skull", /\b(caveiras?|cranios?|esqueletos?)\b/],
   ["eye", /\b(olhos?|olhar)\b/],
@@ -73,7 +77,6 @@ export const streetStyle: StyleModule<StreetDesign> = {
   getLayout: (design) => design.layout,
   palettes: STREET_PALETTES,
   pinKeys: STREET_PIN_KEYS,
-  worksOnWhite: true,
   fields: {
     hook: {
       label: "Título",
@@ -106,6 +109,7 @@ export const streetStyle: StyleModule<StreetDesign> = {
     layout: oneOf(raw.layout, ids(STREET_LAYOUTS), base.layout),
     figure: oneOf(raw.figure, ids(FIGURES), base.figure),
     photoId: revivePhotoId(raw.photoId),
+    treatment: oneOf(raw.treatment, TREATMENTS, "dots"),
     tone: oneOf(raw.tone, ids(STREET_TONES), base.tone),
     font: oneOf(raw.font, ids(STREET_FONTS), base.font),
     script: oneOf(raw.script, ids(STREET_SCRIPTS), base.script),

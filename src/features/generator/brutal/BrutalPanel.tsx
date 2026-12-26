@@ -1,11 +1,17 @@
 import { OptionGroup, Section, Slider } from "../controls";
 import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
 import { type GeneratorController } from "../useGeneratorState";
+import { TREATMENT_OPTIONS } from "../treatmentOptions";
 import { WEAR_OPTIONS } from "../wearOptions";
-import { COMPOSITIONS, PALETTES, followImage, type PinKey } from "./design";
+import {
+  COMPOSITIONS,
+  PALETTES,
+  followImage,
+  type CompositionId,
+  type PinKey,
+} from "./design";
 import { type ImageId } from "../print/imagery";
 import { TextFields } from "../TextFields";
-import { type Treatment } from "../print/tone";
 import { type BrutalFont } from "./type";
 
 const COMPOSITION_OPTIONS = COMPOSITIONS.map(({ id, label }) => ({
@@ -20,12 +26,6 @@ const IMAGES: { value: ImageId; label: string }[] = [
   { value: "flower", label: "Flor" },
   { value: "chain", label: "Corrente" },
   { value: "peaks", label: "Montanha" },
-];
-
-const TREATMENT_OPTIONS: { value: Treatment; label: string }[] = [
-  { value: "dots", label: "Pontos" },
-  { value: "lines", label: "Linhas" },
-  { value: "pixels", label: "Xerox" },
 ];
 
 const FONT_OPTIONS: { value: BrutalFont; label: string }[] = [
@@ -87,7 +87,6 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
         <MoreOptions>
           <OptionGroup
             label="Impressão"
-            columns={3}
             options={TREATMENT_OPTIONS}
             value={design.treatment}
             action={pin("treatment", "impressão")}
@@ -168,6 +167,16 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
   );
 }
 
+/** Icones que cada composicao mostra. */
+const ICON_FIELDS: Record<CompositionId, string[]> = {
+  monolito: ["icons.0"],
+  poster: ["icons.0"],
+  grade: ["icons.0", "icons.1"],
+  eco: [],
+  torre: ["icons.0"],
+  alerta: ["icons"],
+};
+
 export function BrutalText({ generator }: { generator: GeneratorController }) {
   const { design, patch, togglePin } = generator.getStyle("brutal");
   return (
@@ -200,8 +209,8 @@ export function BrutalText({ generator }: { generator: GeneratorController }) {
           generator={generator}
           fields={
             design.composition === "alerta"
-              ? ["brand", "labels"]
-              : ["brand", "note", "seal"]
+              ? ["brand", "icons", "labels"]
+              : ["brand", "note", "seal", ...ICON_FIELDS[design.composition]]
           }
         />
       </MoreOptions>

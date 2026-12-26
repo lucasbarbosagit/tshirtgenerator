@@ -10,12 +10,13 @@ import { balanceTones } from "./toneBalance";
 // Fotos ficam apenas neste navegador (IndexedDB). O design guarda so o id.
 
 const MAX_SIDE = 560;
+const THUMB_SIDE = 220;
 
 const loaded = new Map<string, ToneMap>();
 const pending = new Map<string, Promise<ToneMap | null>>();
 const listeners = new Set<() => void>();
 
-async function toToneMap(file: Blob): Promise<ToneMap> {
+export async function toToneMap(file: Blob): Promise<ToneMap> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
   const width = Math.max(2, Math.round(bitmap.width * scale));
@@ -40,7 +41,16 @@ async function toToneMap(file: Blob): Promise<ToneMap> {
   }
 
   const tone = balanceTones(gray, alpha, width, height);
-  return { width, height, tone, alpha };
+  const thumb = document.createElement("canvas");
+  const shrink = Math.min(1, THUMB_SIDE / Math.max(width, height));
+  thumb.width = Math.max(1, Math.round(width * shrink));
+  thumb.height = Math.max(1, Math.round(height * shrink));
+  thumb.getContext("2d")?.drawImage(canvas, 0, 0, thumb.width, thumb.height);
+  const source = {
+    href: URL.createObjectURL(file),
+    thumb: thumb.toDataURL("image/png"),
+  };
+  return { width, height, tone, alpha, source };
 }
 
 function publish(id: string, map: ToneMap) {

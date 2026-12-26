@@ -14,6 +14,26 @@ export function mixColors(from: string, to: string, amount: number) {
     .join("")}`;
 }
 
+const luminance = (hex: string) => {
+  const [r, g, b] = [0, 1, 2].map(
+    (i) => (parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255) ** 2.2,
+  );
+  return r * 0.2126 + g * 0.7152 + b * 0.0722;
+};
+
+/** Contraste entre duas cores, de 1 a 21. */
+export function getContrast(a: string, b: string) {
+  const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (high + 0.05) / (low + 0.05);
+}
+
+/** Escurece a tinta so o bastante para aparecer no tecido branco. */
+export function inkForWhite(color: string) {
+  let ink = color;
+  while (getContrast(ink, "#eeece8") < 3.4) ink = mixColors(ink, "#17171a", 0.12);
+  return ink;
+}
+
 /** Paleta pronta pelo id, ou uma montada em volta da cor escolhida. */
 export function findPalette<T extends { id: string }>(
   items: readonly T[],

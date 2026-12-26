@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { checkArt } from "./checkArt";
 import { useArtAssets } from "./assets";
 import { type ArtPart } from "./art";
 import { TextHotspots, TextPopover } from "./TextEditing";
 import { EditHandles } from "./EditHandles";
 import { EditorPanel } from "./EditorPanel";
-import { EditSection } from "./EditSection";
 import { HistoryStrip } from "./HistoryStrip";
+import { LayersPanel } from "./layers/LayersPanel";
+import { useAddImage } from "./layers/useAddImage";
 import { getMockup } from "./mockups";
 import { getArtName, renderArt } from "./renderArt";
 import { type GeneratorController } from "./useGeneratorState";
@@ -34,12 +36,17 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
   const { state, isFavorite, undo, redo } = generator;
   const { canvasRef, view, isPanning, zoomIn, zoomOut, resetZoom, panHandlers } =
     useZoomPan();
-  const [isEditing, setIsEditing] = useState(false);
+  const [wantsEditing, setWantsEditing] = useState(false);
   const [selectedPart, setSelectedPart] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [step, setStep] = useState<StepId>("art");
   const mockup = getMockup(state);
   const [is3D, setIs3D] = useState(false);
+  // Do zero nao tem outro modo: o painel de camadas fica sempre aberto.
+  const isBlank = state.style === "blank";
+  const isEditing =
+    state.kind === "art" && !is3D && (wantsEditing || isBlank);
+  const isLayer = (id: string) => state.layers.some((layer) => layer.id === id);
   const [textEdit, setTextEdit] = useState<{
     partId: string;
     left: number;
@@ -50,6 +57,10 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
   const art = useMemo(
     () => renderArt(state, { ...assets, background: false }),
     [assets, state],
+  );
+  const warnings = useMemo(
+    () => checkArt(state, art, assets.layerImages),
+    [art, assets, state],
   );
   // Objeto estavel: o React so reescreve o SVG quando a arte muda.
   const artHtml = useMemo(() => ({ __html: art.markup }), [art.markup]);
@@ -63,12 +74,30 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
   // As pecas so podem ser arrastadas na vista plana.
   const toggleEditing = () => {
     if (!isEditing) setIs3D(false);
-    setIsEditing(!isEditing);
+    setWantsEditing(!isEditing);
   };
   const open3D = () => {
-    setIsEditing(false);
+    setWantsEditing(false);
     setTextEdit(null);
     setIs3D(true);
+  };
+
+  const { isLoading, addImages } = useAddImage(
+    generator,
+    (id) => {
+      setIs3D(false);
+      setWantsEditing(true);
+      setSelectedPart(id);
+    },
+    setMessage,
+  );
+
+  /** Camada da pessoa sai; peca do estilo so se esconde. */
+  const removeSelected = () => {
+    if (!isEditing || !selectedPart) return;
+    if (isLayer(selectedPart)) generator.removeLayer(selectedPart);
+    else generator.editPart(selectedPart, { isHidden: true });
+    setSelectedPart(null);
   };
 
   useEffect(() => {
@@ -82,7 +111,9 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
       "=": zoomIn,
       "-": zoomOut,
       "0": resetZoom,
-      escape: () => setIsEditing(false),
+      delete: removeSelected,
+      backspace: removeSelected,
+      escape: () => setWantsEditing(false),
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -99,6 +130,10 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
 
       const action = shortcuts[key];
       if (!action || event.repeat) return;
+      // Nos controles deslizantes, apagar nao pode levar a camada.
+      if (event.target instanceof HTMLInputElement && action === removeSelected) {
+        return;
+      }
       event.preventDefault();
       action();
     };
@@ -112,12 +147,23 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
     : undefined;
 
   const openTextEditor = (part: ArtPart, anchor: HTMLElement) => {
+    if (isLayer(part.id)) {
+      setSelectedPart(part.id);
+      setWantsEditing(true);
+      // O campo so existe depois que o painel abre.
+      window.setTimeout(() => document.getElementById("layer-text")?.focus());
+      return;
+    }
+    if (!part.fields) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const area = canvas.getBoundingClientRect();
     const box = anchor.getBoundingClientRect();
     const width = 280;
-    const height = 80 + 60 * (part.fields?.length ?? 1);
+    const height = part.fields.reduce(
+      (sum, field) => sum + (field.startsWith("icons") ? 290 : 60),
+      80,
+    );
     const clamp = (value: number, max: number) =>
       Math.max(8, Math.min(max, value));
     // Ao lado da peca quando ha espaco, para nao esconder o que muda.
@@ -146,6 +192,7 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
         generator={generator}
         step={step}
         onStepChange={setStep}
+        warnings={warnings}
         onMessage={setMessage}
       />
 
@@ -173,7 +220,8 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
             type="button"
             className="btn"
             aria-pressed={isEditing}
-            title="Mover as peças da arte (E)"
+            title="Camadas: mover, trocar e adicionar peças (E)"
+            disabled={isBlank}
             onClick={toggleEditing}
           >
             ✎ Editar arte
@@ -288,6 +336,16 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
           data-pannable={view.zoom > 1 || undefined}
           data-panning={isPanning || undefined}
           {...panHandlers}
+          onDragOver={(event) => {
+            if (event.dataTransfer.types.includes("Files")) event.preventDefault();
+          }}
+          onDrop={(event) => {
+            const files = [...event.dataTransfer.files];
+            if (files.length === 0) return;
+            event.preventDefault();
+            if (state.kind === "art") void addImages(files);
+            else setMessage("Vá para o lado da arte para soltar a imagem");
+          }}
         >
           <div
             className="mockup-stage"
@@ -319,7 +377,8 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
                 <TextHotspots
                   parts={art.parts}
                   artHeight={art.height}
-                  offsets={generator.offsets}
+                  getEdit={generator.getEdit}
+                  isLayer={isLayer}
                   onEditText={openTextEditor}
                 />
               </div>
@@ -356,13 +415,17 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
         <HistoryStrip generator={generator} />
       </div>
 
-      {isEditing && state.kind === "art" && (
-        <aside className="gen-panel right" aria-label="Peças da arte">
-          <EditSection
+      {isEditing && (
+        <aside className="gen-panel right" aria-label="Camadas da arte">
+          <LayersPanel
             generator={generator}
             parts={art.parts}
             selectedPart={selectedPart}
             onSelectPart={setSelectedPart}
+            warnings={warnings}
+            isLoading={isLoading}
+            onAddImages={(files) => void addImages(files)}
+            onMessage={setMessage}
           />
         </aside>
       )}

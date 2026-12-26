@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { type Offset } from "./types";
+import { getPartStyle } from "./partBox";
 import { type GeneratorController } from "./useGeneratorState";
 import { type ArtPart } from "./art";
 import { TextFields } from "./TextFields";
@@ -7,36 +7,36 @@ import { TextFields } from "./TextFields";
 interface TextHotspotsProps {
   parts: ArtPart[];
   artHeight: number;
-  offsets: Partial<Record<string, Offset>>;
+  getEdit: GeneratorController["getEdit"];
+  /** Camadas da pessoa abrem no painel de camadas. */
+  isLayer: (id: string) => boolean;
   onEditText: (part: ArtPart, anchor: HTMLElement) => void;
 }
 
-/** Areas clicaveis sobre os textos, fora do modo de mover pecas. */
+/** Areas clicaveis sobre o que se edita com um clique, fora do modo de mover. */
 export function TextHotspots({
   parts,
   artHeight,
-  offsets,
+  getEdit,
+  isLayer,
   onEditText,
 }: TextHotspotsProps) {
   return (
     <div className="edit-handles" style={{ aspectRatio: 400 / artHeight }}>
       {parts
-        .filter((part) => part.fields)
+        .filter(
+          (part) =>
+            (part.fields || isLayer(part.id)) && !getEdit(part.id).isHidden,
+        )
         .map((part) => {
-          const offset = offsets[part.id] ?? { x: 0, y: 0 };
           return (
             <button
               key={part.id}
               type="button"
               className="text-hotspot"
-              aria-label={`Editar texto: ${part.label}`}
-              title="Clique para editar o texto"
-              style={{
-                left: `${((part.x + offset.x) / 400) * 100}%`,
-                top: `${((part.y + offset.y) / artHeight) * 100}%`,
-                width: `${(part.w / 400) * 100}%`,
-                height: `${(part.h / artHeight) * 100}%`,
-              }}
+              aria-label={`Editar: ${part.label}`}
+              title="Clique para editar"
+              style={getPartStyle(part, getEdit(part.id), artHeight)}
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => onEditText(part, event.currentTarget)}
             />

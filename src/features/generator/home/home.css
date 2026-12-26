@@ -180,3 +180,9 @@
     padding: 14px;
   }
 }
+
+.home-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}

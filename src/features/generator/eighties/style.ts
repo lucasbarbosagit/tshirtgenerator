@@ -59,7 +59,6 @@ export const eightiesStyle: StyleModule<EightiesDesign> = {
   getLayout: (design) => design.layout,
   palettes: EIGHTIES_PALETTES,
   pinKeys: EIGHTIES_PIN_KEYS,
-  worksOnWhite: true,
   fields: {
     big: {
       label: "Palavra grande",

@@ -1,7 +1,7 @@
 import { createRandom } from "../random";
 import { findPalette, isCustomColor } from "../customColor";
 import { type Fabric } from "../shirtColors";
-import { type Offset } from "../types";
+import { type PartEdit } from "../types";
 
 export const TYPO_LAYOUTS = [
   { id: "giant", label: "Gigante" },
@@ -94,7 +94,7 @@ export interface TypoDesign extends TypoTexts {
   palette: string;
   wear: number;
   pinned: TypoPinKey[];
-  offsets: Partial<Record<TypoLayout, Partial<Record<string, Offset>>>>;
+  offsets: Partial<Record<TypoLayout, Partial<Record<string, PartEdit>>>>;
 }
 
 const phrase = (words: string, caption = ""): TypoTexts => ({

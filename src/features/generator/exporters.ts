@@ -1,4 +1,4 @@
-import { buildEmbeddedFontCss } from "./fontEmbedding";
+import { buildEmbeddedFontCss, toDataUrl } from "./fontEmbedding";
 import { loadArtAssets } from "./assets";
 import { showSide } from "./presets";
 import { ART_WIDTH, getArtSlug, renderArt } from "./renderArt";
@@ -31,16 +31,31 @@ export function getPrintedSides(state: GeneratorState) {
   );
 }
 
+/** O arquivo nao pode depender da pagina: as imagens viram data URI. */
+async function inlineImages(markup: string) {
+  const hrefs = [
+    ...new Set([...markup.matchAll(/href="(blob:[^"]+)"/g)].map(([, href]) => href)),
+  ];
+  const data = await Promise.all(
+    hrefs.map(async (href) => [href, await fetch(href).then(toDataUrl)] as const),
+  );
+  return data.reduce(
+    (result, [href, value]) => result.replaceAll(href, value),
+    markup,
+  );
+}
+
 async function makeSvgDocument(
   state: GeneratorState,
   { transparent }: ExportOptions,
   width?: number,
 ) {
   const assets = await loadArtAssets(state);
-  const { markup: art, height } = renderArt(state, {
+  const { markup, height } = renderArt(state, {
     ...assets,
     background: !transparent,
   });
+  const art = await inlineImages(markup);
   const ratio = height / ART_WIDTH;
   const size = width
     ? ` width="${width}" height="${Math.round(width * ratio)}"`

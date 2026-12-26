@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { downloadBlob, drawArtCanvas } from "../exporters";
 import { showMainArt, showSide } from "../presets";
-import { getShirtColor, getShirtFit } from "../mockups";
+import { getShirtColor } from "../mockups";
 import { getShirtHex } from "../shirtColors";
 import { type GeneratorState, type Side } from "../types";
 import { ShirtViewer, type PrintArea } from "./ShirtViewer";
@@ -77,7 +77,7 @@ export default function Shirt3D({ state, onMessage, onFail }: Shirt3DProps) {
 
   const { side } = state;
   const shirtColor = getShirtColor(state);
-  const isRaglan = getShirtFit(state) === "raglan";
+  const isRaglan = state.fit === "raglan";
   const isFirstTurn = useRef(true);
   useEffect(() => {
     if (!viewer) return;

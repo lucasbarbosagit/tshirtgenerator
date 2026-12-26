@@ -1,5 +1,4 @@
-import { type ArtPart } from "../art";
-import { wearMask } from "../print/wearMask";
+import { collectParts, type AddPart } from "../art";
 import { type Rect } from "../print/tone";
 import {
   getTypoInks,
@@ -36,13 +35,7 @@ interface Kit {
   words: string[];
   code: string;
   roll: number;
-  add: (
-    id: string,
-    label: string,
-    box: Rect,
-    markup: string,
-    fields: string[],
-  ) => void;
+  add: AddPart;
 }
 
 const TRACKING: Record<TypoFont | "small", number> = {
@@ -482,11 +475,9 @@ const COMPOSERS: Record<TypoLayout, (kit: Kit) => void> = {
 
 export function renderTypo({ design, seed, brand, fabric, draft = false }: TypoInput) {
   const colors = getTypoInks(design.palette, fabric);
-  const offsets = design.offsets[design.layout] ?? {};
-  const parts: ArtPart[] = [];
+  const { parts, add } = collectParts();
   const words = design.words.trim().split(/\s+/).filter(Boolean);
   const code = String(seed).padStart(5, "0");
-  let markup = "";
 
   COMPOSERS[design.layout]({
     design,
@@ -495,19 +486,8 @@ export function renderTypo({ design, seed, brand, fabric, draft = false }: TypoI
     words: words.length > 0 ? words : ["—"],
     code: brand.trim() ? `${brand.trim()} ${code}` : `Nº ${code}`,
     roll: ((seed * 7919) % 1009) / 1009,
-    add: (id, label, box, content, fields) => {
-      if (!content) return;
-      parts.push({ id, label, ...box, fields });
-      const offset = offsets[id];
-      markup +=
-        offset && (offset.x !== 0 || offset.y !== 0)
-          ? `<g transform="translate(${offset.x},${offset.y})">${content}</g>`
-          : content;
-    },
+    add,
   });
 
-  if (design.wear > 0 && !draft) {
-    markup = `<defs>${wearMask("typoWear", design.wear, seed)}</defs><g mask="url(#typoWear)">${markup}</g>`;
-  }
-  return { markup, parts };
+  return { parts, wear: draft ? 0 : design.wear };
 }

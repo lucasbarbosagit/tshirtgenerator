@@ -1,19 +1,19 @@
 import { ringText, textRatio, warpText } from "../letters/warpText";
 import { getImage } from "../print/imagery";
-import { type ArtPart } from "../art";
-import { wearMask } from "../print/wearMask";
+import { collectParts, type AddPart } from "../art";
 import {
   screenPrint,
   silhouette,
   type Rect,
   type ToneMap,
 } from "../print/tone";
+import { type Fabric } from "../shirtColors";
 import {
   MAX_DATES,
   getMetalPalette,
   type MetalDesign,
   type MetalLayout,
-  type MetalPalette,
+  type MetalInks,
 } from "./design";
 import { drawLettering } from "./lettering";
 import { drawSigil, drawWings, invertedCross } from "./symbols";
@@ -23,29 +23,24 @@ export interface MetalInput {
   seed: number;
   brand: string;
   photo: ToneMap | null;
+  fabric: Fabric;
   draft?: boolean;
 }
 
 interface Kit {
   design: MetalDesign;
-  colors: MetalPalette;
+  colors: MetalInks;
   seed: number;
   brand: string;
   photo: ToneMap | null;
   draft: boolean;
-  add: (
-    id: string,
-    label: string,
-    box: Rect,
-    markup: string,
-    fields?: string[],
-  ) => void;
+  fabric: Fabric;
+  add: AddPart;
 }
 
-const INK = "#0b0b0b";
 const f = (value: number) => value.toFixed(1);
 
-/** Letreiro com contorno preto, para se soltar do que esta atras. */
+/** Letreiro com contorno na cor do tecido, para se soltar do que esta atras. */
 function addLogo(k: Kit, area: Rect) {
   const text = k.design.band.trim().toUpperCase();
   if (!text) return area;
@@ -56,22 +51,22 @@ function addLogo(k: Kit, area: Rect) {
   const { logo } = k.colors;
   const art =
     k.design.fill === "outline"
-      ? `<path d="${path}" fill="${logo}" stroke="${logo}" stroke-width="4.4" stroke-linejoin="round"/><path d="${path}" fill="${INK}"/>`
-      : `<path d="${path}" fill="${INK}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="${path}" fill="${logo}"/>`;
+      ? `<path d="${path}" fill="${logo}" stroke="${logo}" stroke-width="4.4" stroke-linejoin="round"/><path d="${path}" fill="${k.colors.gap}"/>`
+      : `<path d="${path}" fill="${k.colors.gap}" stroke="${k.colors.gap}" stroke-width="6" stroke-linejoin="round"/><path d="${path}" fill="${logo}"/>`;
   k.add("band", "Letreiro", box, art, ["band"]);
   return box;
 }
 
-/** Desenho central: recorte com contorno preto e tinta clara. */
+/** Desenho central: recorte com contorno na cor do tecido. */
 function drawSubject(k: Kit, box: Rect) {
   const map = k.photo ?? getImage(k.design.subject);
   const shape = k.photo ? "circle" : "rect";
   const pitch = k.draft ? 4.4 : 2;
   let art =
-    silhouette(map, box, INK, undefined, shape, 3) +
+    silhouette(map, box, k.colors.gap, undefined, shape, 3) +
     screenPrint(map, box, {
       color: k.colors.bone,
-      ink: "light",
+      ink: k.fabric === "light" ? "dark" : "light",
       treatment: "pixels",
       pitch: pitch * 1.25,
       shape,
@@ -176,7 +171,7 @@ function ritual(k: Kit) {
       "wings",
       "Asas",
       { x: 42, y: cy - 88, w: 316, h: 150 },
-      drawWings(200, cy - 8, 158, INK, k.colors.bone),
+      drawWings(200, cy - 8, 158, k.colors.gap, k.colors.bone),
     );
   }
   const box = { x: 200 - 78, y: cy - 94, w: 156, h: 188 };
@@ -212,7 +207,7 @@ function altar(k: Kit) {
       "wings",
       "Asas",
       { x: 6, y: 62, w: 388, h: 190 },
-      drawWings(200, 170, 194, INK, k.colors.bone),
+      drawWings(200, 170, 194, k.colors.gap, k.colors.bone),
     );
   }
   const box = { x: 86, y: 34, w: 228, h: 274 };
@@ -296,12 +291,11 @@ export function renderMetal({
   seed,
   brand,
   photo,
+  fabric,
   draft = false,
 }: MetalInput) {
-  const colors = getMetalPalette(design.palette);
-  const offsets = design.offsets[design.layout] ?? {};
-  const parts: ArtPart[] = [];
-  let markup = "";
+  const colors = getMetalPalette(design.palette, fabric);
+  const { parts, add } = collectParts();
 
   COMPOSERS[design.layout]({
     design,
@@ -310,19 +304,9 @@ export function renderMetal({
     brand: brand.trim().toUpperCase(),
     photo,
     draft,
-    add: (id, label, box, content, fields) => {
-      if (!content) return;
-      parts.push({ id, label, ...box, fields });
-      const offset = offsets[id];
-      markup +=
-        offset && (offset.x !== 0 || offset.y !== 0)
-          ? `<g transform="translate(${offset.x},${offset.y})">${content}</g>`
-          : content;
-    },
+    fabric,
+    add,
   });
 
-  if (design.wear > 0 && !draft) {
-    markup = `<defs>${wearMask("metalWear", design.wear, seed)}</defs><g mask="url(#metalWear)">${markup}</g>`;
-  }
-  return { markup, parts };
+  return { parts, wear: draft ? 0 : design.wear };
 }

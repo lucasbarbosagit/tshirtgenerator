@@ -1,7 +1,8 @@
-import { findPalette } from "../customColor";
+import { findPalette, inkForWhite } from "../customColor";
 import { createRandom } from "../random";
 import { type ImageId } from "../print/imagery";
-import { type Offset } from "../types";
+import { type Fabric } from "../shirtColors";
+import { type PartEdit } from "../types";
 
 export const METAL_LAYOUTS = [
   { id: "ritual", label: "Ritual" },
@@ -50,13 +51,27 @@ export const METAL_PALETTES: MetalPalette[] = [
   { id: "plague", label: "Peste", logo: "#9b4dff", bone: "#e8e2f0" },
 ];
 
-export const getMetalPalette = (id: string) =>
+const getInks = (id: string) =>
   findPalette(METAL_PALETTES, id, (logo) => ({
     ...METAL_PALETTES[0],
     id: logo,
     label: "Outra cor",
     logo,
   }));
+
+/** No tecido branco o desenho sai em tinta escura e os vaos ficam brancos. */
+export function getMetalPalette(id: string, fabric: Fabric) {
+  const inks = getInks(id);
+  if (fabric === "dark") return { ...inks, gap: "#0b0b0b" };
+  const isPale = inks.logo === inks.bone;
+  return {
+    ...inks,
+    logo: isPale ? "#17171a" : inkForWhite(inks.logo),
+    bone: "#17171a",
+    gap: "#ffffff",
+  };
+}
+export type MetalInks = ReturnType<typeof getMetalPalette>;
 
 export const METAL_PIN_KEYS = [
   "text",
@@ -86,7 +101,7 @@ export interface MetalDesign {
   thorns: number;
   wear: number;
   pinned: MetalPinKey[];
-  offsets: Partial<Record<MetalLayout, Partial<Record<string, Offset>>>>;
+  offsets: Partial<Record<MetalLayout, Partial<Record<string, PartEdit>>>>;
 }
 
 interface MetalCopy {

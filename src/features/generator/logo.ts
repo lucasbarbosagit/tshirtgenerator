@@ -42,6 +42,7 @@ export function renderLogo(
       : "");
   const parts: ArtPart[] = [
     {
+      markup,
       id: "logo",
       label: "Logo",
       x: 6,
@@ -51,5 +52,5 @@ export function renderLogo(
       fields: ["brand"],
     },
   ];
-  return { markup, parts };
+  return { parts };
 }

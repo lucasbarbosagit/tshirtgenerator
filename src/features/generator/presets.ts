@@ -37,6 +37,8 @@ export function createSide(
     seed,
     ...pickDesigns(seed),
     ...(kind === "logo" ? LOGO_PLACEMENT : ART_PLACEMENT),
+    layers: [],
+    orders: {},
   };
 }
 
@@ -54,8 +56,18 @@ export function createInitialState(seed = 20371): GeneratorState {
 }
 
 function toSideDesign(side: SideDesign): SideDesign {
-  const { kind, style, seed, scale, posX, posY } = side;
-  return { kind, style, seed, ...getDesigns(side), scale, posX, posY };
+  const { kind, style, seed, scale, posX, posY, layers, orders } = side;
+  return {
+    kind,
+    style,
+    seed,
+    ...getDesigns(side),
+    scale,
+    posX,
+    posY,
+    layers,
+    orders,
+  };
 }
 
 export const oppositeSide = (side: Side): Side =>
@@ -110,6 +122,8 @@ export function withPlacement(
           ...mainArt,
           seed,
           ...pickDesigns(seed, main),
+          layers: [],
+          orders: {},
         };
 
   const build = (a: SideDesign, b: SideDesign, side: Side) => {

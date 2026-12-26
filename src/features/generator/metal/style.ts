@@ -55,7 +55,6 @@ export const metalStyle: StyleModule<MetalDesign> = {
   getLayout: (design) => design.layout,
   palettes: METAL_PALETTES,
   pinKeys: METAL_PIN_KEYS,
-  worksOnWhite: false,
   fields: {
     band: { label: "Letreiro", limit: METAL_TEXT_LIMITS.band, pinsText: true },
     verse: {
@@ -92,8 +91,8 @@ export const metalStyle: StyleModule<MetalDesign> = {
 
   getPhotoId: (design) => design.photoId,
   render: (design, input) => renderMetal({ design, ...input }),
-  getLogoInks: (design) => {
-    const { bone, logo } = getMetalPalette(design.palette);
+  getLogoInks: (design, fabric) => {
+    const { bone, logo } = getMetalPalette(design.palette, fabric);
     return { text: bone, accent: logo };
   },
 

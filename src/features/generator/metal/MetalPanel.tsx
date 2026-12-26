@@ -1,11 +1,13 @@
 import { TextFields } from "../TextFields";
 import { OptionGroup, Section } from "../controls";
 import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
+import { getFabric } from "../mockups";
 import { toOptions } from "../toOptions";
 import { type GeneratorController } from "../useGeneratorState";
 import { WEAR_OPTIONS } from "../wearOptions";
 import {
   followSubject,
+  getMetalPalette,
   LOGO_FILLS,
   METAL_LAYOUTS,
   METAL_PALETTES,
@@ -13,12 +15,6 @@ import {
   SUBJECTS,
   type MetalPinKey,
 } from "./design";
-
-const SWATCHES = METAL_PALETTES.map(({ id, label, logo, bone }) => ({
-  id,
-  label,
-  background: `linear-gradient(135deg, ${logo} 50%, ${bone} 50%)`,
-}));
 
 const THORNS = [
   { value: 1, label: "Poucos" },
@@ -34,6 +30,7 @@ interface PanelProps {
 export function MetalArt({ generator, onMessage }: PanelProps) {
   const { state } = generator;
   const { design, patch, togglePin } = generator.getStyle("metal");
+  const fabric = getFabric(generator.state);
   const hasSubject = design.layout !== "logo";
   const pin = (key: MetalPinKey, name: string) => (
     <PinButton
@@ -54,7 +51,14 @@ export function MetalArt({ generator, onMessage }: PanelProps) {
           onChange={(layout) => patch({ layout }, { pin: "layout" })}
         />
         <Swatches
-          items={SWATCHES}
+          items={METAL_PALETTES.map(({ id, label }) => {
+            const { logo, bone } = getMetalPalette(id, fabric);
+            return {
+              id,
+              label,
+              background: `linear-gradient(135deg, ${logo} 50%, ${bone} 50%)`,
+            };
+          })}
           value={design.palette}
           action={pin("palette", "cor")}
           allowCustom

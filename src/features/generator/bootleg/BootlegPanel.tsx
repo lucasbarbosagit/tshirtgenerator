@@ -2,11 +2,11 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { TextFields } from "../TextFields";
 import { OptionGroup, Section } from "../controls";
 import { MoreOptions, PinButton, Swatches } from "../panelParts";
-import { SCRIPT_FONTS } from "../letters/outlineFonts";
+import { FontPicker } from "../FontPicker";
 import { toOptions } from "../toOptions";
 import { type GeneratorController } from "../useGeneratorState";
 import { CutoutEditor } from "./CutoutEditor";
-import { type CutMode } from "./cutModes";
+import { CUT_OPTIONS, type CutMode } from "./cutModes";
 import {
   addCutoutPhoto,
   getCutout,
@@ -17,20 +17,16 @@ import {
 import {
   BACKDROPS,
   BOOT_PALETTES,
+  FINISHES,
   LAYOUTS,
   MAX_PHOTOS,
   NAME_FONTS,
   PHOTO_TONES,
   SHAPES,
+  TRIBUTE_FONTS,
   type BootPhoto,
   type BootPinKey,
 } from "./design";
-
-const CUT_OPTIONS: { value: CutMode; label: string }[] = [
-  { value: "person", label: "Pessoa" },
-  { value: "object", label: "Pet ou objeto" },
-  { value: "none", label: "Sem recorte" },
-];
 
 const SWATCHES = BOOT_PALETTES.map(({ id, label, face }) => ({
   id,
@@ -289,6 +285,20 @@ export function BootlegText({ generator }: { generator: GeneratorController }) {
   return (
     <Section title="Texto">
       <TextFields generator={generator} fields={["name", "tribute"]} />
+      <FontPicker
+        label="Letra do nome"
+        options={NAME_FONTS}
+        value={design.font}
+        action={pin("font", "letra")}
+        onChange={(font) => patch({ font }, { pin: "font" })}
+      />
+      <OptionGroup
+        label="Acabamento do nome"
+        options={toOptions(FINISHES)}
+        value={design.finish}
+        action={pin("finish", "acabamento")}
+        onChange={(finish) => patch({ finish }, { pin: "finish" })}
+      />
       <OptionGroup
         label="Formato do nome"
         options={toOptions(SHAPES)}
@@ -296,20 +306,13 @@ export function BootlegText({ generator }: { generator: GeneratorController }) {
         action={pin("shape", "formato")}
         onChange={(shape) => patch({ shape }, { pin: "shape" })}
       />
+      <FontPicker
+        label="Letra da frase"
+        options={TRIBUTE_FONTS}
+        value={design.script}
+        onChange={(script) => patch({ script })}
+      />
       <MoreOptions>
-        <OptionGroup
-          label="Fonte do nome"
-          options={toOptions(NAME_FONTS)}
-          value={design.font}
-          action={pin("font", "fonte")}
-          onChange={(font) => patch({ font }, { pin: "font" })}
-        />
-        <OptionGroup
-          label="Fonte da frase"
-          options={toOptions(SCRIPT_FONTS)}
-          value={design.script}
-          onChange={(script) => patch({ script })}
-        />
         <TextFields generator={generator} fields={["detail", "brand"]} />
       </MoreOptions>
     </Section>

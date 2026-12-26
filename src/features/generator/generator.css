@@ -17,7 +17,7 @@
 }
 
 .gen-panel.right {
-  width: 260px;
+  width: 280px;
   overflow-y: auto;
   border-right: 0;
   border-left: 1px solid var(--line);
@@ -309,7 +309,12 @@
   cursor: pointer;
 }
 
-.generate-btn:hover {
+.generate-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.generate-btn:hover:enabled {
   background: #ddd;
 }
 
@@ -363,12 +368,12 @@
 }
 
 .toolbar .btn {
-  padding-inline: 12px;
+  padding-inline: 9px;
 }
 
 .side-switch {
   display: flex;
-  margin-left: 12px;
+  margin-left: 6px;
 }
 
 .zoom-controls {
@@ -473,6 +478,112 @@
 .edit-handle:hover span,
 .edit-handle[data-selected] span {
   display: block;
+}
+
+/* Quadro da peca escolhida, com as alcas de tamanho e giro. */
+.edit-frame {
+  position: absolute;
+  pointer-events: none;
+}
+
+.edit-grip {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border: 2px solid var(--accent);
+  background: #fff;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* Area de toque maior que o desenho. */
+.edit-grip::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.edit-grip.nw { top: 0; left: 0; cursor: nwse-resize; }
+.edit-grip.ne { top: 0; left: 100%; cursor: nesw-resize; }
+.edit-grip.sw { top: 100%; left: 0; cursor: nesw-resize; }
+.edit-grip.se { top: 100%; left: 100%; cursor: nwse-resize; }
+
+.edit-grip.rotate {
+  top: -24px;
+  left: 50%;
+  border-radius: 50%;
+  cursor: grab;
+}
+
+.edit-guide {
+  position: absolute;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.edit-guide.vertical {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+}
+
+.edit-guide.horizontal {
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 1px;
+}
+
+.layer-add {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.parts-list li[data-hidden] .part-row {
+  color: var(--text-muted);
+}
+
+.warnings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--accent);
+}
+
+.icon-current {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.icon-current span {
+  flex: 1;
+}
+
+.icon-current svg {
+  width: 20px;
+  height: 20px;
+}
+
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+
+.icon-grid .btn {
+  padding: 6px;
+}
+
+.icon-grid svg {
+  display: block;
+  width: 100%;
 }
 
 .toast {
@@ -714,6 +825,8 @@
 }
 
 .text-popover {
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
   position: absolute;
   z-index: 2;
   display: flex;

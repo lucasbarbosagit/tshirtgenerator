@@ -1,8 +1,9 @@
 import { createRandom } from "../random";
 import { findPalette } from "../customColor";
-import { type Offset } from "../types";
+import { type PartEdit } from "../types";
 import { IMAGE_IDS, type ImageId } from "../print/imagery";
-import { TREATMENTS, type Treatment } from "../print/tone";
+import { type IconId } from "../print/icons";
+import { SCREENS, type Treatment } from "../print/tone";
 import { BRUTAL_FONTS, type BrutalFont } from "./type";
 
 export const COMPOSITIONS = [
@@ -62,6 +63,8 @@ export interface BrutalDesign {
   seal: string;
   /** Legendas dos tres icones da composicao Alerta. */
   labels: string[];
+  /** Icones da arte, na ordem em que aparecem. */
+  icons: (IconId | "none")[];
   composition: CompositionId;
   image: ImageId;
   /** Foto enviada; quando existe, substitui a imagem do gerador. */
@@ -76,7 +79,7 @@ export interface BrutalDesign {
   wear: number;
   /** Escolhas que "Gerar novo" nao pode trocar. */
   pinned: PinKey[];
-  offsets: Partial<Record<CompositionId, Partial<Record<string, Offset>>>>;
+  offsets: Partial<Record<CompositionId, Partial<Record<string, PartEdit>>>>;
 }
 
 interface Copy {
@@ -152,6 +155,8 @@ export const DEFAULT_TEXTS = {
   labels: ["Cuidado", "Brasil", "Saída"],
 };
 
+export const DEFAULT_ICONS: BrutalDesign["icons"] = ["burst", "globe", "arrow"];
+
 export const TEXT_LIMITS = {
   title: 28,
   phrase: 60,
@@ -176,7 +181,7 @@ export function pickDesign(seed: number, current?: BrutalDesign): BrutalDesign {
   const randomImage = pick(IMAGE_IDS);
   const palette = pick(PALETTES).id;
   const anyFont = pick(BRUTAL_FONTS);
-  const treatment = pick([...TREATMENTS, "dots"] as const);
+  const treatment = pick([...SCREENS, "dots"] as const);
 
   const image = keep("image") && current ? current.image : randomImage;
   const copy = pickCopy(image, seed);
@@ -190,6 +195,7 @@ export function pickDesign(seed: number, current?: BrutalDesign): BrutalDesign {
     note: current?.note ?? DEFAULT_TEXTS.note,
     seal: current?.seal ?? DEFAULT_TEXTS.seal,
     labels: current?.labels ?? DEFAULT_TEXTS.labels,
+    icons: current?.icons ?? DEFAULT_ICONS,
     composition: keep("composition") && current ? current.composition : composition,
     image,
     photoId: current?.photoId ?? null,

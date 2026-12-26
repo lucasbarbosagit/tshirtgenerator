@@ -60,7 +60,6 @@ export const retroStyle: StyleModule<RetroDesign> = {
   getLayout: (design) => design.layout,
   palettes: RETRO_PALETTES,
   pinKeys: RETRO_PIN_KEYS,
-  worksOnWhite: false,
   fields: {
     headline: {
       label: "Título",
@@ -99,9 +98,9 @@ export const retroStyle: StyleModule<RetroDesign> = {
 
   getPhotoId: (design) => design.photoId,
   render: (design, input) => renderRetro({ design, ...input }),
-  getLogoInks: (design) => {
+  getLogoInks: (design, fabric) => {
     const { tones } = getRetroPalette(design.palette);
-    return { text: tones[0], accent: tones[2] };
+    return { text: tones[fabric === "light" ? 4 : 0], accent: tones[2] };
   },
 
   prompt: {

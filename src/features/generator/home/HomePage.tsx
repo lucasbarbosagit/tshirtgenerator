@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { getArtName } from "../renderArt";
 import { type GeneratorState } from "../types";
 import { type GeneratorController } from "../useGeneratorState";
-import { showMainArt } from "../presets";
+import { createInitialState, randomSeed, showMainArt } from "../presets";
 import { createDesign, createOptions } from "./createOptions";
 import { parsePrompt } from "./parsePrompt";
 import { type HomeSession } from "./session";
@@ -74,9 +74,20 @@ export function HomePage({
             Criar
           </button>
         </div>
-        <button type="button" className="link-btn" onClick={onOpenEditor}>
-          Ir direto para o editor
-        </button>
+        <div className="home-shortcuts">
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() =>
+              open({ ...createInitialState(randomSeed()), style: "blank" })
+            }
+          >
+            Criar do zero
+          </button>
+          <button type="button" className="link-btn" onClick={onOpenEditor}>
+            Ir direto para o editor
+          </button>
+        </div>
       </form>
 
       {brief && (

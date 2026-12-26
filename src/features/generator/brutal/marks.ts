@@ -120,45 +120,6 @@ export function checker(
   return `<path d="${path}" fill="${color}"/>`;
 }
 
-export function burst(
-  cx: number,
-  cy: number,
-  radius: number,
-  color: string,
-  points = 12,
-  inner = 0.55,
-) {
-  const path = Array.from({ length: points * 2 }, (_, i) => {
-    const angle = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2;
-    const r = i % 2 === 0 ? radius : radius * inner;
-    return `${f(cx + r * Math.cos(angle))} ${f(cy + r * Math.sin(angle))}`;
-  }).join("L");
-  return `<path d="M${path}z" fill="${color}"/>`;
-}
-
-export function globe(cx: number, cy: number, r: number, color: string, width = 1.4) {
-  const lines = [0.38, 0.8]
-    .map((k) => `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(r * k)}" ry="${f(r)}"/>`)
-    .join("");
-  const rows = [-0.5, 0, 0.5]
-    .map((k) => {
-      const half = r * Math.sqrt(1 - k * k);
-      return `<path d="M${f(cx - half)} ${f(cy + k * r)}H${f(cx + half)}"/>`;
-    })
-    .join("");
-  return `<g fill="none" stroke="${color}" stroke-width="${width}"><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}"/>${lines}${rows}<path d="M${f(cx)} ${f(cy - r)}V${f(cy + r)}"/></g>`;
-}
-
-export function target(cx: number, cy: number, r: number, color: string, width = 1.4) {
-  return `<g fill="none" stroke="${color}" stroke-width="${width}"><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 0.62)}"/><path d="M${f(cx - r)} ${f(cy)}H${f(cx + r)}M${f(cx)} ${f(cy - r)}V${f(cy + r)}"/></g>`;
-}
-
-export function arrow(x: number, y: number, size: number, color: string) {
-  const s = size;
-  // Seta diagonal chapada, apontando para baixo e para a direita.
-  return `<path d="M${f(x)} ${f(y)}L${f(x + s * 0.62)} ${f(y + s * 0.62)}V${f(y + s * 0.2)}H${f(x + s)}V${f(y + s)}H${f(x + s * 0.2)}V${f(y + s * 0.76)}H${f(x + s * 0.48)}L${f(x - s * 0.0)} ${f(y + s * 0.24)}z" fill="${color}"/>`;
-}
-
 export function plusRow(x: number, y: number, count: number, gap: number, color: string) {
   let path = "";
   for (let i = 0; i < count; i += 1) {

@@ -1,27 +1,12 @@
 import { SHIRT_COLORS, type ShirtColorId, type Fabric, type ShirtFit } from "./shirtColors";
-import { STYLES } from "./styles";
 import {
   type GeneratorState,
   type Side,
-  type SideDesign,
 } from "./types";
 
-/** Sem versao de tinta escura, o estilo sumiria no tecido branco. */
-const worksOnWhite = (side: SideDesign) =>
-  side.kind === "none" || STYLES[side.style].worksOnWhite;
-
-export const canUseWhite = (state: GeneratorState) =>
-  worksOnWhite(state) && worksOnWhite(state.other);
-
-/** A raglan tem corpo branco: tambem pede a versao de tinta escura. */
-export const getShirtFit = (state: GeneratorState): ShirtFit =>
-  state.fit === "raglan" && !canUseWhite(state) ? "regular" : state.fit;
-
-/** Cor do corpo: sem versao para o branco, volta para a preta. */
-export function getShirtColor(state: GeneratorState): ShirtColorId {
-  const color = state.fit === "raglan" ? "white" : state.shirtColor;
-  return color === "white" && !canUseWhite(state) ? "black" : color;
-}
+/** Cor do corpo; o da raglan e sempre branco. */
+export const getShirtColor = (state: GeneratorState): ShirtColorId =>
+  state.fit === "raglan" ? "white" : state.shirtColor;
 
 export const getFabric = (state: GeneratorState): Fabric =>
   getShirtColor(state) === "white" ? "light" : "dark";
@@ -41,6 +26,8 @@ const PHOTOS: Partial<Record<`${ShirtFit}-${ShirtColorId}-${Side}`, Photo>> = {
   "regular-washed-back": { top: 14, size: 1 },
   "oversized-black-front": { top: 19, size: 0.95 },
   "oversized-black-back": { top: 15, size: 0.95 },
+  "oversized-washed-front": { top: 19, size: 0.95 },
+  "oversized-washed-back": { top: 15, size: 0.95 },
   "raglan-white-front": { top: 16.5, size: 0.95 },
   "raglan-white-back": { top: 12.5, size: 0.95 },
 };
@@ -63,7 +50,7 @@ export interface Mockup extends Photo {
 /** Foto do lado em edicao; sem a do modelo, mostra a normal. */
 export function getMockup(state: GeneratorState): Mockup {
   const color = getShirtColor(state);
-  const wanted = getShirtFit(state);
+  const wanted = state.fit;
   for (const fit of [wanted, "regular"] as const) {
     const name = `${fit}-${color}-${state.side}` as const;
     const photo = PHOTOS[name];

@@ -5,8 +5,7 @@ import {
   warpText,
   type Envelope,
 } from "../letters/warpText";
-import { type ArtPart } from "../art";
-import { wearMask } from "../print/wearMask";
+import { collectParts, type AddPart } from "../art";
 import { screenPrint, type Rect, type ToneMap } from "../print/tone";
 import {
   getRetroPalette,
@@ -14,6 +13,7 @@ import {
   type RetroLayout,
   type RetroPalette,
 } from "./design";
+import { type Fabric } from "../shirtColors";
 import { stripedSun } from "../print/landscape";
 import { drawScene } from "./scenes";
 
@@ -22,6 +22,7 @@ export interface RetroInput {
   seed: number;
   brand: string;
   photo: ToneMap | null;
+  fabric: Fabric;
   draft?: boolean;
 }
 
@@ -30,22 +31,19 @@ interface Kit {
   tagline: string;
   footnote: string;
   tones: RetroPalette["tones"];
+  /** Contorno do letreiro. */
+  outline: string;
+  /** Texto e filete impressos direto no tecido. */
+  loose: { text: string; rule: string };
   font: OutlineFontId;
   script: OutlineFontId;
   seed: number;
   /** Paisagem ou foto, recortada na forma indicada. */
   picture: (id: string, box: Rect, clip: string) => string;
-  add: (
-    id: string,
-    label: string,
-    box: Rect,
-    markup: string,
-    fields?: string[],
-  ) => void;
+  add: AddPart;
 }
 
 const f = (value: number) => value.toFixed(1);
-const INK = "#0b0b0b";
 
 /** Letreiro com sombras em degraus nas cores da paleta. */
 function headline(
@@ -74,11 +72,11 @@ function headline(
   const layers = shadows
     .map((color, i) => {
       const shift = (shadows.length - i) * gap;
-      return `<path d="${path}" transform="translate(${f(shift * 0.8)},${f(shift)})" fill="${color}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke"/>`;
+      return `<path d="${path}" transform="translate(${f(shift * 0.8)},${f(shift)})" fill="${color}" stroke="${k.outline}" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke"/>`;
     })
     .join("");
   return {
-    markup: `${layers}<path d="${path}" fill="${fill}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke"/>`,
+    markup: `${layers}<path d="${path}" fill="${fill}" stroke="${k.outline}" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke"/>`,
     box: {
       x,
       y: y + Math.min(0, bend),
@@ -115,7 +113,7 @@ function addScript(k: Kit, baseline: number, height: number, width: number) {
 }
 
 /** Linha pequena entre dois filetes. */
-function addFootnote(k: Kit, y: number, maxWidth = 230) {
+function addFootnote(k: Kit, y: number, maxWidth = 230, loose = true) {
   if (!k.footnote) return;
   const ratio = textRatio(k.footnote, "impact", 130);
   const height = Math.min(9.5, maxWidth / ratio);
@@ -125,13 +123,13 @@ function addFootnote(k: Kit, y: number, maxWidth = 230) {
   const middle = f(y + height / 2);
   const rules =
     side > 12
-      ? `<path d="M${f(x - 10 - side)} ${middle}h${f(side)}M${f(x + width + 10)} ${middle}h${f(side)}" stroke="${k.tones[1]}" stroke-width="2.4"/>`
+      ? `<path d="M${f(x - 10 - side)} ${middle}h${f(side)}M${f(x + width + 10)} ${middle}h${f(side)}" stroke="${loose ? k.loose.rule : k.tones[1]}" stroke-width="2.4"/>`
       : "";
   k.add(
     "footnote",
     "Linha pequena",
     { x: x - 6, y: y - 5, w: width + 12, h: height + 10 },
-    `${rules}<path d="${warpText(k.footnote, "impact", { x, width, top: () => y, bottom: () => y + height }, 130)}" fill="${k.tones[0]}"/>`,
+    `${rules}<path d="${warpText(k.footnote, "impact", { x, width, top: () => y, bottom: () => y + height }, 130)}" fill="${loose ? k.loose.text : k.tones[0]}"/>`,
     ["footnote", "brand"],
   );
 }
@@ -266,7 +264,7 @@ function card(k: Kit) {
   const title = headline(k, { x: 70, y: 332, w: 254, h: 64 }, 0, { steps: 2 });
   k.add("headline", "Título", title.box, title.markup, ["headline"]);
   addScript(k, 428, 22, 240);
-  addFootnote(k, 443, 150);
+  addFootnote(k, 443, 150, false);
 }
 
 function stack(k: Kit) {
@@ -294,7 +292,7 @@ function stack(k: Kit) {
     const rows = [k.tones[4], k.tones[3], k.tones[2], k.tones[1], k.tones[0]]
       .map(
         (color, i) =>
-          `<path d="${path}" transform="translate(0,${f(top + i * step)})" fill="${color}" stroke="${INK}" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/>`,
+          `<path d="${path}" transform="translate(0,${f(top + i * step)})" fill="${color}" stroke="${k.outline}" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/>`,
       )
       .join("");
     k.add(
@@ -322,12 +320,11 @@ export function renderRetro({
   seed,
   brand,
   photo,
+  fabric,
   draft = false,
 }: RetroInput) {
   const { tones } = getRetroPalette(design.palette);
-  const offsets = design.offsets[design.layout] ?? {};
-  const parts: ArtPart[] = [];
-  let markup = "";
+  const { parts, add } = collectParts();
 
   COMPOSERS[design.layout]({
     headline: design.headline.trim().toUpperCase(),
@@ -337,6 +334,11 @@ export function renderRetro({
       .join("  •  ")
       .toUpperCase(),
     tones,
+    outline: fabric === "light" ? tones[4] : "#0b0b0b",
+    loose:
+      fabric === "light"
+        ? { text: tones[4], rule: tones[3] }
+        : { text: tones[0], rule: tones[1] },
     font: design.font,
     script: design.script,
     seed,
@@ -360,19 +362,8 @@ export function renderRetro({
           );
       return `<defs><clipPath id="${clipId}">${clip}</clipPath></defs><g clip-path="url(#${clipId})">${content}</g>`;
     },
-    add: (id, label, box, content, fields) => {
-      if (!content) return;
-      parts.push({ id, label, ...box, fields });
-      const offset = offsets[id];
-      markup +=
-        offset && (offset.x !== 0 || offset.y !== 0)
-          ? `<g transform="translate(${offset.x},${offset.y})">${content}</g>`
-          : content;
-    },
+    add,
   });
 
-  if (design.wear > 0 && !draft) {
-    markup = `<defs>${wearMask("retroWear", design.wear, seed)}</defs><g mask="url(#retroWear)">${markup}</g>`;
-  }
-  return { markup, parts };
+  return { parts, wear: draft ? 0 : design.wear };
 }

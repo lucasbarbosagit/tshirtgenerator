@@ -3,6 +3,8 @@ import {
   createPhotoId,
   withStore,
 } from "../print/photoDatabase";
+import { toToneMap } from "../print/photos";
+import { type ToneMap } from "../print/tone";
 import { type CutMode } from "./cutModes";
 import { type BootPhoto } from "./design";
 import { type CutoutImage } from "./renderBootleg";
@@ -21,6 +23,7 @@ interface Cutout {
   blob: Blob;
   previewUrl: string;
   thumbUrl: string;
+  tone: ToneMap;
 }
 
 const ready = new Map<string, Cutout>();
@@ -70,15 +73,6 @@ function toBlob(canvas: HTMLCanvasElement) {
         blob ? resolve(blob) : reject(new Error("Falha ao gerar recorte")),
       "image/png",
     );
-  });
-}
-
-function readAsDataUrl(blob: Blob) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error("Falha ao ler recorte"));
-    reader.readAsDataURL(blob);
   });
 }
 
@@ -155,6 +149,7 @@ async function createCutout(file: Blob, mode: CutMode): Promise<Cutout> {
     blob,
     previewUrl: URL.createObjectURL(blob),
     thumbUrl: thumb.toDataURL("image/png"),
+    tone: await toToneMap(blob),
   };
 }
 
@@ -249,9 +244,12 @@ function loadSample() {
   });
 }
 
-export async function addCutoutPhoto(file: File): Promise<BootPhoto> {
+export async function addCutoutPhoto(
+  file: File,
+  mode: CutMode = "person",
+): Promise<BootPhoto> {
   assertPhotoFile(file);
-  const photo: BootPhoto = { id: createPhotoId(), mode: "person" };
+  const photo: BootPhoto = { id: createPhotoId(), mode };
   await load(keyOf(photo), () => createCutout(file, photo.mode));
   try {
     await withStore("readwrite", (store) => store.put(file, photo.id));
@@ -270,35 +268,29 @@ export function requestCutouts(photos: BootPhoto[]) {
   return Promise.allSettled(tasks);
 }
 
-function findCutouts(photos: BootPhoto[]) {
-  const keys = photos.length === 0 ? ["sample"] : photos.map(keyOf);
-  return keys.flatMap((key) => ready.get(key) ?? []);
-}
-
+/** Lista vazia mostra a foto de exemplo. */
 export function getCutouts(photos: BootPhoto[], size: CutoutSize) {
-  return findCutouts(photos).map(
-    ({ width, height, cuts, previewUrl, thumbUrl }): CutoutImage => ({
-      width,
-      height,
-      cuts,
-      href: size === "thumb" ? thumbUrl : previewUrl,
-    }),
-  );
+  const keys = photos.length === 0 ? ["sample"] : photos.map(keyOf);
+  return keys.flatMap((key) => {
+    const cutout = ready.get(key);
+    return cutout ? [toImage(cutout, size)] : [];
+  });
 }
 
-/** Versao em data URI: o arquivo exportado nao pode depender da pagina. */
-export async function getCutoutsForExport(photos: BootPhoto[]) {
-  await requestCutouts(photos);
-  return Promise.all(
-    findCutouts(photos).map(
-      async ({ width, height, cuts, blob }): Promise<CutoutImage> => ({
-        width,
-        height,
-        cuts,
-        href: await readAsDataUrl(blob),
-      }),
-    ),
-  );
+const toImage = (
+  { width, height, cuts, tone, previewUrl, thumbUrl }: Cutout,
+  size: CutoutSize,
+): CutoutImage => ({
+  width,
+  height,
+  cuts,
+  tone,
+  href: size === "thumb" ? thumbUrl : previewUrl,
+});
+
+export function getCutoutImage(photo: BootPhoto, size: CutoutSize) {
+  const cutout = getCutout(photo);
+  return cutout && toImage(cutout, size);
 }
 
 export const getCutout = (photo: BootPhoto) => ready.get(keyOf(photo));

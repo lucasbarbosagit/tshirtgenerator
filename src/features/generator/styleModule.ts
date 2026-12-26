@@ -5,7 +5,7 @@ import { type ToneMap } from "./print/tone";
 import { type ImageId } from "./print/imagery";
 import { type Raw } from "./revive";
 import { type Fabric, type ShirtColorId, type ShirtFit } from "./shirtColors";
-import { type Offset } from "./types";
+import { type PartEdit } from "./types";
 import { type Vocabulary } from "./vocabulary";
 
 /** O que todo desenho salvo tem, seja qual for o estilo. */
@@ -14,7 +14,7 @@ export interface StyleDesign {
   /** Escolhas que "Gerar novo" nao pode trocar. */
   pinned: string[];
   /** Pecas arrastadas, em cada composicao. */
-  offsets: Partial<Record<string, Partial<Record<string, Offset>>>>;
+  offsets: Partial<Record<string, Partial<Record<string, PartEdit>>>>;
 }
 
 interface Choice {
@@ -26,6 +26,8 @@ interface Choice {
 export interface FieldSpec {
   label: string;
   limit: number;
+  /** Escolha de um icone, em vez de texto. */
+  isIcon?: boolean;
   /** Texto corrido, com essa altura. */
   rows?: number;
   /** Aparece como foi digitado, sem virar maiuscula. */
@@ -93,8 +95,6 @@ export interface StyleModule<D extends StyleDesign> {
   pinKeys: readonly string[];
   fields: Record<string, FieldSpec>;
 
-  /** Tem versao de tinta escura para tecido claro. */
-  worksOnWhite: boolean;
   /** Brilhos translucidos, que a impressao precisa em pontos solidos. */
   hasGlow?: boolean;
 

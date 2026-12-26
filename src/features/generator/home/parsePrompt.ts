@@ -186,15 +186,12 @@ export function parsePrompt(prompt: string): Brief {
 
   const image = find(text, IMAGES);
   const style = findStyle(text, image, texts.length > 0);
-  const { fullName, fields, palettes, pinKeys, worksOnWhite } = STYLES[style];
+  const { fullName, fields, palettes, pinKeys } = STYLES[style];
   const { colors, titleField, phraseField, read } = STYLES[style].prompt;
   const understood = [fullName];
   for (const [, pattern] of SHIRT_WORDS) text = text.replace(pattern, " ");
   if (fit) understood.push(`Camiseta ${fit}`);
-  const wantsWhite = shirtColor === "white" || fit === "raglan";
-  if (wantsWhite && !worksOnWhite) {
-    notes.push("Este estilo ainda não sai em camiseta branca. Mostrei na preta.");
-  } else if (shirtColor && shirtColor !== "black" && fit !== "raglan") {
+  if (shirtColor && shirtColor !== "black" && fit !== "raglan") {
     understood.push(
       shirtColor === "washed"
         ? "Camiseta lavada"

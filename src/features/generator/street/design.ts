@@ -1,8 +1,9 @@
 import { createRandom } from "../random";
 import { findPalette } from "../customColor";
 import { type ImageId } from "../print/imagery";
+import { type Treatment } from "../print/tone";
 import { type Fabric } from "../shirtColors";
-import { type Offset } from "../types";
+import { type PartEdit } from "../types";
 
 export const STREET_LAYOUTS = [
   { id: "figure", label: "Figura" },
@@ -41,28 +42,44 @@ export const STREET_TONES = [
 ] as const;
 export type StreetTone = (typeof STREET_TONES)[number]["id"];
 
-/** A estatua vem de arquivo; as outras o gerador ja desenha. */
+/** As esculturas vem de arquivo; as outras o gerador ja desenha. */
 export const FIGURES = [
   { id: "youth", label: "Estátua" },
+  { id: "bow", label: "Anjo" },
+  { id: "prayer", label: "Anjo em prece" },
+  { id: "scribe", label: "Anjo com livro" },
   { id: "skull", label: "Caveira" },
   { id: "eye", label: "Olho" },
   { id: "flower", label: "Flor" },
 ] as const;
 export type FigureId = (typeof FIGURES)[number]["id"];
-/** A estatua e a melhor figura do estilo: aparece metade das vezes. */
+
+/** As esculturas sao as melhores figuras do estilo: aparecem mais. */
 export const FIGURE_ROTATION: readonly FigureId[] = [
   "youth",
+  "bow",
   "skull",
+  "scribe",
   "youth",
+  "prayer",
   "eye",
-  "youth",
   "flower",
 ];
+
+/** Fotos de esculturas em dominio publico (creditos no README). */
+const STATUES = {
+  youth: "/figures/youth.webp",
+  bow: "/figures/angel-bow.webp",
+  prayer: "/figures/angel-prayer.webp",
+  scribe: "/figures/angel-scribe.webp",
+};
 
 export const getFigureSource = (
   id: FigureId,
 ): { file: string } | { image: ImageId } =>
-  id === "youth" ? { file: "/figures/youth.webp" } : { image: id };
+  id === "skull" || id === "eye" || id === "flower"
+    ? { image: id }
+    : { file: STATUES[id] };
 
 export interface StreetInks {
   main: string;
@@ -111,13 +128,15 @@ export interface StreetDesign extends StreetTexts {
   layout: StreetLayout;
   figure: FigureId;
   photoId: string | null;
+  /** Como a figura e impressa. */
+  treatment: Treatment;
   tone: StreetTone;
   font: StreetFont;
   script: StreetScript;
   palette: string;
   wear: number;
   pinned: StreetPinKey[];
-  offsets: Partial<Record<StreetLayout, Partial<Record<string, Offset>>>>;
+  offsets: Partial<Record<StreetLayout, Partial<Record<string, PartEdit>>>>;
 }
 
 const copy = (hook: string, cursive: string, passage: string): StreetTexts => ({
@@ -134,6 +153,17 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Veni vidi vici", "vim, vi e venci", "Júlio César, depois da batalha de Zela. 47 a.C."),
       copy("Ars longa", "vita brevis", "A arte é longa, a vida é breve. Hipócrates, Aforismos, I"),
       copy("Conhece-te", "a ti mesmo", "Inscrição na entrada do templo de Apolo, em Delfos."),
+    ],
+    bow: [
+      copy("Non angli", "sed angeli", "Não anglos, mas anjos. Papa Gregório Magno, segundo Beda, o Venerável."),
+      copy("Todo anjo", "é terrível", "Ein jeder Engel ist schrecklich. Rilke, Elegias de Duíno, I. 1923"),
+    ],
+    prayer: [
+      copy("Ora et labora", "reza e trabalha", "Lema ligado à ordem de São Bento."),
+      copy("De profundis", "das profundezas", "Das profundezas a ti clamo, ó Senhor. Salmos 130:1"),
+    ],
+    scribe: [
+      copy("Verba volant", "scripta manent", "As palavras voam, o que se escreve fica. Provérbio latino."),
     ],
     skull: [
       copy("Memento mori", "lembra da morte", "Tu fui, ego eris. Eu fui você, você será eu. Epitáfio romano."),
@@ -154,6 +184,18 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Coração novo", "não de pedra", "Tirarei o coração de pedra e vos darei um coração de carne. Ezequiel 36:26"),
       copy("Nada me faltará", "Salmo 23", "O Senhor é o meu pastor; nada me faltará. Salmos 23:1"),
     ],
+    bow: [
+      copy("Não temais", "Lucas 2:10", "E o anjo lhes disse: Não temais, porque eis aqui vos trago novas de grande alegria."),
+      copy("Guardado", "Salmo 91", "Porque aos seus anjos dará ordem a teu respeito, para te guardarem em todos os teus caminhos."),
+    ],
+    prayer: [
+      copy("Vigiai e orai", "Mateus 26:41", "O espírito está pronto, mas a carne é fraca."),
+      copy("Orai sem cessar", "em tudo dai graças", "1 Tessalonicenses 5:17-18"),
+    ],
+    scribe: [
+      copy("Está escrito", "Mateus 4:4", "Nem só de pão viverá o homem, mas de toda a palavra que sai da boca de Deus."),
+      copy("No princípio", "era o Verbo", "E o Verbo estava com Deus, e o Verbo era Deus. João 1:1"),
+    ],
     skull: [
       copy("Do pó ao pó", "Gênesis 3:19", "Porquanto és pó, e em pó te tornarás."),
       copy("Não temerei", "mal algum", "Ainda que eu andasse pelo vale da sombra da morte. Salmos 23:4"),
@@ -173,6 +215,18 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Fortune", "favors the bold", "Audentes fortuna iuvat. Virgil, Aeneid, Book X"),
       copy("Set in stone", "since day one", "Carved by hand. No undo."),
     ],
+    bow: [
+      copy("Better angels", "of our nature", "Abraham Lincoln, first inaugural address. 1861"),
+      copy("Fear not", "Luke 2:10", "For, behold, I bring you good tidings of great joy."),
+    ],
+    prayer: [
+      copy("Fools rush in", "where angels fear to tread", "Alexander Pope, An Essay on Criticism. 1711"),
+      copy("Amazing grace", "how sweet the sound", "John Newton, Olney Hymns. 1779"),
+    ],
+    scribe: [
+      copy("Paradise lost", "Book I", "Better to reign in Hell, than serve in Heaven. John Milton, 1667"),
+      copy("The pen", "is mightier", "The pen is mightier than the sword. Edward Bulwer-Lytton, 1839"),
+    ],
     skull: [
       copy("Memento mori", "remember to live", "As you are now, so once was I. As I am now, so you must be."),
       copy("Dead men", "tell no tales", "Old sailors’ proverb."),
@@ -190,6 +244,17 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     youth: [
       copy("Pedra dura", "tanto bate", "Água mole em pedra dura, tanto bate até que fura."),
       copy("Cara de pau", "mas de mármore", "Mármore branco, século II. Continua devendo."),
+    ],
+    bow: [
+      copy("Anjo da guarda", "fazendo hora extra", "Pediu aumento duas vezes só este mês."),
+      copy("Santo", "do pau oco", "Por fora, uma beleza."),
+    ],
+    prayer: [
+      copy("Haja paciência", "amém", "Pedido feito de segunda a sexta, às 7h."),
+    ],
+    scribe: [
+      copy("Tá anotado", "tudo", "Dia, hora e quem estava junto."),
+      copy("Li e concordo", "não li", "Termos de uso, página 1 de 340."),
     ],
     skull: [
       copy("Aqui jaz", "a segunda-feira", "Faleceu às 18h, no ônibus, a caminho de casa."),
@@ -282,6 +347,7 @@ export function pickStreetDesign(
     tone,
     figure,
     photoId: current?.photoId ?? null,
+    treatment: current?.treatment ?? "dots",
     layout:
       current && keep("layout")
         ? current.layout

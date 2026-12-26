@@ -1,7 +1,7 @@
 import { findPalette, mixColors } from "../customColor";
 import { createRandom } from "../random";
 import { type OutlineFontId } from "../letters/outlineFonts";
-import { type Offset } from "../types";
+import { type PartEdit } from "../types";
 
 export const RETRO_LAYOUTS = [
   { id: "sunset", label: "Pôr do sol" },
@@ -81,7 +81,7 @@ export interface RetroDesign {
   script: OutlineFontId;
   wear: number;
   pinned: RetroPinKey[];
-  offsets: Partial<Record<RetroLayout, Partial<Record<string, Offset>>>>;
+  offsets: Partial<Record<RetroLayout, Partial<Record<string, PartEdit>>>>;
 }
 
 interface RetroCopy {

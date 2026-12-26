@@ -1,8 +1,9 @@
 import { createRandom } from "../random";
 import { findPalette, mixColors } from "../customColor";
-import { type Offset } from "../types";
+import { type PartEdit } from "../types";
 import { SCRIPT_FONTS, type OutlineFontId } from "../letters/outlineFonts";
-import { type CutMode } from "./cutModes";
+import { oneOf, text, type Raw } from "../revive";
+import { CUT_MODES, type CutMode } from "./cutModes";
 
 export const LAYOUTS = [
   { id: "classic", label: "Clássica" },
@@ -35,10 +36,23 @@ export const PHOTO_TONES = [
 ] as const;
 export type PhotoTone = (typeof PHOTO_TONES)[number]["id"];
 
-export const NAME_FONTS: { id: OutlineFontId; label: string }[] = [
+export const NAME_FONTS = [
   { id: "impact", label: "Alta" },
   { id: "heavy", label: "Pesada" },
-];
+  { id: "college", label: "Colegial" },
+] as const satisfies readonly { id: OutlineFontId; label: string }[];
+export type NameFont = (typeof NAME_FONTS)[number]["id"];
+
+export const TRIBUTE_FONTS = [
+  ...SCRIPT_FONTS,
+  { id: "roman", label: "Romana" },
+] as const satisfies readonly { id: OutlineFontId; label: string }[];
+
+export const FINISHES = [
+  { id: "chrome", label: "Metálico" },
+  { id: "worn", label: "Gasto" },
+] as const;
+export type NameFinish = (typeof FINISHES)[number]["id"];
 
 export interface BootPalette {
   id: string;
@@ -79,6 +93,7 @@ export const BOOT_PIN_KEYS = [
   "layout",
   "shape",
   "font",
+  "finish",
   "palette",
   "backdrop",
   "tone",
@@ -103,14 +118,15 @@ export interface BootDesign {
   photos: BootPhoto[];
   layout: BootLayout;
   shape: NameShape;
-  font: OutlineFontId;
+  font: NameFont;
+  finish: NameFinish;
   script: OutlineFontId;
   palette: string;
   backdrop: Backdrop;
   tone: PhotoTone;
   sparkles: boolean;
   pinned: BootPinKey[];
-  offsets: Partial<Record<BootLayout, Partial<Record<string, Offset>>>>;
+  offsets: Partial<Record<BootLayout, Partial<Record<string, PartEdit>>>>;
 }
 
 /** Sorteia o visual; textos e fotos da pessoa nunca mudam sozinhos. */
@@ -128,6 +144,12 @@ export function pickBootDesign(seed: number, current?: BootDesign): BootDesign {
     tone: pick([PHOTO_TONES[0], ...PHOTO_TONES, PHOTO_TONES[0]]).id,
   };
   const script = pick(SCRIPT_FONTS).id;
+  // A colegial gasta entra depois dos outros sorteios, para nao muda-los.
+  const isWorn = random() < 0.4;
+  const rock = {
+    font: isWorn ? ("college" as const) : next.font,
+    finish: isWorn ? ("worn" as const) : ("chrome" as const),
+  };
   const kept = Object.fromEntries(
     (current?.pinned ?? []).map((key) => [key, current?.[key]]),
   );
@@ -136,11 +158,23 @@ export function pickBootDesign(seed: number, current?: BootDesign): BootDesign {
     tribute: current?.tribute ?? "Minha joia rara",
     detail: current?.detail ?? "",
     photos: current?.photos ?? [],
-    script,
+    script: isWorn ? "roman" : script,
     sparkles: current?.sparkles ?? true,
     pinned: current?.pinned ?? [],
     offsets: {},
     ...next,
+    ...rock,
     ...kept,
+  };
+}
+
+export function revivePhoto(raw: Raw): BootPhoto | null {
+  const id = text(raw.id, "", 60);
+  if (!id) return null;
+  const edit = text(raw.edit, "", 60);
+  return {
+    id,
+    mode: oneOf(raw.mode, CUT_MODES, "person"),
+    ...(edit ? { edit } : {}),
   };
 }

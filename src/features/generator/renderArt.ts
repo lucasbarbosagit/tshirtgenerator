@@ -1,9 +1,10 @@
-import { type ArtPart } from "./art";
+import { arrange, composeArt, type ArtPart, type GetEdit } from "./art";
 import { type CutoutImage } from "./bootleg/renderBootleg";
 import { LOGO_HEIGHT, renderLogo } from "./logo";
+import { renderLayer } from "./layers/renderLayer";
 import { getFabric } from "./mockups";
 import { type ToneMap } from "./print/tone";
-import { type RenderInput } from "./styleModule";
+import { type RenderInput, type StyleDesign } from "./styleModule";
 import { STYLES } from "./styles";
 import {
   type Designs,
@@ -20,10 +21,13 @@ const ART_HEIGHT = 480;
 export interface ArtAssets {
   photo: ToneMap | null;
   cutouts: CutoutImage[];
+  /** Imagem de cada camada, pelo id dela. */
+  layerImages: Partial<Record<string, CutoutImage>>;
 }
 
 export interface RenderedArt {
   markup: string;
+  /** De tras para frente, na ordem em que sao desenhadas. */
   parts: ArtPart[];
   height: number;
 }
@@ -41,17 +45,42 @@ const renderStyle = <K extends StyleId>(
 
 function renderSide(
   state: GeneratorState,
-  { photo, cutouts, draft }: RenderOptions,
+  { photo, cutouts, layerImages, draft = false }: RenderOptions,
 ): RenderedArt {
   const brand = state.noBrand ? "" : state.brand;
   const fabric = getFabric(state);
   if (state.kind === "none") return { markup: "", parts: [], height: ART_HEIGHT };
   if (state.kind === "logo") {
-    return { ...renderLogo(state, brand, fabric), height: LOGO_HEIGHT };
+    const { parts } = renderLogo(state, brand, fabric);
+    return { parts, markup: parts[0].markup, height: LOGO_HEIGHT };
   }
   const { seed, style } = state;
   const input = { seed, brand, photo, cutouts, fabric, draft };
-  return { ...renderStyle(state, style, input), height: ART_HEIGHT };
+  const art = renderStyle(state, style, input);
+  const layers = state.layers.map((layer) =>
+    renderLayer(layer, { image: layerImages[layer.id], fabric, draft }),
+  );
+  const parts = arrange([...art.parts, ...layers], state.orders[getOrderKey(state)]);
+  return {
+    parts,
+    markup: composeArt({ ...art, parts }, createGetEdit(state), seed),
+    height: ART_HEIGHT,
+  };
+}
+
+const getLayout = <K extends StyleId>(designs: Designs, id: K) =>
+  STYLES[id].getLayout(designs[id]);
+
+/** Cada composicao guarda a propria ordem das camadas. */
+export const getOrderKey = (side: SideDesign) =>
+  `${side.style}:${getLayout(side, side.style)}`;
+
+/** Ajustes da pessoa em cada peca da arte ou camada dela. */
+export function createGetEdit(side: SideDesign): GetEdit {
+  const offsets: StyleDesign["offsets"] = side[side.style].offsets;
+  const edits = offsets[getLayout(side, side.style)] ?? {};
+  const layers = new Map(side.layers.map(({ id, edit }) => [id, edit]));
+  return (id) => layers.get(id) ?? edits[id];
 }
 
 /** Ponto unico de renderizacao: desenha o lado em edicao. */
@@ -64,9 +93,6 @@ export function renderArt(
   const paper = `<rect width="${ART_WIDTH}" height="${art.height}" fill="${getFabric(state) === "light" ? "#ffffff" : "#0b0b0b"}"/>`;
   return { ...art, markup: paper + art.markup };
 }
-
-const getLayout = <K extends StyleId>(designs: Designs, id: K) =>
-  STYLES[id].getLayout(designs[id]);
 
 export function getArtName(side: SideDesign) {
   const { artPrefix, layouts } = STYLES[side.style];

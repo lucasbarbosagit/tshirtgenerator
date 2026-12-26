@@ -1,4 +1,4 @@
-import { SCRIPT_FONTS } from "../letters/outlineFonts";
+import { inkForWhite } from "../customColor";
 import {
   ids,
   isRecord,
@@ -10,19 +10,21 @@ import {
 } from "../revive";
 import { type StyleModule } from "../styleModule";
 import { find, labelOf, onlyAsked, type Vocabulary } from "../vocabulary";
-import { CUT_MODES } from "./cutModes";
 import {
   BACKDROPS,
   BOOT_PALETTES,
   BOOT_PIN_KEYS,
   BOOT_TEXT_LIMITS,
+  FINISHES,
   getBootPalette,
   LAYOUTS,
   MAX_PHOTOS,
   NAME_FONTS,
   PHOTO_TONES,
   pickBootDesign,
+  revivePhoto,
   SHAPES,
+  TRIBUTE_FONTS,
   type Backdrop,
   type BootDesign,
 } from "./design";
@@ -52,7 +54,6 @@ export const bootlegStyle: StyleModule<BootDesign> = {
   getLayout: (design) => design.layout,
   palettes: BOOT_PALETTES,
   pinKeys: BOOT_PIN_KEYS,
-  worksOnWhite: false,
   hasGlow: true,
   fields: {
     name: { label: "Nome", limit: BOOT_TEXT_LIMITS.name },
@@ -72,19 +73,13 @@ export const bootlegStyle: StyleModule<BootDesign> = {
     detail: text(raw.detail, base.detail, BOOT_TEXT_LIMITS.detail),
     photos: (Array.isArray(raw.photos) ? raw.photos : [])
       .filter(isRecord)
-      .map((photo) => ({
-        id: text(photo.id, "", 60),
-        mode: oneOf(photo.mode, CUT_MODES, "person"),
-        ...(typeof photo.edit === "string" && photo.edit !== ""
-          ? { edit: photo.edit.slice(0, 60) }
-          : {}),
-      }))
-      .filter((photo) => photo.id !== "")
+      .flatMap((photo) => revivePhoto(photo) ?? [])
       .slice(0, MAX_PHOTOS),
     layout: oneOf(raw.layout, ids(LAYOUTS), base.layout),
     shape: oneOf(raw.shape, ids(SHAPES), base.shape),
     font: oneOf(raw.font, ids(NAME_FONTS), base.font),
-    script: oneOf(raw.script, ids(SCRIPT_FONTS), base.script),
+    finish: oneOf(raw.finish, ids(FINISHES), "chrome"),
+    script: oneOf(raw.script, ids(TRIBUTE_FONTS), base.script),
     palette: reviveColor(raw.palette, BOOT_PALETTES, base.palette),
     backdrop: oneOf(raw.backdrop, ids(BACKDROPS), base.backdrop),
     tone: oneOf(raw.tone, ids(PHOTO_TONES), base.tone),
@@ -97,9 +92,11 @@ export const bootlegStyle: StyleModule<BootDesign> = {
   getCutouts: (design) => design.photos,
   render: (design, { cutouts, ...input }) =>
     renderBootleg({ design, photos: cutouts, ...input }),
-  getLogoInks: (design) => {
+  getLogoInks: (design, fabric) => {
     const { script, glow } = getBootPalette(design.palette);
-    return { text: script, accent: glow };
+    return fabric === "light"
+      ? { text: "#17171a", accent: inkForWhite(glow) }
+      : { text: script, accent: glow };
   },
 
   prompt: {

@@ -6,6 +6,8 @@ export interface ToneMap {
   tone: Float32Array;
   /** 1 onde existe assunto, 0 no fundo. */
   alpha: Float32Array;
+  /** Arquivo original, para imprimir sem reticula; os desenhos nao tem. */
+  source?: { href: string; thumb: string };
 }
 
 export interface Rect {
@@ -24,10 +26,24 @@ export interface Crop {
 
 export const FULL_CROP: Crop = { zoom: 1, x: 0, y: 0 };
 
-export const TREATMENTS = ["dots", "lines", "pixels"] as const;
+/** Jeitos de imprimir em uma cor so. */
+export const SCREENS = ["dots", "lines", "pixels"] as const;
+/** "none" deixa a imagem como veio. */
+export const TREATMENTS = [...SCREENS, "none"] as const;
 export type Treatment = (typeof TREATMENTS)[number];
 
 export type CutShape = "rect" | "circle";
+
+/** Preenche o retangulo sem distorcer, como object-fit: cover. */
+function frameMap(map: ToneMap, rect: Rect, crop: Crop) {
+  const scale =
+    Math.max(rect.w / map.width, rect.h / map.height) * Math.max(1, crop.zoom);
+  return {
+    scale,
+    left: ((map.width - rect.w / scale) / 2) * (1 + crop.x),
+    top: ((map.height - rect.h / scale) / 2) * (1 + crop.y),
+  };
+}
 
 type Sampler = (px: number, py: number) => { tone: number; alpha: number };
 
@@ -37,13 +53,7 @@ function createSampler(
   crop: Crop,
   shape: CutShape,
 ): Sampler {
-  // Preenche o retangulo sem distorcer, como object-fit: cover.
-  const scale =
-    Math.max(rect.w / map.width, rect.h / map.height) * Math.max(1, crop.zoom);
-  const spareX = map.width - rect.w / scale;
-  const spareY = map.height - rect.h / scale;
-  const left = (spareX / 2) * (1 + crop.x);
-  const top = (spareY / 2) * (1 + crop.y);
+  const { scale, left, top } = frameMap(map, rect, crop);
   const radius = Math.min(rect.w, rect.h) / 2;
 
   return (px, py) => {
@@ -81,7 +91,33 @@ export interface ScreenOptions {
   pitch?: number;
   crop?: Crop;
   shape?: CutShape;
+  /** Miniatura: usa a versao pequena da imagem. */
+  isDraft?: boolean;
 }
+
+/** Imagem original no mesmo enquadramento da reticula. */
+function drawOriginal(
+  map: ToneMap,
+  href: string,
+  rect: Rect,
+  crop: Crop,
+  shape: CutShape,
+) {
+  const { left, top, scale } = frameMap(map, rect, crop);
+  const view = [left, top, rect.w / scale, rect.h / scale]
+    .map((value) => value.toFixed(2))
+    .join(" ");
+  const radius = Math.min(rect.w, rect.h) / scale / 2;
+  const id = `photo-${Math.round(rect.x)}-${Math.round(rect.y)}`;
+  const clip =
+    shape === "circle"
+      ? `<clipPath id="${id}"><circle cx="${(left + rect.w / scale / 2).toFixed(2)}" cy="${(top + rect.h / scale / 2).toFixed(2)}" r="${radius.toFixed(2)}"/></clipPath>`
+      : "";
+  return `<svg x="${n(rect.x)}" y="${n(rect.y)}" width="${n(rect.w)}" height="${n(rect.h)}" viewBox="${view}">${clip}<image href="${href}" width="${map.width}" height="${map.height}" preserveAspectRatio="none"${clip ? ` clip-path="url(#${id})"` : ""}/></svg>`;
+}
+
+/** Ponto fino o bastante para um desenho do gerador parecer liso. */
+const FINE_PITCH = 1.5;
 
 const LEVELS = 14;
 const n = (value: number) => String(Math.round(value * 10) / 10);
@@ -95,6 +131,11 @@ export function screenPrint(
   rect: Rect,
   options: ScreenOptions,
 ): string {
+  if (options.treatment === "none" && map.source) {
+    const { crop = FULL_CROP, shape = "rect", isDraft } = options;
+    const { href, thumb } = map.source;
+    return drawOriginal(map, isDraft ? thumb : href, rect, crop, shape);
+  }
   // Mover uma peca ou editar o texto nao deve recalcular a reticula.
   let entries = screenCache.get(map);
   if (!entries) {
@@ -117,13 +158,16 @@ function drawScreen(
   rect: Rect,
   {
     color,
-    treatment,
+    treatment: wanted,
     ink,
-    pitch = 2.5,
+    pitch: wantedPitch = 2.5,
     crop = FULL_CROP,
     shape = "rect",
   }: ScreenOptions,
 ): string {
+  const treatment = wanted === "none" ? "dots" : wanted;
+  const pitch =
+    wanted === "none" ? Math.min(FINE_PITCH, wantedPitch) : wantedPitch;
   const sample = createSampler(map, rect, crop, shape);
   const inkAt = (px: number, py: number) => {
     const { tone, alpha } = sample(px, py);

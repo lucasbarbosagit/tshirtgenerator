@@ -1,6 +1,6 @@
 import { findPalette, mixColors } from "../customColor";
 import { createRandom } from "../random";
-import { type Offset } from "../types";
+import { type PartEdit } from "../types";
 
 export const EIGHTIES_LAYOUTS = [
   { id: "collage", label: "Colagem" },
@@ -91,7 +91,7 @@ export interface EightiesDesign extends EightiesTexts {
   font: EightiesFont;
   wear: number;
   pinned: EightiesPinKey[];
-  offsets: Partial<Record<EightiesLayout, Partial<Record<string, Offset>>>>;
+  offsets: Partial<Record<EightiesLayout, Partial<Record<string, PartEdit>>>>;
 }
 
 const copy = (opener: string, link: string, big: string): EightiesTexts => ({

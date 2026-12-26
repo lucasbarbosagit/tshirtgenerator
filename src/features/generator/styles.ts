@@ -1,3 +1,4 @@
+import { blankStyle } from "./blank/style";
 import { bootlegStyle } from "./bootleg/style";
 import { brutalStyle } from "./brutal/style";
 import { eightiesStyle } from "./eighties/style";
@@ -17,6 +18,7 @@ export const STYLES: { [K in StyleId]: StyleModule<Designs[K]> } = {
   retro: retroStyle,
   eighties: eightiesStyle,
   bootleg: bootlegStyle,
+  blank: blankStyle,
 };
 export const STYLE_IDS = Object.keys(STYLES) as StyleId[];
 

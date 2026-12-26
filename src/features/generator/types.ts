@@ -1,7 +1,9 @@
+import { type BlankDesign } from "./blank/design";
 import { type BootDesign } from "./bootleg/design";
 import { type BrutalDesign } from "./brutal/design";
 import { type EightiesDesign } from "./eighties/design";
 import { type MetalDesign } from "./metal/design";
+import { type Layer } from "./layers/layer";
 import { type RetroDesign } from "./retro/design";
 import { type ShirtColorId, type ShirtFit } from "./shirtColors";
 import { type StreetDesign } from "./street/design";
@@ -16,6 +18,8 @@ export interface Designs {
   retro: RetroDesign;
   eighties: EightiesDesign;
   bootleg: BootDesign;
+  /** Sem arte pronta: so as camadas da pessoa. */
+  blank: BlankDesign;
 }
 
 export type StyleId = keyof Designs;
@@ -29,6 +33,16 @@ export interface Offset {
   y: number;
 }
 
+/** Ajustes da pessoa em uma camada da arte. */
+export interface PartEdit extends Offset {
+  scale?: number;
+  /** Em graus. */
+  rotate?: number;
+  isHidden?: boolean;
+  /** Cor original para a cor escolhida. */
+  colors?: Partial<Record<string, string>>;
+}
+
 export interface SideDesign extends Designs {
   kind: PrintKind;
   style: StyleId;
@@ -37,6 +51,10 @@ export interface SideDesign extends Designs {
   scale: number;
   posX: number;
   posY: number;
+  /** Textos, imagens e icones que a pessoa somou a arte. */
+  layers: Layer[];
+  /** Ordem das camadas em cada composicao, de tras para frente. */
+  orders: Partial<Record<string, string[]>>;
 }
 
 /** O lado em edicao fica na raiz; o outro aguarda em `other`. */

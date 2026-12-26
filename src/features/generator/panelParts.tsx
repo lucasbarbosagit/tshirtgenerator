@@ -24,6 +24,7 @@ export function PinButton({ name, isPinned, onToggle }: PinButtonProps) {
 }
 
 interface SwatchesProps {
+  label?: string;
   items: { id: string; label: string; background: string }[];
   value: string;
   /** `tag` junta os passos de quem arrasta o seletor de cor. */
@@ -34,17 +35,19 @@ interface SwatchesProps {
 }
 
 export function Swatches({
+  label = "Cor",
   items,
   value,
   onChange,
   action,
   allowCustom = false,
 }: SwatchesProps) {
-  const isCustom = isCustomColor(value);
+  const isCustom =
+    isCustomColor(value) && !items.some((item) => item.id === value);
   return (
-    <div className="field" role="group" aria-label="Cor">
+    <div className="field" role="group" aria-label={label}>
       <span className="field-label">
-        Cor
+        {label}
         {action}
       </span>
       <div className="swatches">
@@ -77,6 +80,18 @@ export function Swatches({
         )}
       </div>
     </div>
+  );
+}
+
+/** Problemas da arte que atrapalham a impressao. */
+export function Warnings({ items }: { items: string[] }) {
+  if (items.length === 0) return null;
+  return (
+    <ul className="warnings" aria-label="Avisos da arte">
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
   );
 }
 

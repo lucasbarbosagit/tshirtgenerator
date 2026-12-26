@@ -5,6 +5,7 @@ import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
 import { getFabric } from "../mockups";
 import { toOptions } from "../toOptions";
 import { type GeneratorController } from "../useGeneratorState";
+import { TREATMENT_OPTIONS } from "../treatmentOptions";
 import { WEAR_OPTIONS } from "../wearOptions";
 import {
   FIGURES,
@@ -96,6 +97,12 @@ export function StreetArt({
             photoId={design.photoId}
             onChange={(photoId) => patch({ photoId })}
             onMessage={onMessage}
+          />
+          <OptionGroup
+            label="Impressão"
+            options={TREATMENT_OPTIONS}
+            value={design.treatment}
+            onChange={(treatment) => patch({ treatment })}
           />
         </Section>
       )}

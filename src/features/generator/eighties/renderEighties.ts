@@ -1,10 +1,9 @@
-import { type ArtPart, type StyleArt } from "../art";
+import { collectParts, type AddPart, type StyleArt } from "../art";
 import { mixColors } from "../customColor";
 import { LETTERS, type LetterId } from "../letters";
 import { drawText, inkWidth, setText } from "../letters/setText";
 import { stripedSun } from "../print/landscape";
 import { screenPrint, type Rect } from "../print/tone";
-import { wearMask } from "../print/wearMask";
 import { createRandom } from "../random";
 import { type RenderInput } from "../styleModule";
 import {
@@ -43,13 +42,7 @@ interface Kit {
   random: () => number;
   /** Foto da pessoa no disco do sol, se houver. */
   photoIn: ((box: Rect) => string) | null;
-  add: (
-    id: string,
-    label: string,
-    box: Rect,
-    markup: string,
-    fields?: string[],
-  ) => void;
+  add: AddPart;
 }
 
 const f = (value: number) => value.toFixed(1);
@@ -156,7 +149,7 @@ function addBrand(k: Kit, y = 462) {
     "brand",
     "Assinatura",
     { x: CENTER - word.width / 2 - 6, y: y - 5, w: word.width + 12, h: 19 },
-    `<path transform="translate(${f(CENTER - word.width / 2)},${y})" d="${word.path}" fill="${k.inks.cool}"/>`,
+    `<path transform="translate(${f(CENTER - word.width / 2)},${y})" d="${word.path}" fill="${k.isLight ? k.inks.shade : k.inks.cool}"/>`,
     ["brand"],
   );
 }
@@ -367,10 +360,9 @@ export function renderEighties(
   const palette = getEightiesPalette(design.palette);
   const isLight = fabric === "light";
   const inks = isLight ? { ...palette, shade: "#17131f" } : palette;
-  const offsets = design.offsets[design.layout] ?? {};
-  const parts: ArtPart[] = [];
+  const { parts, add } = collectParts();
   const { fade } = inks;
-  let markup = `<defs>${gradient("e80Fade", [
+  const defs = `<defs>${gradient("e80Fade", [
     [0.05, fade[0]],
     [0.38, fade[1]],
     [0.62, fade[2]],
@@ -415,18 +407,8 @@ export function renderEighties(
           )}</g>`;
         }
       : null,
-    add: (id, label, box, content, fields) => {
-      parts.push({ id, label, ...box, fields });
-      const offset = offsets[id];
-      markup +=
-        offset && (offset.x !== 0 || offset.y !== 0)
-          ? `<g transform="translate(${offset.x},${offset.y})">${content}</g>`
-          : content;
-    },
+    add,
   });
 
-  if (design.wear > 0 && !draft) {
-    markup = `<defs>${wearMask("e80Wear", design.wear, seed)}</defs><g mask="url(#e80Wear)">${markup}</g>`;
-  }
-  return { markup, parts };
+  return { parts, defs, wear: draft ? 0 : design.wear };
 }

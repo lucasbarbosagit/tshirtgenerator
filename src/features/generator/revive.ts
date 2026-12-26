@@ -1,5 +1,5 @@
 import { isCustomColor } from "./customColor";
-import { type Offset } from "./types";
+import { type PartEdit } from "./types";
 
 // Leitura cuidadosa do que estava salvo: campo estranho vira o padrao.
 
@@ -39,19 +39,38 @@ export const reviveColor = (
 /** Foto enviada pela pessoa, ou null. */
 export const revivePhotoId = (raw: unknown) => text(raw, "", 60) || null;
 
-function reviveParts(raw: unknown): Record<string, Offset> {
+export function reviveEdit(raw: unknown): PartEdit {
+  if (!isRecord(raw)) return { x: 0, y: 0 };
+  const colors = isRecord(raw.colors)
+    ? Object.entries(raw.colors).filter(
+        (pair): pair is [string, string] =>
+          isCustomColor(pair[0]) &&
+          typeof pair[1] === "string" &&
+          isCustomColor(pair[1]),
+      )
+    : [];
+  return {
+    x: num(raw.x, 0, -400, 400),
+    y: num(raw.y, 0, -480, 480),
+    ...(raw.scale === undefined ? {} : { scale: num(raw.scale, 1, 0.1, 6) }),
+    ...(raw.rotate === undefined
+      ? {}
+      : { rotate: num(raw.rotate, 0, -180, 180) }),
+    ...(raw.isHidden === true ? { isHidden: true } : {}),
+    ...(colors.length > 0 ? { colors: Object.fromEntries(colors) } : {}),
+  };
+}
+
+function reviveParts(raw: unknown): Record<string, PartEdit> {
   if (!isRecord(raw)) return {};
   return Object.fromEntries(
     Object.entries(raw)
-      .filter((entry): entry is [string, Raw] => isRecord(entry[1]))
-      .map(([part, offset]) => [
-        part,
-        { x: num(offset.x, 0, -400, 400), y: num(offset.y, 0, -480, 480) },
-      ]),
+      .filter(([, edit]) => isRecord(edit))
+      .map(([part, edit]) => [part, reviveEdit(edit)]),
   );
 }
 
-/** Posicoes das pecas arrastadas em cada composicao. */
+/** Ajustes das pecas em cada composicao. */
 export function reviveOffsets<T extends string>(
   raw: unknown,
   layouts: readonly { id: T }[],
@@ -59,7 +78,7 @@ export function reviveOffsets<T extends string>(
   const saved = isRecord(raw) ? raw : {};
   return Object.fromEntries(
     ids(layouts).map((id) => [id, reviveParts(saved[id])]),
-  ) as Partial<Record<T, Record<string, Offset>>>;
+  ) as Partial<Record<T, Record<string, PartEdit>>>;
 }
 
 export function revivePins<T extends string>(raw: unknown, keys: readonly T[]) {

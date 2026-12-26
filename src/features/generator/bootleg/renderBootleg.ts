@@ -1,13 +1,16 @@
-import { type ArtPart } from "../art";
-import { type Rect } from "../print/tone";
+import { collectParts, type StyleArt } from "../art";
+import { type Fabric } from "../shirtColors";
+import { type Rect, type ToneMap } from "../print/tone";
 import {
   getBootPalette,
   type Backdrop,
   type BootDesign,
   type BootLayout,
   type BootPalette,
+  type NameFont,
   type NameShape,
 } from "./design";
+import { mixColors } from "../customColor";
 import { createRandom } from "../random";
 import { textRatio, warpText, type Envelope } from "../letters/warpText";
 
@@ -18,6 +21,8 @@ export interface CutoutImage {
   height: number;
   /** Lados em que o corpo termina na borda da foto: somem aos poucos. */
   cuts: { left: boolean; right: boolean; bottom: boolean };
+  /** Tons do recorte, para imprimir em uma cor so. */
+  tone: ToneMap;
 }
 
 export interface BootInput {
@@ -25,6 +30,7 @@ export interface BootInput {
   seed: number;
   brand: string;
   photos: CutoutImage[];
+  fabric: Fabric;
 }
 
 interface Slot {
@@ -216,20 +222,78 @@ function nameEnvelope(
   }
 }
 
-function drawName(design: BootDesign, palette: BootPalette) {
+const TRACKING: Record<NameFont, number> = {
+  impact: 26,
+  heavy: 8,
+  // O traco engrossa a letra: precisa de mais respiro.
+  college: 110,
+};
+
+/** Manchas de tinta gasta, maiores que as do acabamento comum. */
+function drawGrunge(box: Rect, seed: number) {
+  const random = createRandom(seed + 31);
+  let path = "";
+  for (let i = 0; i < 150; i += 1) {
+    // Quase tudo cai perto de alguns focos, como em tinta que descascou.
+    const focus = i % 9;
+    const x = box.x + ((focus * 0.37 + 0.09 + (random() - 0.5) * 0.24) % 1) * box.w;
+    const y = box.y + ((focus * 0.61 + 0.18 + (random() - 0.5) * 0.44) % 1) * box.h;
+    const r = 0.5 + random() ** 3 * 6.5;
+    const corners = Array.from({ length: 9 }, (_, k) => {
+      const angle = (k / 9) * Math.PI * 2;
+      const reach = r * (0.35 + random() * 0.95);
+      return `${(x + Math.cos(angle) * reach * 1.5).toFixed(1)} ${(y + Math.sin(angle) * reach).toFixed(1)}`;
+    });
+    path += `M${corners.join("L")}z`;
+  }
+  return path;
+}
+
+/** Letra de time: chapada, contorno duplo, reticula embaixo e tinta gasta. */
+function drawWornName(path: string, box: Rect, palette: BootPalette, seed: number) {
+  const [, light, main, deep] = palette.face;
+  let dots = "";
+  const step = 4.4;
+  for (let row = 0; row * step < box.h * 0.62; row += 1) {
+    const y = box.y + box.h - row * step;
+    const r = 1.75 * (1 - (row * step) / (box.h * 0.62)) + 0.25;
+    for (let x = box.x + (row % 2) * step * 0.5 - 4; x < box.x + box.w + 4; x += step) {
+      dots += `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(r * 2).toFixed(1)} 0a${r.toFixed(1)} ${r.toFixed(1)} 0 1 0 ${(-r * 2).toFixed(1)} 0z`;
+    }
+  }
+  const area = `x="${(box.x - 10).toFixed(1)}" y="${(box.y - 10).toFixed(1)}" width="${(box.w + 20).toFixed(1)}" height="${(box.h + 20).toFixed(1)}"`;
+  const thick = (width: number, color: string) =>
+    `<use href="#bootName" fill="${color}" stroke="${color}" stroke-width="${width}"/>`;
+  return (
+    `<defs><path id="bootName" d="${path}" stroke-linejoin="miter" stroke-miterlimit="3"/>` +
+    `<mask id="bootNameIn" maskUnits="userSpaceOnUse" ${area}>${thick(3.6, "#fff")}</mask></defs>` +
+    thick(12.5, "#0b0b0b") +
+    thick(9.6, mixColors(light, "#e9e9ec", 0.72)) +
+    thick(6.4, "#0b0b0b") +
+    `<g mask="url(#bootNameIn)"><rect ${area} fill="${main}"/><path d="${dots}" fill="${deep}"/><path d="${drawGrunge(box, seed)}" fill="${mixColors(deep, "#000000", 0.55)}"/></g>`
+  );
+}
+
+function drawName(design: BootDesign, palette: BootPalette, seed: number) {
   const text = design.name.trim().toUpperCase();
-  if (!text) return { markup: "", box: null };
-  const tracking = design.font === "impact" ? 26 : 8;
+  if (!text) return null;
+  const tracking = TRACKING[design.font];
   const envelope = nameEnvelope(
     design.shape,
     textRatio(text, design.font, tracking),
     /[\u0300-\u0304\u0308]/.test(text.normalize("NFD")),
   );
   const path = warpText(text, design.font, envelope, tracking);
+  const bottom = Math.max(envelope.bottom(0), envelope.bottom(0.5));
+  const box = { x: envelope.x, y: 12, w: envelope.width, h: bottom - 12 };
+  if (design.finish === "worn") {
+    return { box, markup: drawWornName(path, box, palette, seed) };
+  }
+  const weight = design.font === "college" ? 4.2 : 0;
   const depth = 9;
   const layers = Array.from({ length: depth }, (_, i) => {
     const step = depth - i;
-    return `<use href="#bootName" x="${(step * 0.75).toFixed(2)}" y="${(step * 1.05).toFixed(2)}" fill="${i < depth / 2 ? palette.side[1] : palette.side[0]}" stroke="${i < depth / 2 ? palette.side[1] : palette.side[0]}" stroke-width="3"/>`;
+    return `<use href="#bootName" x="${(step * 0.75).toFixed(2)}" y="${(step * 1.05).toFixed(2)}" fill="${i < depth / 2 ? palette.side[1] : palette.side[0]}" stroke="${i < depth / 2 ? palette.side[1] : palette.side[0]}" stroke-width="${3 + weight}"/>`;
   }).join("");
   const stops = palette.face
     .map(
@@ -237,26 +301,67 @@ function drawName(design: BootDesign, palette: BootPalette) {
         `<stop offset="${[0, 0.46, 0.54, 1][i]}" stop-color="${color}"/>`,
     )
     .join("");
-  const bottom = Math.max(envelope.bottom(0), envelope.bottom(0.5));
+  // A colegial e fina: o traco da o corpo que ela tem nas camisas de time.
   return {
     markup:
       `<defs><path id="bootName" d="${path}" stroke-linejoin="round"/><linearGradient id="bootFace" x1="0" y1="0" x2="0" y2="1">${stops}</linearGradient></defs>` +
       `<use href="#bootName" x="5" y="8" fill="${palette.glow}" stroke="${palette.glow}" stroke-width="8" filter="url(#bootSoft)" opacity=".45"/>` +
       layers +
-      `<use href="#bootName" fill="#0b0b0b" stroke="#0b0b0b" stroke-width="3.4"/>` +
-      `<use href="#bootName" fill="url(#bootFace)" stroke="#fff" stroke-width=".9"/>`,
-    box: {
-      x: envelope.x,
-      y: 12,
-      w: envelope.width,
-      h: bottom - 12,
+      `<use href="#bootName" fill="#0b0b0b" stroke="#0b0b0b" stroke-width="${3.4 + weight}"/>` +
+      (weight > 0
+        ? `<use href="#bootName" fill="url(#bootFace)" stroke="url(#bootFace)" stroke-width="${weight}"/>`
+        : `<use href="#bootName" fill="url(#bootFace)" stroke="#fff" stroke-width=".9"/>`),
+    box,
+  };
+}
+
+/** Metal da frase romana: ouro, ou prata nas paletas frias. */
+const SILVER = ["#ffffff", "#c3c9d2", "#eef1f5", "#5d646f"];
+const CHISEL: Partial<Record<string, string[]>> & { gold: string[] } = {
+  gold: ["#fff3c4", "#d9b04a", "#f3d98b", "#7c5a16"],
+  chrome: SILVER,
+  ice: SILVER,
+  violet: SILVER,
+};
+
+/** Capitais romanas em relevo, com a luz vindo de cima. */
+function drawChiseled(text: string, palette: BootPalette) {
+  const ratio = textRatio(text, "roman", 20);
+  // Letra alta e estreita, como em cartaz de filme.
+  const height = Math.min(40, (344 / ratio) * 1.9);
+  const width = Math.min(344, height * ratio);
+  const x = 200 - width / 2;
+  const baseline = 440;
+  const lift = (u: number) => 7 * (u * 2 - 1) ** 2;
+  const path = warpText(
+    text,
+    "roman",
+    {
+      x,
+      width,
+      top: (u) => baseline - height + 5 - lift(u),
+      bottom: (u) => baseline + 4 - lift(u) * 0.4,
     },
+    20,
+  );
+  const [pale, light, bright, deep] = CHISEL[palette.id] ?? CHISEL.gold;
+  const box = { x: x - 5, y: baseline - height - 6, w: width + 10, h: height + 18 };
+  return {
+    markup:
+      `<defs><path id="bootRoman" d="${path}" stroke-linejoin="round"/>` +
+      `<linearGradient id="bootGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${pale}"/><stop offset=".38" stop-color="${light}"/><stop offset=".5" stop-color="${deep}"/><stop offset=".62" stop-color="${bright}"/><stop offset="1" stop-color="${light}"/></linearGradient>` +
+      `<filter id="bootBevel" x="-5%" y="-20%" width="110%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation=".9" result="soft"/><feSpecularLighting in="soft" surfaceScale="3.2" specularConstant="1.15" specularExponent="16" lighting-color="${pale}" result="shine"><feDistantLight azimuth="235" elevation="38"/></feSpecularLighting><feComposite in="shine" in2="SourceAlpha" operator="in" result="shine"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shine"/></feMerge></filter></defs>` +
+      `<use href="#bootRoman" x="1.2" y="2" fill="#0b0b0b" stroke="#0b0b0b" stroke-width="5.4"/>` +
+      `<use href="#bootRoman" fill="${deep}" stroke="${deep}" stroke-width="2.4"/>` +
+      `<use href="#bootRoman" fill="url(#bootGold)" stroke="url(#bootGold)" stroke-width=".7" filter="url(#bootBevel)"/>`,
+    box,
   };
 }
 
 function drawTribute(design: BootDesign, palette: BootPalette) {
   const text = design.tribute.trim();
-  if (!text) return { markup: "", box: null };
+  if (!text) return null;
+  if (design.script === "roman") return drawChiseled(text.toUpperCase(), palette);
   const ratio = textRatio(text, design.script);
   const height = Math.min(34, 336 / ratio);
   const width = height * ratio;
@@ -356,11 +461,11 @@ function drawBackdrop(
   );
 }
 
-function sparkle(x: number, y: number, size: number) {
+function sparkle(x: number, y: number, size: number, color: string) {
   const s = size;
   const k = size * 0.07;
   const cross = `M${x} ${y - s}Q${x + k} ${y - k} ${x + s} ${y}Q${x + k} ${y + k} ${x} ${y + s}Q${x - k} ${y + k} ${x - s} ${y}Q${x - k} ${y - k} ${x} ${y - s}z`;
-  return `<circle cx="${x}" cy="${y}" r="${(s * 0.42).toFixed(1)}" fill="#fff" opacity=".55" filter="url(#bootSoft)"/><path d="${cross}" fill="#fff"/>`;
+  return `<circle cx="${x}" cy="${y}" r="${(s * 0.42).toFixed(1)}" fill="${color}" opacity=".55" filter="url(#bootSoft)"/><path d="${cross}" fill="${color}"/>`;
 }
 
 const TONE_MATRICES = {
@@ -449,30 +554,29 @@ function drawPhoto(
   return target.ghost ? `<g opacity=".5">${content}</g>` : content;
 }
 
-export function renderBootleg({ design, seed, brand, photos }: BootInput) {
+const WHOLE = { x: 4, y: 12, w: 392, h: 460 };
+
+export function renderBootleg({
+  design,
+  seed,
+  brand,
+  photos,
+  fabric,
+}: BootInput): StyleArt {
   const palette = getBootPalette(design.palette);
+  // No tecido claro a tinta clara sumiria: entra a cor escura do relevo.
+  const small = fabric === "light" ? palette.side[1] : palette.script;
   const random = createRandom(seed);
-  const offsets = design.offsets[design.layout] ?? {};
-  const parts: ArtPart[] = [];
-  let markup = sharedDefs(design, palette, seed);
+  const { parts, add } = collectParts();
 
-  const add = (
-    id: string,
-    label: string,
-    box: Rect | null,
-    content: string,
-    fields?: string[],
-  ) => {
-    if (!content) return;
-    if (box) parts.push({ id, label, ...box, fields });
-    const offset = offsets[id];
-    markup +=
-      offset && (offset.x !== 0 || offset.y !== 0)
-        ? `<g transform="translate(${offset.x},${offset.y})">${content}</g>`
-        : content;
-  };
-
-  add("backdrop", "Fundo", null, drawBackdrop(design.backdrop, palette, random));
+  add(
+    "backdrop",
+    "Fundo",
+    WHOLE,
+    drawBackdrop(design.backdrop, palette, random),
+    undefined,
+    { isBackdrop: true },
+  );
 
   getSlots(design.layout, photos.length).forEach((target, index) => {
     const image = photos[target.photo];
@@ -481,30 +585,34 @@ export function renderBootleg({ design, seed, brand, photos }: BootInput) {
     const picture = drawPhoto(image, box, target, index);
     add(
       target.ghost ? `ghost-${index}` : `photo-${target.photo}`,
-      `Foto ${target.photo + 1}`,
-      target.ghost ? null : box,
+      target.ghost ? `Sombra ${index + 1}` : `Foto ${target.photo + 1}`,
+      box,
       picture,
+      undefined,
+      { isBackdrop: target.ghost },
     );
   });
 
-  const name = drawName(design, palette);
-  add("name", "Nome", name.box, name.markup, ["name"]);
+  const name = drawName(design, palette, seed);
+  if (name) add("name", "Nome", name.box, name.markup, ["name"]);
   const tribute = drawTribute(design, palette);
-  add("tribute", "Frase", tribute.box, tribute.markup, ["tribute"]);
+  if (tribute) {
+    add("tribute", "Frase", tribute.box, tribute.markup, ["tribute"]);
+  }
 
-  const small = [design.detail.trim(), brand.trim()]
+  const line = [design.detail.trim(), brand.trim()]
     .filter(Boolean)
     .join("  •  ")
     .toUpperCase();
-  if (small) {
-    const ratio = textRatio(small, "impact", 120);
+  if (line) {
+    const ratio = textRatio(line, "impact", 120);
     const height = Math.min(9, 330 / ratio);
     const width = height * ratio;
     add(
       "detail",
       "Linha pequena",
       { x: 200 - width / 2 - 4, y: 456, w: width + 8, h: 14 },
-      `<path d="${warpText(small, "impact", { x: 200 - width / 2, width, top: () => 459, bottom: () => 459 + height }, 120)}" fill="${palette.script}"/>`,
+      `<path d="${warpText(line, "impact", { x: 200 - width / 2, width, top: () => 459, bottom: () => 459 + height }, 120)}" fill="${small}"/>`,
       ["detail", "brand"],
     );
   }
@@ -528,11 +636,12 @@ export function renderBootleg({ design, seed, brand, photos }: BootInput) {
           Math.round(x + (random() - 0.5) * 16),
           Math.round(y + (random() - 0.5) * 30),
           Math.round(8 + random() * 13),
+          fabric === "light" ? palette.face[1] : "#fff",
         ),
       )
       .join("");
-    add("sparkles", "Brilhos", null, stars);
+    add("sparkles", "Brilhos", WHOLE, stars, undefined, { isBackdrop: true });
   }
 
-  return { markup, parts };
+  return { parts, defs: sharedDefs(design, palette, seed) };
 }

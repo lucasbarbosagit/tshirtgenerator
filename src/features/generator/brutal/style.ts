@@ -8,6 +8,7 @@ import {
   revivePins,
   text,
 } from "../revive";
+import { ICON_IDS } from "../print/icons";
 import { IMAGE_IDS } from "../print/imagery";
 import { TREATMENTS, type Treatment } from "../print/tone";
 import { type StyleModule } from "../styleModule";
@@ -20,6 +21,7 @@ import {
 } from "../vocabulary";
 import {
   COMPOSITIONS,
+  DEFAULT_ICONS,
   DEFAULT_TEXTS,
   getPalette,
   PALETTES,
@@ -60,12 +62,14 @@ export const TREATMENT_WORDS: Vocabulary<Treatment> = [
   ["dots", /\b(pontos|reticula|halftone)\b/],
   ["lines", /\b(linhas|listras)\b/],
   ["pixels", /\b(xerox|pixels?|pixelad[oa])\b/],
+  ["none", /\bsem (efeito|reticula|filtro|pontos)\b/],
 ];
 
 const TREATMENT_LABELS: Record<Treatment, string> = {
   dots: "Impressão em pontos",
   lines: "Impressão em linhas",
   pixels: "Impressão xerox",
+  none: "Imagem sem efeito",
 };
 
 export const brutalStyle: StyleModule<BrutalDesign> = {
@@ -76,7 +80,6 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
   getLayout: (design) => design.composition,
   palettes: PALETTES,
   pinKeys: PIN_KEYS,
-  worksOnWhite: true,
   fields: {
     title: { label: "Título", limit: TEXT_LIMITS.title, pinsText: true },
     phrase: {
@@ -88,12 +91,14 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
     note: { label: "Texto pequeno", limit: TEXT_LIMITS.note, rows: 3 },
     seal: { label: "Selo", limit: TEXT_LIMITS.seal },
     labels: { label: "Legendas", limit: TEXT_LIMITS.label },
+    icons: { label: "Ícones", limit: 0, isIcon: true },
   },
 
   pick: pickDesign,
   defaults: { wear: 1, imageZoom: 1, imageX: 0, imageY: 0 },
   revive: (raw, base) => {
     const labels: unknown[] = Array.isArray(raw.labels) ? raw.labels : [];
+    const icons: unknown[] = Array.isArray(raw.icons) ? raw.icons : [];
     return {
       title: text(raw.title, base.title, TEXT_LIMITS.title),
       phrase: text(raw.phrase, base.phrase, TEXT_LIMITS.phrase),
@@ -109,6 +114,9 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
           label,
           TEXT_LIMITS.label,
         ),
+      ),
+      icons: DEFAULT_ICONS.map((icon, i) =>
+        oneOf(icons[i], [...ICON_IDS, "none" as const], icon),
       ),
       composition: oneOf(raw.composition, ids(COMPOSITIONS), base.composition),
       image: oneOf(raw.image, IMAGE_IDS, base.image),

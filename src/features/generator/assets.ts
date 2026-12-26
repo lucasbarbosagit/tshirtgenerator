@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { type BootPhoto } from "./bootleg/design";
 import {
+  getCutoutImage,
   getCutouts,
-  getCutoutsForExport,
   getCutoutVersion,
   requestCutouts,
   subscribeCutouts,
   type CutoutSize,
 } from "./bootleg/cutouts";
+import { type Layer } from "./layers/layer";
 import { loadPhoto, usePhoto } from "./print/photos";
 import { type ArtAssets } from "./renderArt";
 import { STYLES } from "./styles";
 import { type Designs, type GeneratorState, type StyleId } from "./types";
+
+// Sempre a mesma lista, para nao refazer a arte a toa.
+const NO_LAYERS: Layer[] = [];
 
 const readNeeds = <K extends StyleId>(designs: Designs, id: K) => ({
   /** Foto unica, usada pelos estilos que viram reticula. */
@@ -21,33 +26,60 @@ const readNeeds = <K extends StyleId>(designs: Designs, id: K) => ({
 
 const getNeeds = (state: GeneratorState) =>
   state.kind === "art"
-    ? readNeeds(state, state.style)
-    : { photoId: null, cutouts: null };
+    ? { ...readNeeds(state, state.style), layers: state.layers }
+    : { photoId: null, cutouts: null, layers: NO_LAYERS };
+
+const requestLayers = (layers: Layer[]) => {
+  const photos = layers.flatMap((layer) =>
+    layer.kind === "image" ? [layer.photo] : [],
+  );
+  // Lista vazia pediria a foto de exemplo.
+  return photos.length > 0 ? requestCutouts(photos) : null;
+};
+
+const collect = (
+  cutouts: BootPhoto[] | null,
+  layers: Layer[],
+  size: CutoutSize,
+) => ({
+  cutouts: cutouts ? getCutouts(cutouts, size) : [],
+  layerImages: Object.fromEntries(
+    layers.flatMap((layer) => {
+      const image =
+        layer.kind === "image" ? getCutoutImage(layer.photo, size) : null;
+      return image ? [[layer.id, image]] : [];
+    }),
+  ),
+});
 
 /** Imagens de que a arte precisa; atualiza sozinho quando ficam prontas. */
 export function useArtAssets(
   state: GeneratorState,
   size: CutoutSize,
 ): ArtAssets {
-  const needs = getNeeds(state);
-  const photo = usePhoto(needs.photoId);
-  const photos = needs.cutouts;
+  const { photoId, cutouts, layers } = getNeeds(state);
+  const photo = usePhoto(photoId);
   const version = useSyncExternalStore(subscribeCutouts, getCutoutVersion);
 
   useEffect(() => {
-    if (photos) void requestCutouts(photos);
-  }, [photos]);
+    if (cutouts) void requestCutouts(cutouts);
+  }, [cutouts]);
+  useEffect(() => {
+    void requestLayers(layers);
+  }, [layers]);
 
   return useMemo(() => {
     void version;
-    return { photo, cutouts: photos ? getCutouts(photos, size) : [] };
-  }, [photo, photos, size, version]);
+    return { photo, ...collect(cutouts, layers, size) };
+  }, [photo, cutouts, layers, size, version]);
 }
 
 export async function loadArtAssets(state: GeneratorState): Promise<ArtAssets> {
-  const { photoId, cutouts } = getNeeds(state);
-  return {
-    photo: photoId ? await loadPhoto(photoId) : null,
-    cutouts: cutouts ? await getCutoutsForExport(cutouts) : [],
-  };
+  const { photoId, cutouts, layers } = getNeeds(state);
+  const [photo] = await Promise.all([
+    photoId ? loadPhoto(photoId) : null,
+    cutouts && requestCutouts(cutouts),
+    requestLayers(layers),
+  ]);
+  return { photo, ...collect(cutouts, layers, "preview") };
 }

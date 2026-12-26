@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { LETTERS, type LetterId } from "./letters";
+import { fitCase, LETTERS, type LetterId } from "./letters";
 import { drawText, inkWidth, setText } from "./letters/setText";
 
 /** Nome da letra desenhado com ela mesma. */
@@ -50,15 +50,7 @@ export function FontPicker<T extends LetterId>({
             aria-pressed={option.id === value}
             onClick={() => onChange(option.id)}
           >
-            {/* Maiusculas: nem toda letra tem as minusculas. */}
-            <Sample
-              id={option.id}
-              text={
-                "a" in LETTERS[option.id].glyphs
-                  ? option.label
-                  : option.label.toUpperCase()
-              }
-            />
+            <Sample id={option.id} text={fitCase(option.label, option.id)} />
           </button>
         ))}
       </div>

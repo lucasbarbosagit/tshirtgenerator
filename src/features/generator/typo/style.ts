@@ -52,7 +52,6 @@ export const typoStyle: StyleModule<TypoDesign> = {
   getLayout: (design) => design.layout,
   palettes: TYPO_PALETTES,
   pinKeys: TYPO_PIN_KEYS,
-  worksOnWhite: true,
   fields: {
     words: {
       label: "Palavra ou frase",

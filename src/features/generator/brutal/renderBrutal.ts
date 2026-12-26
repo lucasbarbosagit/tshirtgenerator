@@ -1,5 +1,4 @@
-import { type ArtPart, type StyleArt } from "../art";
-import { wearMask } from "../print/wearMask";
+import { collectParts, type AddPart, type StyleArt } from "../art";
 import { type Fabric } from "../shirtColors";
 import {
   getPalette,
@@ -7,20 +6,18 @@ import {
   type CompositionId,
   type Palette,
 } from "./design";
+import { getContrast } from "../customColor";
+import { drawIcon } from "../print/icons";
 import { getImage } from "../print/imagery";
 import {
-  arrow,
   barcode,
   block,
-  burst,
   checker,
   frame,
-  globe,
   hazard,
   plusRow,
   rule,
   tag,
-  target,
 } from "./marks";
 import {
   screenPrint,
@@ -58,6 +55,8 @@ interface Kit {
   note: string;
   seal: string;
   labels: string[];
+  /** Os tres icones da arte; vazio quando a pessoa tira um. */
+  icon: (index: number, cx: number, cy: number, r: number, color: string) => string;
   code: string;
   colors: Palette;
   type: (fill: string, extra?: Partial<TypeStyle>) => TypeStyle;
@@ -72,13 +71,14 @@ interface Kit {
   isPhoto: boolean;
   /** Variacao sorteada pela seed: 0 ou 1. */
   flip: boolean;
-  add: (
-    id: string,
-    label: string,
-    box: Rect,
-    markup: string,
-    fields?: string[],
-  ) => void;
+  /** Cor clara demais para ficar solta no tecido branco. */
+  isPale: boolean;
+  /** Tinta que se le em cima da cor de destaque. */
+  onAccent: string;
+  imageOnAccent: (rect: Rect, options?: Parameters<Kit["image"]>[3]) => string;
+  add: AddPart;
+  /** Sem frase, a peca some em vez de repetir o titulo. */
+  addPhrase: (box: Rect, markup: string) => void;
 }
 
 function monolito(k: Kit) {
@@ -98,36 +98,27 @@ function monolito(k: Kit) {
     imageRect,
     onColor
       ? block(imageRect.x, imageRect.y, imageRect.w, imageRect.h, c.accent) +
-          k.image(imageRect, c.dark, "dark")
+          k.imageOnAccent(imageRect)
       : k.image(imageRect, c.light, "light"),
   );
 
   const bar = { x: 18, y: 374, w: 262, h: 38 };
-  k.add(
-    "phrase",
-    "Frase",
+  k.addPhrase(
     bar,
     block(bar.x, bar.y, bar.w, bar.h, onColor ? c.light : c.accent) +
       fitBlock(
         [k.phrase],
         { x: bar.x + 10, y: bar.y + 11, w: bar.w - 20, h: 16 },
-        k.type(c.dark, { font: "archivo" }),
+        k.type(onColor ? c.dark : k.onAccent, { font: "archivo" }),
         { maxTall: 1.4 },
       ).markup,
-    ["phrase"],
   );
 
-  k.add(
-    "details",
-    "Detalhes",
-    { x: 18, y: 424, w: 364, h: 40 },
-    barcode(18, 424, 96, 28, c.light, k.code) +
-      micro(`Nº ${k.code}`, 18, 463, 8, c.light) +
-      microBlock(k.note, { x: 128, y: 422, w: 140, h: 42 }, 7, c.light) +
-      burst(300, 442, 18, c.accent, 12, 0.5) +
-      lineOfHeight(k.brand, 382, 453, 15, 56, k.type(c.light), "end"),
-    ["note", "brand"],
-  );
+  k.add("barcode", "Código de barras", { x: 18, y: 424, w: 96, h: 28 }, barcode(18, 424, 96, 28, c.light, k.code));
+  k.add("code", "Número", { x: 18, y: 455, w: 60, h: 10 }, micro(`Nº ${k.code}`, 18, 463, 8, c.light));
+  k.add("note", "Texto pequeno", { x: 128, y: 422, w: 140, h: 42 }, microBlock(k.note, { x: 128, y: 422, w: 140, h: 42 }, 7, c.light), ["note"]);
+  k.add("icon", "Ícone", { x: 282, y: 424, w: 36, h: 36 }, k.icon(0, 300, 442, 18, k.isPale ? c.light : c.accent), ["icons.0"]);
+  k.add("brand", "Assinatura", { x: 326, y: 434, w: 56, h: 22 }, lineOfHeight(k.brand, 382, 453, 15, 56, k.type(c.light), "end"), ["brand"]);
 }
 
 function poster(k: Kit) {
@@ -141,29 +132,24 @@ function poster(k: Kit) {
     h: lines.length > 1 ? 84 : 54,
   };
   const title = fitBlock(lines, titleRect, k.type(c.dark), { maxFlat: 0.45 });
-  const imageRect = { x: 48, y: 46, w: 244, h: titleRect.y - 58 };
+  // Sem frase, a imagem ocupa a lateral tambem.
+  const imageRect = { x: 48, y: 46, w: k.phrase ? 244 : 304, h: titleRect.y - 58 };
 
+  k.add("paper", "Papel", paper, block(paper.x, paper.y, paper.w, paper.h, c.light));
   k.add(
     "image",
     "Imagem",
     imageRect,
-    block(paper.x, paper.y, paper.w, paper.h, c.light) +
       (c.accent === c.light
         ? ""
         : block(imageRect.x, imageRect.y, imageRect.w, imageRect.h, c.accent)) +
-      k.image(imageRect, c.dark, "dark") +
+      k.imageOnAccent(imageRect) +
       frame(imageRect.x, imageRect.y, imageRect.w, imageRect.h, c.dark, 2),
   );
 
-  k.add(
-    "details",
-    "Detalhes",
-    { x: 48, y: 20, w: 304, h: 22 },
-    micro(`Nº ${k.code}`, 48, 35, 10, c.dark) +
-      micro(k.brand || k.seal, 292, 35, 10, c.dark, "end") +
-      target(328, 32, 9, c.dark, 1.6),
-    k.brand ? ["brand"] : ["seal", "brand"],
-  );
+  k.add("code", "Número", { x: 48, y: 24, w: 80, h: 14 }, micro(`Nº ${k.code}`, 48, 35, 10, c.dark));
+  k.add("brand", "Assinatura", { x: 192, y: 24, w: 100, h: 14 }, micro(k.brand || k.seal, 292, 35, 10, c.dark, "end"), k.brand ? ["brand"] : ["seal", "brand"]);
+  k.add("icon", "Ícone", { x: 318, y: 22, w: 20, h: 20 }, k.icon(0, 328, 32, 9, c.dark), ["icons.0"]);
 
   // Coluna lateral: frase na vertical, como lombada de revista.
   const spine = { x: 300, y: 46, w: 52, h: imageRect.h };
@@ -174,13 +160,10 @@ function poster(k: Kit) {
     k.type(c.light, { font: "anton" }),
     { gap: 4, maxTall: 1.5 },
   );
-  k.add(
-    "phrase",
-    "Frase",
+  k.addPhrase(
     spine,
     block(spine.x, spine.y, spine.w, spine.h, c.dark) +
       `<g transform="translate(${spine.x + spine.w - (spine.w - rotated.height) / 2},${spine.y + 10}) rotate(90)">${rotated.markup}</g>`,
-    ["phrase"],
   );
 
   const footY = titleRect.y + title.height + 10;
@@ -191,20 +174,10 @@ function poster(k: Kit) {
     title.markup,
     ["title"],
   );
-  k.add(
-    "footer",
-    "Rodapé",
-    { x: 48, y: footY, w: 304, h: 458 - footY },
-    rule(48, footY, 352, footY, c.dark, 2.5) +
-      microBlock(
-        k.note,
-        { x: 48, y: footY + 5, w: 184, h: 456 - footY },
-        6.6,
-        c.dark,
-      ) +
-      barcode(250, footY + 8, 102, Math.min(24, 452 - footY), c.dark, k.code),
-    ["note"],
-  );
+  const footH = 456 - footY;
+  k.add("rule", "Fio", { x: 48, y: footY - 2, w: 304, h: 4 }, rule(48, footY, 352, footY, c.dark, 2.5));
+  k.add("note", "Texto pequeno", { x: 48, y: footY + 5, w: 184, h: footH - 3 }, microBlock(k.note, { x: 48, y: footY + 5, w: 184, h: footH }, 6.6, c.dark), ["note"]);
+  k.add("barcode", "Código de barras", { x: 250, y: footY + 8, w: 102, h: Math.min(24, 452 - footY) }, barcode(250, footY + 8, 102, Math.min(24, 452 - footY), c.dark, k.code));
 }
 
 function grade(k: Kit) {
@@ -215,15 +188,12 @@ function grade(k: Kit) {
   k.add("title", "Título", { ...titleRect, h: title.height }, title.markup, ["title"]);
 
   const phraseY = titleRect.y + title.height + 8;
-  k.add(
-    "phrase",
-    "Frase",
+  k.addPhrase(
     { x: 24, y: phraseY, w: 352, h: 16 },
     micro(k.phrase.toUpperCase(), 24, phraseY + 11, Math.min(10.5, 340 / (Math.max(1, k.phrase.length) * 0.612)), c.light),
-    ["phrase"],
   );
 
-  const top = phraseY + 24;
+  const top = k.phrase ? phraseY + 24 : phraseY + 4;
   const gap = 7;
   const cols = 3;
   const rows = 3;
@@ -232,7 +202,7 @@ function grade(k: Kit) {
   const area = { x: 24, y: top, w: 352, h: 432 - top };
   // Duas celulas viram blocos graficos; as outras formam a imagem inteira.
   const solid = k.flip ? [2, 6] : [0, 8];
-  let tiles = "";
+  const tiles: { x: number; y: number; first: boolean }[] = [];
   let clip = "";
   for (let i = 0; i < cols * rows; i += 1) {
     const x = area.x + (i % cols) * (cellW + gap);
@@ -241,12 +211,7 @@ function grade(k: Kit) {
       clip += block(x, y, cellW, cellH, "#fff");
       continue;
     }
-    const first = i === solid[0];
-    tiles += block(x, y, cellW, cellH, first ? c.accent : c.light);
-    const cx = x + cellW / 2;
-    const cy = y + cellH / 2;
-    const r = Math.min(cellW, cellH) * 0.36;
-    tiles += first ? burst(cx, cy, r, c.dark, 14, 0.5) : globe(cx, cy, r, c.dark, 2.4);
+    tiles.push({ x, y, first: i === solid[0] });
   }
   const clipId = `grade${k.code}`;
   k.add(
@@ -256,21 +221,24 @@ function grade(k: Kit) {
     `<defs><clipPath id="${clipId}">${clip}</clipPath></defs>` +
       `<g clip-path="url(#${clipId})">${
         k.isPhoto ? "" : block(area.x, area.y, area.w, area.h, c.light)
-      }${k.isPhoto ? k.image(area, c.light, "light") : k.image(area, c.dark, "dark")}</g>` +
-      tiles,
+      }${k.isPhoto ? k.image(area, c.light, "light") : k.image(area, c.dark, "dark")}</g>`,
+  );
+  tiles.forEach(({ x, y, first }, i) =>
+    k.add(
+      `tile${i}`,
+      `Quadro ${i + 1}`,
+      { x, y, w: cellW, h: cellH },
+      block(x, y, cellW, cellH, first ? c.accent : c.light) +
+        k.icon(i, x + cellW / 2, y + cellH / 2, Math.min(cellW, cellH) * 0.36, first ? k.onAccent : c.dark),
+      [`icons.${i}`],
+    ),
   );
 
-  k.add(
-    "details",
-    "Detalhes",
-    { x: 24, y: 442, w: 352, h: 22 },
-    barcode(24, 443, 80, 20, c.light, k.code) +
-      micro(`Nº ${k.code}`, 114, 451, 8, c.light) +
-      micro(k.seal, 114, 462, 8, c.light) +
-      plusRow(212, 453, 5, 13, c.accent) +
-      lineOfHeight(k.brand, 376, 462, 17, 90, k.type(c.light), "end"),
-    ["seal", "brand"],
-  );
+  k.add("barcode", "Código de barras", { x: 24, y: 443, w: 80, h: 20 }, barcode(24, 443, 80, 20, c.light, k.code));
+  k.add("code", "Número", { x: 114, y: 444, w: 50, h: 9 }, micro(`Nº ${k.code}`, 114, 451, 8, c.light));
+  k.add("seal", "Selo", { x: 114, y: 455, w: 80, h: 9 }, micro(k.seal, 114, 462, 8, c.light), ["seal"]);
+  k.add("marks", "Cruzetas", { x: 207, y: 448, w: 62, h: 10 }, plusRow(212, 453, 5, 13, c.accent));
+  k.add("brand", "Assinatura", { x: 286, y: 442, w: 90, h: 22 }, lineOfHeight(k.brand, 376, 462, 17, 90, k.type(c.light), "end"), ["brand"]);
 }
 
 function eco(k: Kit) {
@@ -288,7 +256,9 @@ function eco(k: Kit) {
       lines,
       { x: 18, y: top + i * (rowH + gap), w: 364, h: rowH },
       filled
-        ? k.type(i === 0 ? c.light : c.accent)
+        ? i > 0 && k.isPale
+          ? k.type(c.accent, { stroke: c.light, strokeWidth: 2.6 })
+          : k.type(i === 0 ? c.light : c.accent)
         : k.type(c.dark, { stroke: c.light, strokeWidth: 2.6 }),
       { maxTall: 3, maxFlat: 0.3 },
     );
@@ -308,21 +278,18 @@ function eco(k: Kit) {
   );
 
   const y = 428;
-  k.add(
-    "phrase",
-    "Frase",
-    { x: 18, y, w: 364, h: 36 },
+  k.addPhrase(
+    { x: 18, y, w: 364, h: 20 },
     block(18, y, 364, 20, c.light) +
       fitBlock(
         [k.phrase],
         { x: 26, y: y + 5, w: 348, h: 10.5 },
         k.type(c.dark, { font: "archivo" }),
         { maxTall: 1 },
-      ).markup +
-      micro(k.brand || k.seal, 18, y + 34, 9, c.light) +
-      micro(`Nº ${k.code}`, 382, y + 34, 9, c.light, "end"),
-    ["phrase", "brand"],
+      ).markup,
   );
+  k.add("brand", "Assinatura", { x: 18, y: y + 25, w: 110, h: 12 }, micro(k.brand || k.seal, 18, y + 34, 9, c.light), k.brand ? ["brand"] : ["seal", "brand"]);
+  k.add("code", "Número", { x: 332, y: y + 25, w: 50, h: 12 }, micro(`Nº ${k.code}`, 382, y + 34, 9, c.light, "end"));
 }
 
 function torre(k: Kit) {
@@ -353,7 +320,7 @@ function torre(k: Kit) {
     "Imagem",
     hero,
     block(hero.x, hero.y, hero.w, hero.h, c.accent) +
-      k.image(hero, c.dark, "dark"),
+      k.imageOnAccent(hero),
   );
 
   // Mosaico de apoio: detalhe ampliado e blocos graficos.
@@ -364,40 +331,41 @@ function torre(k: Kit) {
   const detail = { x, y: y2, w: half, h: h2 };
   const cx = x + half + gap + half / 2;
   k.add(
-    "details",
-    "Mosaico",
-    { x, y: y2, w, h: h2 },
+    "detail",
+    "Detalhe da imagem",
+    detail,
     k.image(detail, c.light, "light", { extraZoom: 2.4, pitch: 3.4 }) +
-      frame(detail.x, detail.y, detail.w, detail.h, c.light, 2) +
-      block(x + half + gap, y2, half, h2, c.light) +
-      (k.flip
-        ? globe(cx, y2 + h2 / 2, Math.min(half, h2) * 0.38, c.dark, 2.6)
-        : burst(cx, y2 + h2 / 2, Math.min(half, h2) * 0.42, c.dark, 16, 0.45)),
+      frame(detail.x, detail.y, detail.w, detail.h, c.light, 2),
+  );
+  k.add(
+    "tile",
+    "Quadro",
+    { x: x + half + gap, y: y2, w: half, h: h2 },
+    block(x + half + gap, y2, half, h2, c.light) +
+      k.icon(0, cx, y2 + h2 / 2, Math.min(half, h2) * 0.4, c.dark),
+    ["icons.0"],
   );
 
   const y3 = y2 + h2 + gap;
   const h3 = 464 - y3;
   const strip = Math.min(56, w * 0.24);
-  k.add(
-    "phrase",
-    "Frase",
-    { x, y: y3, w, h: h3 },
-    checker(x, y3, Math.round(strip / (h3 / 5)), 5, h3 / 5, c.accent) +
+  k.add("checker", "Xadrez", { x, y: y3, w: strip, h: h3 }, checker(x, y3, Math.round(strip / (h3 / 5)), 5, h3 / 5, c.accent));
+  k.addPhrase(
+    { x: x + strip + 10, y: y3, w: w - strip - 10, h: h3 - 16 },
       fitText(
         k.phrase,
         2,
         { x: x + strip + 10, y: y3 + 1, w: w - strip - 10, h: h3 - 18 },
         k.type(c.light, { font: "archivo" }),
         { gap: 4, maxTall: 1.3 },
-      ).markup +
-      micro(
-        `${k.brand ? `${k.brand} ` : ""}Nº ${k.code}`,
-        x + strip + 10,
-        464,
-        7.5,
-        c.light,
-      ),
-    ["phrase", "brand"],
+      ).markup,
+  );
+  k.add(
+    "brand",
+    "Assinatura",
+    { x: x + strip + 10, y: 456, w: w - strip - 10, h: 10 },
+    micro(`${k.brand ? `${k.brand} ` : ""}Nº ${k.code}`, x + strip + 10, 464, 7.5, c.light),
+    ["brand"],
   );
 }
 
@@ -415,7 +383,7 @@ function alerta(k: Kit) {
     k.title,
     2,
     { x: 32, y: panel.y + 14, w: 336, h: panel.h - 28 },
-    k.type(c.dark),
+    k.type(k.onAccent),
     { maxFlat: 0.5 },
   );
   const panelH = title.height + 28;
@@ -428,7 +396,8 @@ function alerta(k: Kit) {
   );
 
   const top = panel.y + panelH + 10;
-  const bottom = 396;
+  const phraseH = k.phrase ? 40 : 0;
+  const bottom = 436 - phraseH;
   const side = 104;
   // O assunto invade o painel do titulo; foto fica dentro do quadro.
   const overlap = k.isPhoto ? 0 : 34;
@@ -451,37 +420,35 @@ function alerta(k: Kit) {
   );
 
   const boxH = (bottom - top - 14) / 3;
-  const icons = [
-    (cx: number, cy: number, r: number) => burst(cx, cy, r, c.light, 12, 0.5),
-    (cx: number, cy: number, r: number) => globe(cx, cy, r * 0.9, c.light, 2),
-    (cx: number, cy: number, r: number) =>
-      arrow(cx - r * 0.8, cy - r * 0.8, r * 1.6, c.light),
-  ];
-  let boxes = "";
-  icons.forEach((icon, i) => {
+  k.labels.forEach((label, i) => {
     const y = top + i * (boxH + 7);
-    boxes += frame(19, y + 1, side - 2, boxH - 2, c.light, 2);
-    boxes += icon(18 + side / 2, y + boxH / 2 - 6, Math.min(24, boxH * 0.3));
-    boxes += micro(k.labels[i] ?? "", 18 + side / 2, y + boxH - 7, 8.5, c.light, "middle");
+    // Sem legenda, o icone fica no meio do quadro e cresce.
+    const r = Math.min(label ? 24 : 32, boxH * (label ? 0.3 : 0.36));
+    k.add(
+      `notice${i}`,
+      `Aviso ${i + 1}`,
+      { x: 18, y, w: side, h: boxH },
+      frame(19, y + 1, side - 2, boxH - 2, c.light, 2) +
+        k.icon(i, 18 + side / 2, y + boxH / 2 - (label ? 6 : 0), r, c.light) +
+        micro(label, 18 + side / 2, y + boxH - 7, 8.5, c.light, "middle"),
+      [`labels.${i}`, `icons.${i}`],
+    );
   });
-  k.add("details", "Avisos", { x: 18, y: top, w: side, h: bottom - top }, boxes, ["labels"]);
 
   const phraseY = bottom + 10;
   const signature = `${k.brand ? `${k.brand} ` : ""}Nº ${k.code}`;
-  k.add(
-    "phrase",
-    "Frase",
-    { x: 18, y: phraseY, w: 364, h: 464 - phraseY },
+  k.addPhrase(
+    { x: 18, y: phraseY, w: 364, h: 28 },
     fitBlock(
       [k.phrase],
       { x: 18, y: phraseY, w: 364, h: 24 },
       k.type(c.light, { font: "anton" }),
       { maxTall: 1.5, maxFlat: 0.5 },
-    ).markup +
-      hazard(18, 446, 364 - microWidth(signature, 9) - 22, 18, c.accent, 20) +
-      tag(signature, 382 - microWidth(signature, 9) - 10.8, 447, 9, c.light, c.dark),
-    ["phrase", "brand"],
+    ).markup,
   );
+  const tagX = 382 - microWidth(signature, 9) - 10.8;
+  k.add("stripes2", "Faixa de baixo", { x: 18, y: 446, w: tagX - 29.2, h: 18 }, hazard(18, 446, tagX - 29.2, 18, c.accent, 20));
+  k.add("brand", "Assinatura", { x: tagX, y: 446, w: 382 - tagX, h: 18 }, tag(signature, tagX, 447, 9, c.light, c.dark), ["brand"]);
 }
 
 const COMPOSERS: Record<CompositionId, (kit: Kit) => void> = {
@@ -492,8 +459,6 @@ const COMPOSERS: Record<CompositionId, (kit: Kit) => void> = {
   torre,
   alerta,
 };
-
-/** Falhas de tinta de uma estampa ja lavada. */
 
 /** Tecido claro: a tinta principal vira preta e os vazados, brancos. */
 function invertPalette({ id, label, light, accent, dark }: Palette): Palette {
@@ -519,17 +484,22 @@ export function renderBrutal({
   const isLight = fabric === "light";
   const colors = isLight ? invertPalette(palette) : palette;
   const code = String(seed).padStart(5, "0");
-  const offsets = design.offsets[design.composition] ?? {};
-  const parts: ArtPart[] = [];
-  let markup = "";
+  const { parts, add } = collectParts();
+  // No tecido branco, branco sobre limao ou ciano nao se le: ali vai preto.
+  const isBlackOnAccent =
+    isLight && getContrast(colors.accent, "#ffffff") < 2.6;
 
   const kit: Kit = {
     title: design.title.trim().toUpperCase() || "SEM TÍTULO",
-    phrase: (design.phrase.trim() || design.title.trim()).toUpperCase(),
+    phrase: design.phrase.trim().toUpperCase(),
     brand: brand.trim().toUpperCase(),
     note: design.note.trim(),
     seal: design.seal.trim().toUpperCase(),
     labels: design.labels.map((label) => label.trim().toUpperCase()),
+    icon: (index, cx, cy, r, color) => {
+      const id = design.icons[index];
+      return id === "none" ? "" : drawIcon(id, cx, cy, r, color);
+    },
     code,
     colors,
     type: (fill, extra) => ({ font: design.font, fill, ...extra }),
@@ -541,6 +511,7 @@ export function renderBrutal({
         treatment: design.treatment,
         pitch: (options.pitch ?? 2.5) * (draft ? 1.8 : 1),
         shape: options.shape,
+        isDraft: draft,
         crop: {
           zoom: design.imageZoom * (options.extraZoom ?? 1),
           x: design.imageX,
@@ -557,20 +528,18 @@ export function renderBrutal({
       ),
     isPhoto: photo !== null,
     flip: ((seed * 7919) >>> 3) % 2 === 1,
-    add: (id, label, box, content, fields) => {
-      const offset = offsets[id] ?? { x: 0, y: 0 };
-      parts.push({ id, label, ...box, fields });
-      markup +=
-        offset.x === 0 && offset.y === 0
-          ? content
-          : `<g transform="translate(${offset.x},${offset.y})">${content}</g>`;
+    isPale: isLight && getContrast(colors.accent, "#ffffff") < 1.7,
+    onAccent: isBlackOnAccent ? colors.light : colors.dark,
+    imageOnAccent: (rect, options) =>
+      isBlackOnAccent
+        ? kit.image(rect, colors.light, "light", options)
+        : kit.image(rect, colors.dark, "dark", options),
+    add,
+    addPhrase: (box, content) => {
+      if (design.phrase.trim()) add("phrase", "Frase", box, content, ["phrase"]);
     },
   };
   COMPOSERS[design.composition](kit);
 
-  if (design.wear > 0 && !draft) {
-    const id = `wear${code}`;
-    markup = `<defs>${wearMask(id, design.wear, seed)}</defs><g mask="url(#${id})">${markup}</g>`;
-  }
-  return { markup, parts };
+  return { parts, wear: draft ? 0 : design.wear };
 }
