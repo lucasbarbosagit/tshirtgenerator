@@ -48,17 +48,22 @@ async function inlineImages(markup: string) {
 async function makeSvgDocument(
   state: GeneratorState,
   { transparent }: ExportOptions,
+  /** Pixels para a largura da folha comum; a arte esticada sai maior. */
   width?: number,
 ) {
   const assets = await loadArtAssets(state);
-  const { markup, height } = renderArt(state, {
+  const { markup, frame } = renderArt(state, {
     ...assets,
     background: !transparent,
   });
   const art = await inlineImages(markup);
-  const ratio = height / ART_WIDTH;
+  const unit = (width ?? ART_WIDTH) / ART_WIDTH;
+  const pixels = {
+    width: Math.round(frame.w * unit),
+    height: Math.round(frame.h * unit),
+  };
   const size = width
-    ? ` width="${width}" height="${Math.round(width * ratio)}"`
+    ? ` width="${pixels.width}" height="${pixels.height}"`
     : "";
 
   let fontCss = "";
@@ -71,9 +76,10 @@ async function makeSvgDocument(
   }
   const style = fontCss ? `<style>${fontCss}</style>` : "";
   return {
-    svg: `<svg viewBox="0 0 ${ART_WIDTH} ${height}"${size} xmlns="http://www.w3.org/2000/svg">${style}${art}</svg>`,
+    svg: `<svg viewBox="${frame.x} ${frame.y} ${frame.w} ${frame.h}"${size} xmlns="http://www.w3.org/2000/svg">${style}${art}</svg>`,
     fontsEmbedded: !needsFonts || fontCss !== "",
-    ratio,
+    frame,
+    pixels,
   };
 }
 
@@ -140,13 +146,13 @@ export async function drawArtCanvas(
   state: GeneratorState,
   options: ExportOptions & { width: number },
 ) {
-  const { width, transparent } = options;
-  const { svg, fontsEmbedded, ratio } = await makeSvgDocument(
+  const { transparent } = options;
+  const { svg, fontsEmbedded, frame, pixels } = await makeSvgDocument(
     state,
     options,
-    width,
+    options.width,
   );
-  const height = Math.round(width * ratio);
+  const { width, height } = pixels;
   const sourceUrl = URL.createObjectURL(
     new Blob([svg], { type: "image/svg+xml" }),
   );
@@ -165,7 +171,7 @@ export async function drawArtCanvas(
       context.fillRect(0, 0, width, height);
     }
     context.drawImage(image, 0, 0, width, height);
-    return { canvas, context, fontsEmbedded };
+    return { canvas, context, fontsEmbedded, frame };
   } finally {
     URL.revokeObjectURL(sourceUrl);
   }

@@ -223,6 +223,20 @@ export function useGeneratorState() {
         (prev) => updatePart(prev, id, (saved) => ({ ...saved, ...values })),
         tag,
       ),
+    /** Varias pecas de uma vez, em um passo de desfazer. */
+    editParts: (
+      edits: { id: string; values: Partial<PartEdit> }[],
+      tag?: string,
+    ) =>
+      edit(
+        (prev) =>
+          edits.reduce(
+            (state, { id, values }) =>
+              updatePart(state, id, (saved) => ({ ...saved, ...values })),
+            prev,
+          ),
+        tag,
+      ),
     /** Volta ao lugar, ao tamanho e as cores de origem. */
     resetPart: (id: string) => edit((prev) => updatePart(prev, id, () => NO_EDIT)),
     /** Todas as pecas do estilo voltam ao lugar; as camadas da pessoa ficam. */
@@ -249,9 +263,22 @@ export function useGeneratorState() {
           ),
         tag,
       ),
-    removeLayer: (id: string) =>
+    /** Camada da pessoa sai de vez; peca do estilo pode ser devolvida. */
+    removeParts: (ids: string[]) =>
       edit((prev) =>
-        updateLayers(prev, (layers) => layers.filter((layer) => layer.id !== id)),
+        ids.reduce(
+          (state, id) =>
+            state.layers.some((layer) => layer.id === id)
+              ? updateLayers(state, (layers) =>
+                  layers.filter((layer) => layer.id !== id),
+                )
+              : updatePart(state, id, (saved) => ({
+                  ...saved,
+                  isHidden: true,
+                  isRemoved: true,
+                })),
+          prev,
+        ),
       ),
     duplicateLayer: (id: string) => {
       const source = state.layers.find((layer) => layer.id === id);

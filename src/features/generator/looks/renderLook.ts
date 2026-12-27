@@ -1,7 +1,7 @@
 import { LOOK_HEIGHT, LOOK_WIDTH, type Look } from "./looks";
 
-// A camiseta das fotos e branca, entao cada ponto dela ja diz quanta luz (e de
-// que cor) bate ali. Tecido e tinta recebem essa mesma luz: dai vem as dobras.
+// Cada ponto da camiseta da foto diz quanta luz (e de que cor) bate ali. A tinta
+// recebe essa mesma luz: dai vem as dobras. O tecido fica como esta na foto.
 
 const AREA = LOOK_WIDTH * LOOK_HEIGHT;
 
@@ -23,12 +23,6 @@ export interface Print {
   x: number;
   y: number;
   width: number;
-}
-
-export interface Fabric {
-  color: [number, number, number];
-  /** Manchas claras da malha lavada. */
-  isWashed: boolean;
 }
 
 function createContext() {
@@ -89,7 +83,7 @@ export function loadLook(look: Look): Promise<LookPhoto> {
   return task;
 }
 
-async function readLook({ id, relief: strength }: Look): Promise<LookPhoto> {
+async function readLook({ id, relief: strength, color }: Look): Promise<LookPhoto> {
   const [pixels, maskPixels] = await Promise.all([
     readPixels(`/looks/${id}.webp`),
     readPixels(`/looks/${id}-mask.webp`),
@@ -117,35 +111,20 @@ async function readLook({ id, relief: strength }: Look): Promise<LookPhoto> {
   const light = luma.map((value) =>
     Math.max(0.2, Math.min(1.3, 1 + (value / bright - 1) * strength)),
   );
+  // Em malha escura, ruido e manchas da lavagem parecem dobra: a media larga
+  // guarda so a dobra. A mancha ainda aparece de leve por baixo da tinta.
+  const isMottled = color === "washed";
+  const relief = smooth(light, mask, color === "white" ? 7 : 18);
   return {
     pixels,
     mask,
-    light,
-    relief: smooth(light, mask, 7),
+    light: isMottled
+      ? light.map((value, i) => relief[i] + (value - relief[i]) * 0.45)
+      : light,
+    relief,
     // Meio caminho: a tinta puxa para a luz da cena sem mudar de cor.
     tint: total.map((value) => 1 + (value / mean - 1) * 0.6) as LookPhoto["tint"],
   };
-}
-
-/** Manchas da lavagem: ruido em duas escalas, sempre igual. */
-function createStains() {
-  const cell = (x: number, y: number) => {
-    const wave = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-    return wave - Math.floor(wave);
-  };
-  const noise = (x: number, y: number) => {
-    const x0 = Math.floor(x);
-    const y0 = Math.floor(y);
-    const ease = (t: number) => t * t * (3 - 2 * t);
-    const tx = ease(x - x0);
-    const ty = ease(y - y0);
-    const top = cell(x0, y0) * (1 - tx) + cell(x0 + 1, y0) * tx;
-    const bottom = cell(x0, y0 + 1) * (1 - tx) + cell(x0 + 1, y0 + 1) * tx;
-    return top * (1 - ty) + bottom * ty;
-  };
-  return (x: number, y: number, unit: number) =>
-    (noise(x / (unit * 0.07), y / (unit * 0.07)) - 0.5) * 0.2 +
-    (noise(x / (unit * 0.015), y / (unit * 0.015)) - 0.5) * 0.24;
 }
 
 /** Quanto a estampa anda por unidade de relevo, em larguras dela. */
@@ -155,11 +134,10 @@ const MAX_SLOPE = 0.045;
 const limitSlope = (value: number) =>
   Math.max(-MAX_SLOPE, Math.min(MAX_SLOPE, value || 0));
 
-/** Veste a camiseta da foto com a cor e a estampa pedidas. */
+/** Estampa a camiseta da foto. */
 export function renderLook(
   look: Look,
   photo: LookPhoto,
-  fabric: Fabric,
   print: Print | null,
 ): HTMLCanvasElement {
   const context = createContext();
@@ -171,13 +149,7 @@ export function renderLook(
   const art = print?.image
     .getContext("2d")
     ?.getImageData(0, 0, print.image.width, print.image.height);
-  const { x: centerX, top, width: unit, angle } = look.print;
-  const cos = Math.cos((-angle * Math.PI) / 180);
-  const sin = Math.sin((-angle * Math.PI) / 180);
-  const stain = fabric.isWashed ? createStains() : null;
-  // Tecido escuro esconde as dobras: a luz precisa pesar mais nele.
-  const depth = Math.max(...fabric.color) < 110 ? 1.7 : 1;
-  const isWhite = Math.min(...fabric.color) > 200;
+  const { x: centerX, top, width: unit } = look.print;
 
   const ink = [0, 0, 0, 0];
   /** Cor da estampa no ponto, ja misturada pela transparencia. */
@@ -191,8 +163,8 @@ export function renderLook(
       relief[index + 3 * LOOK_WIDTH] - relief[index - 3 * LOOK_WIDTH],
     );
     const scale = art.width / print.width;
-    const u = (dx * cos - dy * sin - print.x + print.width / 2 + slopeX * BEND) * scale - 0.5;
-    const v = (dx * sin + dy * cos - print.y + slopeY * BEND) * scale - 0.5;
+    const u = (dx - print.x + print.width / 2 + slopeX * BEND) * scale - 0.5;
+    const v = (dy - print.y + slopeY * BEND) * scale - 0.5;
     if (u < 0 || v < 0 || u >= art.width - 1 || v >= art.height - 1) return;
     const u0 = Math.floor(u);
     const v0 = Math.floor(v);
@@ -216,15 +188,9 @@ export function renderLook(
       if (cover < 0.01) continue;
       readInk(index, x, y);
       const shade = light[index];
-      const dark = shade ** depth;
-      const wash = stain ? 1 + stain(x, y, unit) : 1;
       for (let channel = 0; channel < 3; channel += 1) {
         const at = index * 4 + channel;
-        // A camiseta branca ja esta na foto.
-        const cloth = isWhite
-          ? photo.pixels[at]
-          : (fabric.color[channel] * wash * dark + 9 * Math.max(0, shade - 0.7)) *
-            tint[channel];
+        const cloth = photo.pixels[at];
         const paint = ink[channel] * 0.95 * Math.min(1.06, shade) * tint[channel];
         const shirt = cloth * (1 - ink[3]) + paint;
         data[at] = photo.pixels[at] * (1 - cover) + shirt * cover;

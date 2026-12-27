@@ -1,5 +1,5 @@
-import { type ArtPart, type GetEdit } from "./art";
-import { getTurnedBox } from "./partBox";
+import { type ArtPart, type Box, type GetEdit } from "./art";
+import { getTurnedBox, joinEdges } from "./partBox";
 import { ART_WIDTH, createGetEdit, type RenderedArt } from "./renderArt";
 import { type GeneratorState, type PrintArea } from "./types";
 
@@ -9,27 +9,22 @@ export const STAGE_CM = 72;
 /** Largura do arquivo inteiro, com as margens da arte. */
 export const getSheetWidth = (scale: number) => (scale / 100) * STAGE_CM;
 
-export interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
 /** O retangulo que leva tinta, em unidades da arte; null sem nada visivel. */
 export function getInkBox(
   parts: ArtPart[],
   getEdit: GetEdit,
-  height: number,
+  frame: Box,
 ): Box | null {
   const boxes = parts
     .filter((part) => !getEdit(part.id)?.isHidden)
     .map((part) => getTurnedBox(part, getEdit(part.id) ?? { x: 0, y: 0 }));
-  // O que passa da arte e cortado no arquivo.
-  const left = Math.max(0, Math.min(...boxes.map((box) => box.left)));
-  const top = Math.max(0, Math.min(...boxes.map((box) => box.top)));
-  const right = Math.min(ART_WIDTH, Math.max(...boxes.map((box) => box.right)));
-  const bottom = Math.min(height, Math.max(...boxes.map((box) => box.bottom)));
+  if (boxes.length === 0) return null;
+  const ink = joinEdges(boxes);
+  // O que passa da folha e cortado no arquivo.
+  const left = Math.max(frame.x, ink.left);
+  const top = Math.max(frame.y, ink.top);
+  const right = Math.min(frame.x + frame.w, ink.right);
+  const bottom = Math.min(frame.y + frame.h, ink.bottom);
   if (right <= left || bottom <= top) return null;
   return { x: left, y: top, w: right - left, h: bottom - top };
 }
@@ -44,10 +39,10 @@ export interface PrintSize {
 
 export function getPrintSize(
   state: GeneratorState,
-  { parts, height }: RenderedArt,
+  { parts, frame }: RenderedArt,
 ): PrintSize | null {
   const getEdit: GetEdit = state.kind === "art" ? createGetEdit(state) : () => undefined;
-  const box = getInkBox(parts, getEdit, height);
+  const box = getInkBox(parts, getEdit, frame);
   if (!box) return null;
   const cmPerUnit = getSheetWidth(state.scale) / ART_WIDTH;
   return { box, w: box.w * cmPerUnit, h: box.h * cmPerUnit, cmPerUnit };

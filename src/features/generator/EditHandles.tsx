@@ -5,7 +5,15 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { type ArtPart } from "./art";
-import { getPartBox, getPartStyle, keepInside } from "./partBox";
+import {
+  ART_LIMIT,
+  getPartBox,
+  getPartStyle,
+  getTurnedBox,
+  joinEdges,
+  limitShift,
+  type Edges,
+} from "./partBox";
 import { ART_WIDTH } from "./renderArt";
 import { type Offset, type PartEdit } from "./types";
 import { type GeneratorController } from "./useGeneratorState";
@@ -23,23 +31,45 @@ const SNAP_ANGLE = 4;
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 6;
 
-const GRIPS = ["rotate", "nw", "ne", "sw", "se"];
+/** Distancia, em pixels, que separa um clique de um arraste. */
+const DRAG_START = 4;
+
+const CORNERS = ["nw", "ne", "sw", "se"];
 
 type Action = "move" | "resize" | "rotate";
 
 interface Session {
   action: Action;
-  part: ArtPart;
+  /** As pecas escolhidas, como estavam no comeco do arraste. */
+  items: { part: ArtPart; origin: PartEdit }[];
+  /** O quadro em volta de todas, em unidades da arte. */
+  box: Edges;
   tag: string;
   start: Offset;
-  origin: PartEdit;
-  /** Centro da peca na tela. */
+  /** Centro do quadro na tela. */
   center: Offset;
   unitsPerPixel: number;
+  /** Escolha que so vale se for um clique, e nao um arraste. */
+  onClick: (() => void) | null;
 }
 
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
+
+const getCenter = (box: Edges) => ({
+  x: (box.left + box.right) / 2,
+  y: (box.top + box.bottom) / 2,
+});
+
+const round = (value: number) => Math.round(value * 100) / 100;
+
+/** Onde o quadro aparece, em porcentagem da folha. */
+const getEdgesStyle = (box: Edges, artHeight: number) => ({
+  left: `${(box.left / ART_WIDTH) * 100}%`,
+  top: `${(box.top / artHeight) * 100}%`,
+  width: `${((box.right - box.left) / ART_WIDTH) * 100}%`,
+  height: `${((box.bottom - box.top) / artHeight) * 100}%`,
+});
 
 /** Angulo de -180 a 180, grudando em 0, 90 e 180. */
 function tidyAngle(value: number, isStepped: boolean) {
@@ -53,8 +83,12 @@ interface EditHandlesProps {
   generator: GeneratorController;
   parts: ArtPart[];
   artHeight: number;
-  selectedPart: string | null;
-  onSelectPart: (part: string) => void;
+  selection: string[];
+  /** `isAdding` soma a peca as ja escolhidas, ou tira ela dali. */
+  onSelectPart: (part: string, isAdding?: boolean) => void;
+  isPicking: boolean;
+  /** Medida do limite; vazio quando a area da estamparia ja aparece. */
+  limitLabel: string | null;
   onEditText: (part: ArtPart, anchor: HTMLElement) => void;
 }
 
@@ -62,111 +96,18 @@ export function EditHandles({
   generator,
   parts,
   artHeight,
-  selectedPart,
+  selection,
   onSelectPart,
+  isPicking,
+  limitLabel,
   onEditText,
 }: EditHandlesProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<Session | null>(null);
+  /** O foco do clique nao pode desfazer a escolha que o clique fez. */
+  const isPressing = useRef(false);
   const [guides, setGuides] = useState({ x: false, y: false });
-  const { getEdit, editPart } = generator;
-
-  const start = (
-    event: ReactPointerEvent<HTMLElement>,
-    part: ArtPart,
-    action: Action,
-  ) => {
-    if (event.button !== 0 || !containerRef.current) return;
-    event.stopPropagation();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    onSelectPart(part.id);
-    const area = containerRef.current.getBoundingClientRect();
-    const origin = getEdit(part.id);
-    const { cx, cy } = getPartBox(part, origin);
-    sessionRef.current = {
-      action,
-      part,
-      // Tag unica por arraste: o movimento inteiro e um passo de desfazer.
-      tag: `${action}:${part.id}:${event.timeStamp}`,
-      start: { x: event.clientX, y: event.clientY },
-      origin,
-      center: {
-        x: area.left + (cx / ART_WIDTH) * area.width,
-        y: area.top + (cy / artHeight) * area.height,
-      },
-      unitsPerPixel: ART_WIDTH / area.width,
-    };
-  };
-
-  const move = (event: ReactPointerEvent) => {
-    const session = sessionRef.current;
-    if (!session) return;
-    const { part, tag, origin, center, unitsPerPixel } = session;
-
-    if (session.action === "move") {
-      const x = Math.round(
-        origin.x + (event.clientX - session.start.x) * unitsPerPixel,
-      );
-      const y = Math.round(
-        origin.y + (event.clientY - session.start.y) * unitsPerPixel,
-      );
-      const toCenterX = ART_WIDTH / 2 - (part.x + part.w / 2);
-      const toCenterY = artHeight / 2 - (part.y + part.h / 2);
-      const near = {
-        x: Math.abs(x - toCenterX) <= SNAP,
-        y: Math.abs(y - toCenterY) <= SNAP,
-      };
-      if (near.x !== guides.x || near.y !== guides.y) setGuides(near);
-      editPart(
-        part.id,
-        keepInside(
-          part,
-          { x: near.x ? toCenterX : x, y: near.y ? toCenterY : y },
-          artHeight,
-        ),
-        tag,
-      );
-      return;
-    }
-
-    const from = { x: session.start.x - center.x, y: session.start.y - center.y };
-    const to = { x: event.clientX - center.x, y: event.clientY - center.y };
-    if (session.action === "resize") {
-      const ratio =
-        Math.hypot(to.x, to.y) / Math.max(1, Math.hypot(from.x, from.y));
-      const scale = clamp((origin.scale ?? 1) * ratio, MIN_SCALE, MAX_SCALE);
-      editPart(part.id, { scale: Math.round(scale * 100) / 100 }, tag);
-      return;
-    }
-    const turned = Math.atan2(to.y, to.x) - Math.atan2(from.y, from.x);
-    const rotate = tidyAngle(
-      (origin.rotate ?? 0) + (turned * 180) / Math.PI,
-      event.shiftKey,
-    );
-    editPart(part.id, { rotate }, tag);
-  };
-
-  const end = () => {
-    sessionRef.current = null;
-    setGuides({ x: false, y: false });
-  };
-
-  const nudge = (event: ReactKeyboardEvent, part: ArtPart) => {
-    const arrow = ARROWS[event.key];
-    if (!arrow) return;
-    event.preventDefault();
-    const { x, y } = getEdit(part.id);
-    const step = event.shiftKey ? 10 : 1;
-    editPart(
-      part.id,
-      keepInside(
-        part,
-        { x: x + arrow.x * step, y: y + arrow.y * step },
-        artHeight,
-      ),
-      `nudge:${part.id}`,
-    );
-  };
+  const { getEdit, editParts } = generator;
 
   const visible = parts.filter(
     (part) => !part.isBackdrop && !getEdit(part.id).isHidden,
@@ -175,7 +116,175 @@ export function EditHandles({
     part.w * part.h * (getEdit(part.id).scale ?? 1) ** 2;
   // As menores por cima, para nenhuma ficar presa atras de uma maior.
   const handles = [...visible].sort((a, b) => area(b) - area(a));
-  const selected = visible.find((part) => part.id === selectedPart);
+  const chosen = visible.filter((part) => selection.includes(part.id));
+  const single = chosen.length === 1 ? chosen[0] : null;
+  const groupBox =
+    chosen.length > 1
+      ? joinEdges(chosen.map((part) => getTurnedBox(part, getEdit(part.id))))
+      : null;
+
+  const start = (
+    event: ReactPointerEvent<HTMLElement>,
+    targets: ArtPart[],
+    action: Action,
+    onClick: Session["onClick"] = null,
+  ) => {
+    if (!containerRef.current) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const area = containerRef.current.getBoundingClientRect();
+    const items = targets.map((part) => ({ part, origin: getEdit(part.id) }));
+    const box = joinEdges(
+      items.map(({ part, origin }) => getTurnedBox(part, origin)),
+    );
+    const center = getCenter(box);
+    sessionRef.current = {
+      action,
+      items,
+      box,
+      onClick,
+      // Tag unica por arraste: o movimento inteiro e um passo de desfazer.
+      tag: `${action}:${event.timeStamp}`,
+      start: { x: event.clientX, y: event.clientY },
+      center: {
+        x: area.left + (center.x / ART_WIDTH) * area.width,
+        y: area.top + (center.y / artHeight) * area.height,
+      },
+      unitsPerPixel: ART_WIDTH / area.width,
+    };
+  };
+
+  const press = (event: ReactPointerEvent<HTMLElement>, part: ArtPart) => {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    isPressing.current = true;
+    const isAdding = event.shiftKey || event.ctrlKey || isPicking;
+    if (chosen.includes(part)) {
+      // Arrastar leva o grupo; so clicar tira a peca dele, ou deixa ela sozinha.
+      start(event, chosen, "move", () => onSelectPart(part.id, isAdding));
+      return;
+    }
+    onSelectPart(part.id, isAdding);
+    start(event, isAdding ? [...chosen, part] : [part], "move");
+  };
+
+  const shift = (items: Session["items"], x: number, y: number, tag: string) =>
+    editParts(
+      items.map(({ part, origin }) => ({
+        id: part.id,
+        values: { x: round(origin.x + x), y: round(origin.y + y) },
+      })),
+      tag,
+    );
+
+  const move = (event: ReactPointerEvent) => {
+    const session = sessionRef.current;
+    if (!session) return;
+    const { items, box, tag, center, unitsPerPixel } = session;
+
+    if (session.action === "move") {
+      const dx = event.clientX - session.start.x;
+      const dy = event.clientY - session.start.y;
+      // Mao tremida no clique nao e arraste.
+      if (session.onClick && Math.hypot(dx, dy) < DRAG_START) return;
+      session.onClick = null;
+      const x = Math.round(dx * unitsPerPixel);
+      const y = Math.round(dy * unitsPerPixel);
+      const middle = getCenter(box);
+      const toCenterX = ART_WIDTH / 2 - middle.x;
+      const toCenterY = artHeight / 2 - middle.y;
+      const near = {
+        x: Math.abs(x - toCenterX) <= SNAP,
+        y: Math.abs(y - toCenterY) <= SNAP,
+      };
+      if (near.x !== guides.x || near.y !== guides.y) setGuides(near);
+      const next = limitShift(
+        box,
+        near.x ? toCenterX : x,
+        near.y ? toCenterY : y,
+      );
+      shift(items, next.x, next.y, tag);
+      return;
+    }
+
+    const from = { x: session.start.x - center.x, y: session.start.y - center.y };
+    const to = { x: event.clientX - center.x, y: event.clientY - center.y };
+    if (session.action === "resize") {
+      const scales = items.map(({ origin }) => origin.scale ?? 1);
+      const ratio = clamp(
+        Math.hypot(to.x, to.y) / Math.max(1, Math.hypot(from.x, from.y)),
+        MIN_SCALE / Math.min(...scales),
+        MAX_SCALE / Math.max(...scales),
+      );
+      const middle = getCenter(box);
+      editParts(
+        items.map(({ part, origin }, i) => {
+          // No grupo, as distancias crescem junto com as pecas.
+          const { cx, cy } = getPartBox(part, origin);
+          return {
+            id: part.id,
+            values: {
+              scale: round(scales[i] * ratio),
+              x: round(origin.x + (cx - middle.x) * (ratio - 1)),
+              y: round(origin.y + (cy - middle.y) * (ratio - 1)),
+            },
+          };
+        }),
+        tag,
+      );
+      return;
+    }
+    const turned = Math.atan2(to.y, to.x) - Math.atan2(from.y, from.x);
+    const [{ part, origin }] = items;
+    const rotate = tidyAngle(
+      (origin.rotate ?? 0) + (turned * 180) / Math.PI,
+      event.shiftKey,
+    );
+    editParts([{ id: part.id, values: { rotate } }], tag);
+  };
+
+  const end = () => {
+    sessionRef.current?.onClick?.();
+    sessionRef.current = null;
+    isPressing.current = false;
+    setGuides({ x: false, y: false });
+  };
+
+  const nudge = (event: ReactKeyboardEvent, part: ArtPart) => {
+    const arrow = ARROWS[event.key];
+    if (!arrow) return;
+    event.preventDefault();
+    const items = (chosen.includes(part) ? chosen : [part]).map((item) => ({
+      part: item,
+      origin: getEdit(item.id),
+    }));
+    const step = event.shiftKey ? 10 : 1;
+    const next = limitShift(
+      joinEdges(items.map((item) => getTurnedBox(item.part, item.origin))),
+      arrow.x * step,
+      arrow.y * step,
+    );
+    shift(items, next.x, next.y, `nudge:${items.map((item) => item.part.id).join()}`);
+  };
+
+  const grip = (name: string, action: Action, targets: ArtPart[]) => (
+    <span
+      key={name}
+      className={`edit-grip ${name}`}
+      title={
+        action === "rotate"
+          ? "Girar (Shift: de 15 em 15 graus)"
+          : "Mudar o tamanho"
+      }
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.stopPropagation();
+        start(event, targets, action);
+      }}
+      onPointerMove={move}
+      onPointerUp={end}
+      onPointerCancel={end}
+    />
+  );
 
   return (
     <div
@@ -183,6 +292,11 @@ export function EditHandles({
       ref={containerRef}
       style={{ aspectRatio: ART_WIDTH / artHeight }}
     >
+      {limitLabel && (
+        <div className="edit-limit" style={getEdgesStyle(ART_LIMIT, artHeight)}>
+          <span>{limitLabel}</span>
+        </div>
+      )}
       {guides.x && <span className="edit-guide vertical" />}
       {guides.y && <span className="edit-guide horizontal" />}
       {handles.map((part) => (
@@ -190,11 +304,16 @@ export function EditHandles({
           key={part.id}
           type="button"
           className="edit-handle"
-          data-selected={part.id === selectedPart || undefined}
+          data-selected={selection.includes(part.id) || undefined}
+          title="Shift + clique seleciona várias"
           aria-label={`Mover ${part.label}`}
           style={getPartStyle(part, getEdit(part.id), artHeight)}
-          onFocus={() => onSelectPart(part.id)}
-          onPointerDown={(event) => start(event, part, "move")}
+          onFocus={() => {
+            if (!isPressing.current && !selection.includes(part.id)) {
+              onSelectPart(part.id);
+            }
+          }}
+          onPointerDown={(event) => press(event, part)}
           onPointerMove={move}
           onPointerUp={end}
           onPointerCancel={end}
@@ -204,29 +323,18 @@ export function EditHandles({
           <span>{part.label}</span>
         </button>
       ))}
-      {selected && (
+      {single && (
         <div
           className="edit-frame"
-          style={getPartStyle(selected, getEdit(selected.id), artHeight)}
+          style={getPartStyle(single, getEdit(single.id), artHeight)}
         >
-          {GRIPS.map((grip) => {
-            const action = grip === "rotate" ? "rotate" : "resize";
-            return (
-              <span
-                key={grip}
-                className={`edit-grip ${grip}`}
-                title={
-                  action === "rotate"
-                    ? "Girar (Shift: de 15 em 15 graus)"
-                    : "Mudar o tamanho"
-                }
-                onPointerDown={(event) => start(event, selected, action)}
-                onPointerMove={move}
-                onPointerUp={end}
-                onPointerCancel={end}
-              />
-            );
-          })}
+          {grip("rotate", "rotate", chosen)}
+          {CORNERS.map((name) => grip(name, "resize", chosen))}
+        </div>
+      )}
+      {groupBox && (
+        <div className="edit-frame group" style={getEdgesStyle(groupBox, artHeight)}>
+          {CORNERS.map((name) => grip(name, "resize", chosen))}
         </div>
       )}
     </div>

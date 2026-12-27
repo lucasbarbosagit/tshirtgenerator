@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import { useArtAssets } from "./assets";
+import { type Box } from "./art";
 import { showMainArt } from "./presets";
 import { getArtName, renderArt } from "./renderArt";
 import { type GalleryEntry, type GeneratorState } from "./types";
@@ -8,8 +9,8 @@ import { type GeneratorController } from "./useGeneratorState";
 const THUMB = { width: 120, height: 144 };
 
 /** Pinta a arte uma vez so: como vetor, o navegador refaria a cada mudanca. */
-async function paintThumbnail(markup: string) {
-  const svg = `<svg viewBox="0 0 400 480" width="${THUMB.width}" height="${THUMB.height}" xmlns="http://www.w3.org/2000/svg">${markup}</svg>`;
+async function paintThumbnail(markup: string, { x, y, w, h }: Box) {
+  const svg = `<svg viewBox="${x} ${y} ${w} ${h}" width="${THUMB.width}" height="${THUMB.height}" xmlns="http://www.w3.org/2000/svg">${markup}</svg>`;
   const image = new Image();
   image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
   await image.decode();
@@ -32,12 +33,12 @@ const Thumbnail = memo(function Thumbnail({
     let isCurrent = true;
     // Espera uma pausa: arrastar uma peca muda a arte muitas vezes por segundo.
     const timer = window.setTimeout(() => {
-      const { markup } = renderArt(state, {
+      const { markup, frame } = renderArt(state, {
         ...assets,
         background: true,
         draft: true,
       });
-      paintThumbnail(markup)
+      paintThumbnail(markup, frame)
         .then((result) => {
           if (isCurrent) setSrc(result);
         })

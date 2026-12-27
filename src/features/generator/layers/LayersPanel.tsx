@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { type ArtPart } from "../art";
-import { Section } from "../controls";
+import { Section, Slider } from "../controls";
 import { Warnings } from "../panelParts";
+import { formatCm, type PrintSize } from "../printSize";
 import { type GeneratorController } from "../useGeneratorState";
 import { createIconLayer, createTextLayer, type Layer } from "./layer";
 import { LayerList } from "./LayerList";
@@ -11,10 +12,15 @@ interface LayersPanelProps {
   generator: GeneratorController;
   /** De tras para frente, como na arte. */
   parts: ArtPart[];
-  selectedPart: string | null;
-  onSelectPart: (part: string | null) => void;
+  selection: string[];
+  /** `isAdding` soma a peca as ja escolhidas, ou tira ela dali. */
+  onSelectPart: (part: string | null, isAdding?: boolean) => void;
   onRemovePart: (part: string) => void;
-  artHeight: number;
+  onRemoveSelected: () => void;
+  /** Cada clique soma mais uma camada. */
+  isPicking: boolean;
+  onPickingChange: (isPicking: boolean) => void;
+  printSize: PrintSize | null;
   warnings: string[];
   isLoading: boolean;
   onAddImages: (files: File[]) => void;
@@ -24,10 +30,13 @@ interface LayersPanelProps {
 export function LayersPanel({
   generator,
   parts,
-  selectedPart,
+  selection,
   onSelectPart,
   onRemovePart,
-  artHeight,
+  onRemoveSelected,
+  isPicking,
+  onPickingChange,
+  printSize,
   warnings,
   isLoading,
   onAddImages,
@@ -37,9 +46,10 @@ export function LayersPanel({
   /** Texto recem criado: ja abre pronto para digitar. */
   const [freshId, setFreshId] = useState<string | null>(null);
   const { state, getEdit } = generator;
-  const selected = parts.find(
-    ({ id }) => id === selectedPart && !getEdit(id).isRemoved,
+  const chosen = parts.filter(
+    ({ id }) => selection.includes(id) && !getEdit(id).isRemoved,
   );
+  const selected = chosen.length === 1 ? chosen[0] : undefined;
   const isBlank = state.style === "blank";
 
   const add = (layer: Layer) => {
@@ -96,6 +106,16 @@ export function LayersPanel({
             + Ícone
           </button>
         </div>
+        {parts.length > 1 && (
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={isPicking}
+              onChange={(event) => onPickingChange(event.target.checked)}
+            />
+            Selecionar várias
+          </label>
+        )}
         {parts.length === 0 ? (
           <p className="hint">
             Comece com um texto ou uma imagem. Depois é só arrastar na camiseta.
@@ -104,7 +124,7 @@ export function LayersPanel({
           <LayerList
             generator={generator}
             parts={parts}
-            selectedPart={selectedPart}
+            selection={selection}
             onSelectPart={onSelectPart}
             onRemove={onRemovePart}
           />
@@ -117,12 +137,46 @@ export function LayersPanel({
           generator={generator}
           part={selected}
           isFresh={selected.id === freshId}
-          artHeight={artHeight}
           onSelectPart={onSelectPart}
           onRemovePart={onRemovePart}
           onMessage={onMessage}
         />
       )}
+      {chosen.length > 1 && (
+        <Section title={`${chosen.length} camadas`}>
+          <p className="hint">
+            Arraste uma delas para mover todas. Puxe um canto do quadro para
+            aumentar ou diminuir juntas.
+          </p>
+          <div className="button-row">
+            <button type="button" className="btn" onClick={() => onSelectPart(null)}>
+              Soltar
+            </button>
+            <button
+              type="button"
+              className="btn"
+              title="Remover (Delete)"
+              onClick={onRemoveSelected}
+            >
+              Remover
+            </button>
+          </div>
+        </Section>
+      )}
+      <Section title="Estampa inteira">
+        <Slider
+          label="Tamanho"
+          min={5}
+          max={90}
+          unit="%"
+          typedRange={[5, 150]}
+          value={state.scale}
+          onChange={(scale) => generator.patch({ scale }, "scale")}
+        />
+        {printSize && (
+          <p className="hint">Cerca de {formatCm(printSize)} na camiseta.</p>
+        )}
+      </Section>
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { OptionGroup, Slider } from "./controls";
 import { showSide } from "./presets";
 import { fitScale, formatCm, getPrintSize, isTooBig, type PrintSize } from "./printSize";
-import { renderArt } from "./renderArt";
+import { measureArt } from "./renderArt";
 import { type GeneratorState, type PrintArea } from "./types";
 import { type GeneratorController } from "./useGeneratorState";
 
@@ -14,15 +14,10 @@ const AREAS: { value: string; label: string; area: PrintArea | null }[] = [
   { value: "large", label: "32 × 46", area: { w: 32, h: 46 } },
 ];
 
-const NO_ASSETS = { photo: null, cutouts: [], layerImages: {} };
-
 /** O lado que nao esta na tela tambem precisa caber. */
 function fitOther(state: GeneratorState, area: PrintArea) {
   const other = showSide(state, state.side === "front" ? "back" : "front");
-  const size = getPrintSize(
-    other,
-    renderArt(other, { ...NO_ASSETS, background: false, draft: true }),
-  );
+  const size = getPrintSize(other, measureArt(other));
   return size ? fitScale(other.scale, size, area) : other.scale;
 }
 

@@ -516,6 +516,30 @@
   cursor: grab;
 }
 
+/* Ate onde as pecas vao: a medida fica do lado, fora da arte. */
+.edit-limit {
+  position: absolute;
+  border: 1px dashed rgb(255 255 255 / 55%);
+  outline: 1px dashed rgb(0 0 0 / 45%);
+  pointer-events: none;
+}
+
+.edit-limit span {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  padding: 5px 2px;
+  background: rgb(0 0 0 / 75%);
+  color: #fff;
+  font-size: 10px;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+
+.edit-frame.group {
+  border: 1px solid var(--accent);
+}
+
 .edit-guide {
   position: absolute;
   background: var(--accent);
@@ -1128,13 +1152,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  justify-content: center;
-}
-
-.look-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
   justify-content: center;
 }
 

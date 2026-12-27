@@ -17,15 +17,15 @@ interface LayerListProps {
   generator: GeneratorController;
   /** De tras para frente, como na arte. */
   parts: ArtPart[];
-  selectedPart: string | null;
-  onSelectPart: (part: string | null) => void;
+  selection: string[];
+  onSelectPart: (part: string | null, isAdding?: boolean) => void;
   onRemove: (part: string) => void;
 }
 
 export function LayerList({
   generator,
   parts,
-  selectedPart,
+  selection,
   onSelectPart,
   onRemove,
 }: LayerListProps) {
@@ -128,9 +128,12 @@ export function LayerList({
               <button
                 type="button"
                 className="part-row"
-                aria-pressed={part.id === selectedPart}
+                aria-pressed={selection.includes(part.id)}
                 {...dragProps(part.id, false)}
-                onClick={() => onSelectPart(part.id)}
+                title="Shift + clique soma à seleção"
+                onClick={(event) =>
+                  onSelectPart(part.id, event.shiftKey || event.ctrlKey)
+                }
               >
                 {part.label}
               </button>

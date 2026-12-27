@@ -1,7 +1,7 @@
 import { type CSSProperties } from "react";
 import { type ArtPart } from "./art";
 import { ART_WIDTH } from "./renderArt";
-import { type Offset, type PartEdit } from "./types";
+import { type PartEdit } from "./types";
 
 /** Onde a peca aparece depois dos ajustes, em unidades da arte. */
 export function getPartBox(part: ArtPart, edit: PartEdit) {
@@ -15,8 +15,21 @@ export function getPartBox(part: ArtPart, edit: PartEdit) {
   };
 }
 
+export interface Edges {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/**
+ * Ate onde uma peca pode ir, em unidades da arte. A folha comum tem 400 x 480;
+ * esta folga chega perto da gola e das laterais da camiseta.
+ */
+export const ART_LIMIT: Edges = { left: -20, right: 420, top: -45, bottom: 495 };
+
 /** Os limites da peca ja girada. */
-export function getTurnedBox(part: ArtPart, edit: PartEdit) {
+export function getTurnedBox(part: ArtPart, edit: PartEdit): Edges {
   const { cx, cy, w, h, rotate } = getPartBox(part, edit);
   const angle = (rotate * Math.PI) / 180;
   const cos = Math.abs(Math.cos(angle));
@@ -31,20 +44,24 @@ export function getTurnedBox(part: ArtPart, edit: PartEdit) {
   };
 }
 
-/**
- * O centro da peca nunca sai da arte: fora dela tudo e cortado, e a peca
- * sumiria sem deixar por onde puxar de volta.
- */
-export function keepInside(
-  part: ArtPart,
-  { x, y }: Offset,
-  artHeight: number,
-): Offset {
-  const cx = part.x + part.w / 2;
-  const cy = part.y + part.h / 2;
+export const joinEdges = (boxes: Edges[]): Edges => ({
+  left: Math.min(...boxes.map((box) => box.left)),
+  right: Math.max(...boxes.map((box) => box.right)),
+  top: Math.min(...boxes.map((box) => box.top)),
+  bottom: Math.max(...boxes.map((box) => box.bottom)),
+});
+
+/** Quanto da para andar sem passar do limite, onde a peca seria cortada. */
+export function limitShift(box: Edges, x: number, y: number) {
+  const limit = (value: number, toStart: number, toEnd: number) =>
+    // Peca maior que o limite: anda ate encostar a outra borda.
+    Math.max(
+      Math.min(toStart, toEnd, 0),
+      Math.min(Math.max(toStart, toEnd, 0), value),
+    );
   return {
-    x: Math.max(-cx, Math.min(ART_WIDTH - cx, x)),
-    y: Math.max(-cy, Math.min(artHeight - cy, y)),
+    x: limit(x, ART_LIMIT.left - box.left, ART_LIMIT.right - box.right),
+    y: limit(y, ART_LIMIT.top - box.top, ART_LIMIT.bottom - box.bottom),
   };
 }
 

@@ -3,7 +3,6 @@ import { getContrast } from "./customColor";
 import { getShirtColor } from "./mockups";
 import { getPartBox, getTurnedBox } from "./partBox";
 import {
-  ART_WIDTH,
   createGetEdit,
   type ArtAssets,
   type RenderedArt,
@@ -34,7 +33,7 @@ export function checkArt(
         ]
       : [];
   if (state.kind !== "art") return overall;
-  const { parts, height } = art;
+  const { parts, frame } = art;
   const getEdit = createGetEdit(state);
   const shirt = getShirtHex(getShirtColor(state));
 
@@ -62,12 +61,12 @@ export function checkArt(
     const { w } = boxOf(part);
     const box = getTurnedBox(part, edit ?? { x: 0, y: 0 });
     if (
-      box.left < -MARGIN ||
-      box.top < -MARGIN ||
-      box.right > ART_WIDTH + MARGIN ||
-      box.bottom > height + MARGIN
+      box.left < frame.x - MARGIN ||
+      box.top < frame.y - MARGIN ||
+      box.right > frame.x + frame.w + MARGIN ||
+      box.bottom > frame.y + frame.h + MARGIN
     ) {
-      problems.push(`${part.label} passa da borda da arte e vai sair cortado.`);
+      problems.push(`${part.label} passa do limite e vai sair cortado.`);
     }
 
     const inks = listColors(part.markup).map(

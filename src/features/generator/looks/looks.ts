@@ -1,55 +1,70 @@
-import { type Side } from "../types";
+import { getFabric, getShirtColor } from "../mockups";
+import { type ShirtColorId, type ShirtFit } from "../shirtColors";
+import { type GeneratorState, type Side } from "../types";
 
-/** Foto de alguem vestindo uma camiseta branca lisa, pronta para tingir. */
+/** Foto de alguem vestindo a camiseta lisa: o tecido e o da foto. */
 export interface Look {
   id: string;
-  label: string;
   side: Side;
+  /** Camiseta que esta na foto. */
+  fit: ShirtFit;
+  color: ShirtColorId;
   /** Estampa no tamanho padrao, em pixels da foto. */
   print: {
     /** Meio da estampa e altura em que ela comeca. */
     x: number;
     top: number;
     width: number;
-    /** Inclinacao do corpo, em graus. */
-    angle: number;
   };
-  /** Quanto reforcar as dobras: luz chapada pede mais. */
+  /** Quanto a luz do tecido pesa na tinta: malha escura exagera a diferenca. */
   relief: number;
 }
 
 export const LOOK_WIDTH = 1200;
 export const LOOK_HEIGHT = 1600;
 
-// Para somar um look: `<id>.webp` e `<id>-mask.webp` (branco onde e camiseta)
-// em public/looks, os dois em 1200 x 1600, e uma linha aqui.
-export const LOOKS: Look[] = [
-  {
-    id: "street-front",
-    label: "Na rua",
-    side: "front",
-    print: { x: 592, top: 398, width: 500, angle: 0 },
-    relief: 1.7,
-  },
-  {
-    id: "look-front",
-    label: "Corpo inteiro",
-    side: "front",
-    print: { x: 611, top: 108, width: 290, angle: 0 },
-    relief: 2.6,
-  },
-  {
-    id: "oversized-front",
-    label: "Oversized",
-    side: "front",
-    print: { x: 600, top: 262, width: 470, angle: 0 },
-    relief: 2,
-  },
-  {
-    id: "street-back",
-    label: "Na rua",
-    side: "back",
-    print: { x: 588, top: 372, width: 232, angle: -2 },
-    relief: 1.5,
-  },
-];
+const PRINT: Record<Side, Look["print"]> = {
+  front: { x: 622, top: 675, width: 450 },
+  back: { x: 612, top: 565, width: 450 },
+};
+
+// Para somar uma camiseta: as duas fotos em `mockups`, com a mesma pose e o
+// mesmo fundo, o nome em `scripts/cut-looks.py` e uma linha aqui.
+export const LOOKS: Look[] = (["front", "back"] as const).flatMap((side) => {
+  const look = (
+    name: string,
+    fit: ShirtFit,
+    color: ShirtColorId,
+    relief: number,
+  ): Look => ({
+    id: `city-${name}-${side}`,
+    side,
+    fit,
+    color,
+    print: PRINT[side],
+    relief,
+  });
+  return [
+    look("black", "regular", "black", 0.8),
+    look("white", "regular", "white", 1.5),
+    look("washed", "regular", "washed", 0.5),
+    look("oversized-washed", "oversized", "washed", 0.5),
+  ];
+});
+
+/** Foto da camiseta escolhida ou, se faltar, a mais parecida. */
+export function getLook(state: GeneratorState): { look: Look; isExact: boolean } {
+  const color = getShirtColor(state);
+  const find = (fit: ShirtFit, wanted: ShirtColorId) =>
+    LOOKS.find(
+      (look) => look.side === state.side && look.fit === fit && look.color === wanted,
+    );
+  const exact = find(state.fit, color);
+  const look =
+    exact ??
+    find("regular", color) ??
+    // Do mesmo tipo de tecido, para a tinta da estampa continuar certa.
+    find("regular", getFabric(state) === "light" ? "white" : "black") ??
+    LOOKS[0];
+  return { look, isExact: exact !== undefined };
+}

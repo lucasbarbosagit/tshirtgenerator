@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { downloadBlob, drawArtCanvas } from "../exporters";
 import { showMainArt, showSide } from "../presets";
 import { getShirtColor } from "../mockups";
+import { type Box } from "../art";
+import { ART_WIDTH } from "../renderArt";
 import { getSheetWidth, STAGE_CM } from "../printSize";
 import { getShirtHex } from "../shirtColors";
 import { type GeneratorState, type Side } from "../types";
@@ -18,13 +20,14 @@ const PRINT_TOP: Record<Side, number> = { front: 62.6, back: 69.4 };
 
 const EMPTY: PrintArea = { centerX: 0, top: 0, width: 1, height: 1 };
 
-function getPrintArea(state: GeneratorState, ratio: number): PrintArea {
-  const width = getSheetWidth(state.scale);
+function getPrintArea(state: GeneratorState, frame: Box): PrintArea {
+  const unit = getSheetWidth(state.scale) / ART_WIDTH;
   return {
-    centerX: state.posX * CM_PER_PIXEL,
-    top: PRINT_TOP[state.side] - state.posY * CM_PER_PIXEL,
-    width,
-    height: width * ratio,
+    centerX:
+      state.posX * CM_PER_PIXEL + (frame.x + frame.w / 2 - ART_WIDTH / 2) * unit,
+    top: PRINT_TOP[state.side] - state.posY * CM_PER_PIXEL - frame.y * unit,
+    width: frame.w * unit,
+    height: frame.h * unit,
   };
 }
 
@@ -100,10 +103,9 @@ export default function Shirt3D({ state, onMessage, onFail }: Shirt3DProps) {
           continue;
         }
         drawArtCanvas(design, { transparent: true, width: TEXTURE_WIDTH })
-          .then(({ canvas }) => {
+          .then(({ canvas, frame }) => {
             if (!isCurrent) return;
-            const ratio = canvas.height / canvas.width;
-            viewer.setPrint(target, canvas, getPrintArea(design, ratio));
+            viewer.setPrint(target, canvas, getPrintArea(design, frame));
           })
           .catch((error: unknown) => console.warn("Estampa 3D", error));
       }

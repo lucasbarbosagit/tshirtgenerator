@@ -10,7 +10,8 @@ import { LayersPanel } from "./layers/LayersPanel";
 import { useAddImage } from "./layers/useAddImage";
 import { LookView } from "./looks/LookView";
 import { getMockup } from "./mockups";
-import { formatCm, getPrintSize, type PrintSize } from "./printSize";
+import { ART_LIMIT } from "./partBox";
+import { formatCm, getPrintSize, getSheetWidth, type PrintSize } from "./printSize";
 import { ART_WIDTH, getArtName, renderArt } from "./renderArt";
 import { type PrintArea } from "./types";
 import { type GeneratorController } from "./useGeneratorState";
@@ -80,7 +81,15 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
   const { canvasRef, view, isPanning, zoomIn, zoomOut, resetZoom, panHandlers } =
     useZoomPan();
   const [wantsEditing, setWantsEditing] = useState(false);
-  const [selectedPart, setSelectedPart] = useState<string | null>(null);
+  const [selection, setSelection] = useState<string[]>([]);
+  /** Cada clique soma uma camada: no celular nao ha Shift. */
+  const [isPicking, setIsPicking] = useState(false);
+  const selectPart = (id: string | null, isAdding = false) =>
+    setSelection((prev) => {
+      if (id === null) return [];
+      if (!isAdding) return [id];
+      return prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id];
+    });
   const [message, setMessage] = useState("");
   const [step, setStep] = useState<StepId>("art");
   const mockup = getMockup(state);
@@ -134,19 +143,23 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
     (id) => {
       setPreview("studio");
       setWantsEditing(true);
-      setSelectedPart(id);
+      setSelection([id]);
     },
     setMessage,
   );
 
-  /** Camada da pessoa sai de vez; peca do estilo pode ser devolvida. */
   const removePart = (id: string) => {
-    if (isLayer(id)) generator.removeLayer(id);
-    else generator.editPart(id, { isHidden: true, isRemoved: true });
-    if (id === selectedPart) setSelectedPart(null);
+    generator.removeParts([id]);
+    setSelection((prev) => prev.filter((item) => item !== id));
   };
   const removeSelected = () => {
-    if (isEditing && selectedPart) removePart(selectedPart);
+    if (!isEditing) return;
+    // So o que existe nesta arte: trocar de composicao muda as pecas.
+    const chosen = art.parts.filter(
+      ({ id }) => selection.includes(id) && !generator.getEdit(id).isRemoved,
+    );
+    generator.removeParts(chosen.map(({ id }) => id));
+    setSelection([]);
   };
 
   useEffect(() => {
@@ -197,7 +210,7 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
 
   const openTextEditor = (part: ArtPart, anchor: HTMLElement) => {
     if (isLayer(part.id)) {
-      setSelectedPart(part.id);
+      setSelection([part.id]);
       setWantsEditing(true);
       // O campo so existe depois que o painel abre.
       window.setTimeout(() => document.getElementById("layer-text")?.focus());
@@ -228,6 +241,12 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
   };
 
   const isFront = state.side === "front";
+
+  const cmPerUnit = getSheetWidth(state.scale) / ART_WIDTH;
+  const limitLabel = `Limite ${formatCm({
+    w: (ART_LIMIT.right - ART_LIMIT.left) * cmPerUnit,
+    h: (ART_LIMIT.bottom - ART_LIMIT.top) * cmPerUnit,
+  })}`;
 
   const artPlacement = {
     top: `${mockup.top}%`,
@@ -357,11 +376,7 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
 
         {preview === "look" && (
           <div className="canvas-panel">
-            <LookView
-              state={state}
-              onShowSide={generator.showSide}
-              onMessage={setMessage}
-            />
+            <LookView state={state} onMessage={setMessage} />
             <p className="toast" role="status">
               {message}
             </p>
@@ -421,7 +436,12 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
               style={{ ...artPlacement, mixBlendMode: mockup.blend }}
             >
               <svg
-                viewBox={`0 0 400 ${art.height}`}
+                viewBox={`${art.frame.x} ${art.frame.y} ${art.frame.w} ${art.frame.h}`}
+                style={{
+                  width: `${(art.frame.w / ART_WIDTH) * 100}%`,
+                  marginLeft: `${(art.frame.x / ART_WIDTH) * 100}%`,
+                  marginTop: `${(art.frame.y / ART_WIDTH) * 100}%`,
+                }}
                 role="img"
                 aria-label={`${isFront ? "Frente" : "Costas"}: ${
                   state.kind === "none" ? "sem estampa" : getArtName(state)
@@ -455,8 +475,10 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
                   generator={generator}
                   parts={art.parts}
                   artHeight={art.height}
-                  selectedPart={selectedPart}
-                  onSelectPart={setSelectedPart}
+                  selection={selection}
+                  onSelectPart={selectPart}
+                  isPicking={isPicking}
+                  limitLabel={state.printArea ? null : limitLabel}
                   onEditText={openTextEditor}
                 />
               </div>
@@ -486,10 +508,13 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
           <LayersPanel
             generator={generator}
             parts={art.parts}
-            selectedPart={selectedPart}
-            onSelectPart={setSelectedPart}
+            selection={selection}
+            onSelectPart={(id, isAdding) => selectPart(id, isAdding || (isPicking && id !== null))}
             onRemovePart={removePart}
-            artHeight={art.height}
+            onRemoveSelected={removeSelected}
+            isPicking={isPicking}
+            onPickingChange={setIsPicking}
+            printSize={printSize}
             warnings={warnings}
             isLoading={isLoading}
             onAddImages={(files) => void addImages(files)}

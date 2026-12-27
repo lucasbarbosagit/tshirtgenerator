@@ -1,6 +1,5 @@
 import { listColors, type ArtPart } from "../art";
 import { Section, Slider } from "../controls";
-import { keepInside } from "../partBox";
 import { ART_WIDTH } from "../renderArt";
 import { TextFields } from "../TextFields";
 import { type GeneratorController } from "../useGeneratorState";
@@ -13,7 +12,6 @@ interface PartSettingsProps {
   generator: GeneratorController;
   part: ArtPart;
   isFresh: boolean;
-  artHeight: number;
   onSelectPart: (part: string | null) => void;
   onRemovePart: (part: string) => void;
   onMessage: (message: string) => void;
@@ -24,7 +22,6 @@ export function PartSettings({
   generator,
   part,
   isFresh,
-  artHeight,
   onSelectPart,
   onRemovePart,
   onMessage,
@@ -116,14 +113,7 @@ export function PartSettings({
             type="button"
             className="btn"
             onClick={() =>
-              editPart(
-                part.id,
-                keepInside(
-                  part,
-                  { x: ART_WIDTH / 2 - (part.x + part.w / 2), y: edit.y },
-                  artHeight,
-                ),
-              )
+              editPart(part.id, { x: ART_WIDTH / 2 - (part.x + part.w / 2) })
             }
           >
             Centralizar

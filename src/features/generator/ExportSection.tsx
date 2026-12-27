@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { OptionGroup, Section } from "./controls";
 import {
   exportArtAsPng,
@@ -9,6 +9,7 @@ import {
   type PngWidth,
 } from "./exporters";
 import { formatWidth, getSheetWidth } from "./printSize";
+import { ART_WIDTH, measureArt } from "./renderArt";
 import { STYLES } from "./styles";
 import { type GeneratorState } from "./types";
 
@@ -24,7 +25,16 @@ export function ExportSection({ state, onMessage }: ExportSectionProps) {
   const [width, setWidth] = useState<PngWidth>(2400);
   const [busy, setBusy] = useState(false);
 
-  const sides = getPrintedSides(state);
+  const sides = useMemo(() => getPrintedSides(state), [state]);
+  /** Largura de cada arquivo na camiseta, em cm. */
+  const sheets = useMemo(
+    () =>
+      sides.map(
+        (side) =>
+          (getSheetWidth(side.scale) * measureArt(side).frame.w) / ART_WIDTH,
+      ),
+    [sides],
+  );
   const hasGlow = sides.some(
     (side) => side.kind === "art" && STYLES[side.style].hasGlow,
   );
@@ -65,9 +75,9 @@ export function ExportSection({ state, onMessage }: ExportSectionProps) {
       />
       <p className="hint">
         {sides
-          .map(({ side, scale }) => {
-            const sheet = getSheetWidth(scale);
-            const dpi = Math.round(width / (sheet / 2.54));
+          .map(({ side, scale }, i) => {
+            const sheet = sheets[i];
+            const dpi = Math.round(width / (getSheetWidth(scale) / 2.54));
             const name = side === "front" ? "Frente" : "Costas";
             return `${name}: imprima o PNG com ${formatWidth(sheet)} de largura (${dpi} DPI).`;
           })
