@@ -56,6 +56,8 @@ const collect = (
 export function useArtAssets(
   state: GeneratorState,
   size: CutoutSize,
+  /** Mostra o que ja esta pronto, sem mandar recortar fotos. */
+  isPassive = false,
 ): ArtAssets {
   // Sem isto a lista de recortes seria outra a cada desenho da tela.
   const { photoId, cutouts, layers } = useMemo(() => getNeeds(state), [state]);
@@ -63,11 +65,11 @@ export function useArtAssets(
   const version = useSyncExternalStore(subscribeCutouts, getCutoutVersion);
 
   useEffect(() => {
-    if (cutouts) void requestCutouts(cutouts);
-  }, [cutouts]);
+    if (cutouts && !isPassive) void requestCutouts(cutouts);
+  }, [cutouts, isPassive]);
   useEffect(() => {
-    void requestLayers(layers);
-  }, [layers]);
+    if (!isPassive) void requestLayers(layers);
+  }, [layers, isPassive]);
 
   return useMemo(() => {
     void version;

@@ -738,15 +738,42 @@
   cursor: pointer;
 }
 
-.history-open img,
-.history-empty {
+.art-thumb {
+  display: block;
+  background: #0b0b0b;
+}
+
+.layout-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.layout-option {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 0 6px;
+  overflow: hidden;
+}
+
+.layout-option .art-thumb {
+  width: 100%;
+  aspect-ratio: 5 / 6;
+}
+
+.layout-option[aria-pressed="true"] {
+  outline: 1px solid #fff;
+}
+
+.history-open .art-thumb {
   display: block;
   width: 60px;
   height: 72px;
   border: 1px solid var(--line-strong);
 }
 
-.history-item[data-current] img {
+.history-item[data-current] .art-thumb {
   border-color: #fff;
 }
 

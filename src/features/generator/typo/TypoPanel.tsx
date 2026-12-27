@@ -2,6 +2,7 @@ import { TextFields } from "../TextFields";
 import { OptionGroup, Section } from "../controls";
 import { FontPicker } from "../FontPicker";
 import { MoreOptions, PinButton, Swatches } from "../panelParts";
+import { LayoutPicker } from "../LayoutPicker";
 import { type GeneratorController } from "../useGeneratorState";
 import { WEAR_OPTIONS } from "../wearOptions";
 import {
@@ -11,10 +12,6 @@ import {
   type TypoPinKey,
 } from "./design";
 
-const LAYOUT_OPTIONS = TYPO_LAYOUTS.map(({ id, label }) => ({
-  value: id,
-  label,
-}));
 /** O verbete precisa de minusculas largas para as silabas. */
 const ENTRY_FONTS = TYPO_FONTS.filter(
   ({ id }) => id === "serif" || id === "grotesk",
@@ -44,9 +41,9 @@ export function TypoArt({ generator }: PanelProps) {
   return (
     <>
       <Section title="Visual">
-        <OptionGroup
-          label="Composição"
-          options={LAYOUT_OPTIONS}
+        <LayoutPicker
+          state={generator.state}
+          options={TYPO_LAYOUTS}
           value={design.layout}
           action={pin("layout", "composição")}
           onChange={(layout) => patch({ layout }, { pin: "layout" })}

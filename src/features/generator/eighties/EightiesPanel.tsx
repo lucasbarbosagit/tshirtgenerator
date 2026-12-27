@@ -3,6 +3,7 @@ import { FontPicker } from "../FontPicker";
 import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
 import { TextFields } from "../TextFields";
 import { toOptions } from "../toOptions";
+import { LayoutPicker } from "../LayoutPicker";
 import { type GeneratorController } from "../useGeneratorState";
 import { WEAR_OPTIONS } from "../wearOptions";
 import {
@@ -39,9 +40,9 @@ export function EightiesArt({
   return (
     <>
       <Section title="Visual">
-        <OptionGroup
-          label="Composição"
-          options={toOptions(EIGHTIES_LAYOUTS)}
+        <LayoutPicker
+          state={generator.state}
+          options={EIGHTIES_LAYOUTS}
           value={design.layout}
           action={pin("layout", "composição")}
           onChange={(layout) => patch({ layout }, { pin: "layout" })}

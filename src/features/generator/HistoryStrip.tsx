@@ -1,61 +1,9 @@
-import { memo, useEffect, useMemo, useState } from "react";
-import { useArtAssets } from "./assets";
-import { type Box } from "./art";
+import { useMemo, useState } from "react";
+import { ArtThumb } from "./ArtThumb";
 import { showMainArt } from "./presets";
-import { getArtName, renderArt } from "./renderArt";
-import { type GalleryEntry, type GeneratorState } from "./types";
+import { getArtName } from "./renderArt";
+import { type GalleryEntry } from "./types";
 import { type GeneratorController } from "./useGeneratorState";
-
-const THUMB = { width: 120, height: 144 };
-
-/** Pinta a arte uma vez so: como vetor, o navegador refaria a cada mudanca. */
-async function paintThumbnail(markup: string, { x, y, w, h }: Box) {
-  const svg = `<svg viewBox="${x} ${y} ${w} ${h}" width="${THUMB.width}" height="${THUMB.height}" xmlns="http://www.w3.org/2000/svg">${markup}</svg>`;
-  const image = new Image();
-  image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
-  await image.decode();
-  const canvas = document.createElement("canvas");
-  canvas.width = THUMB.width;
-  canvas.height = THUMB.height;
-  canvas.getContext("2d")?.drawImage(image, 0, 0, THUMB.width, THUMB.height);
-  return canvas.toDataURL("image/png");
-}
-
-const Thumbnail = memo(function Thumbnail({
-  state,
-}: {
-  state: GeneratorState;
-}) {
-  const assets = useArtAssets(state, "thumb");
-  const [src, setSrc] = useState("");
-
-  useEffect(() => {
-    let isCurrent = true;
-    // Espera uma pausa: arrastar uma peca muda a arte muitas vezes por segundo.
-    const timer = window.setTimeout(() => {
-      const { markup, frame } = renderArt(state, {
-        ...assets,
-        background: true,
-        draft: true,
-      });
-      paintThumbnail(markup, frame)
-        .then((result) => {
-          if (isCurrent) setSrc(result);
-        })
-        .catch((error: unknown) => console.warn("Miniatura", error));
-    }, 150);
-    return () => {
-      isCurrent = false;
-      window.clearTimeout(timer);
-    };
-  }, [assets, state]);
-
-  return src ? (
-    <img src={src} alt="" draggable={false} />
-  ) : (
-    <span className="history-empty" />
-  );
-});
 
 function HistoryItem({
   entry,
@@ -79,7 +27,7 @@ function HistoryItem({
         title={name}
         onClick={() => generator.restoreDesign(entry.id)}
       >
-        <Thumbnail state={main} />
+        <ArtThumb state={main} width={120} />
         <span>{seed}</span>
       </button>
       <button

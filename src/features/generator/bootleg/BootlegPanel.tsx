@@ -4,6 +4,7 @@ import { OptionGroup, Section } from "../controls";
 import { MoreOptions, PinButton, Swatches } from "../panelParts";
 import { FontPicker } from "../FontPicker";
 import { toOptions } from "../toOptions";
+import { LayoutPicker } from "../LayoutPicker";
 import { type GeneratorController } from "../useGeneratorState";
 import { CutoutEditor } from "./CutoutEditor";
 import { CUT_OPTIONS, type CutMode } from "./cutModes";
@@ -216,13 +217,19 @@ export function BootlegArt({ generator, onMessage }: BootlegPanelProps) {
       </Section>
 
       <Section title="Visual">
-        <OptionGroup
+        <LayoutPicker
           label="Montagem"
-          options={toOptions(LAYOUTS)}
+          state={generator.state}
+          options={LAYOUTS}
           value={design.layout}
           action={pin("layout", "montagem")}
           onChange={(layout) => patch({ layout }, { pin: "layout" })}
         />
+        {design.photos.length < 2 && (
+          <p className="hint">
+            As montagens mudam de verdade a partir de duas fotos.
+          </p>
+        )}
         <Swatches
           items={SWATCHES}
           value={design.palette}

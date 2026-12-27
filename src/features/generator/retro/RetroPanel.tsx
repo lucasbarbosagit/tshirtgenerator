@@ -2,6 +2,7 @@ import { TextFields } from "../TextFields";
 import { OptionGroup, Section } from "../controls";
 import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
 import { toOptions } from "../toOptions";
+import { LayoutPicker } from "../LayoutPicker";
 import { type GeneratorController } from "../useGeneratorState";
 import { WEAR_OPTIONS } from "../wearOptions";
 import {
@@ -64,10 +65,9 @@ export function RetroArt({ generator, onMessage }: PanelProps) {
         </Section>
       )}
       <Section title="Visual">
-        <OptionGroup
-          label="Composição"
-          columns={3}
-          options={toOptions(RETRO_LAYOUTS)}
+        <LayoutPicker
+          state={generator.state}
+          options={RETRO_LAYOUTS}
           value={design.layout}
           action={pin("layout", "composição")}
           onChange={(layout) => patch({ layout }, { pin: "layout" })}

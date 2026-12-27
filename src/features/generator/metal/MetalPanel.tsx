@@ -4,6 +4,7 @@ import { TitleFontPicker } from "../FontPicker";
 import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
 import { getFabric } from "../mockups";
 import { toOptions } from "../toOptions";
+import { LayoutPicker } from "../LayoutPicker";
 import { type GeneratorController } from "../useGeneratorState";
 import { WEAR_OPTIONS } from "../wearOptions";
 import {
@@ -48,9 +49,9 @@ export function MetalArt({ generator, onMessage }: PanelProps) {
   return (
     <>
       <Section title="Visual">
-        <OptionGroup
-          label="Composição"
-          options={toOptions(METAL_LAYOUTS)}
+        <LayoutPicker
+          state={generator.state}
+          options={METAL_LAYOUTS}
           value={design.layout}
           action={pin("layout", "composição")}
           onChange={(layout) => patch({ layout }, { pin: "layout" })}

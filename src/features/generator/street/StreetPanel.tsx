@@ -4,6 +4,7 @@ import { FontPicker, TitleFontPicker } from "../FontPicker";
 import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
 import { getFabric } from "../mockups";
 import { toOptions } from "../toOptions";
+import { LayoutPicker } from "../LayoutPicker";
 import { type GeneratorController } from "../useGeneratorState";
 import { TREATMENT_OPTIONS } from "../treatmentOptions";
 import { WEAR_OPTIONS } from "../wearOptions";
@@ -24,7 +25,6 @@ import {
 } from "./design";
 import { STREET_FRAMES } from "./frames";
 
-const LAYOUT_OPTIONS = toOptions(STREET_LAYOUTS);
 const TONE_OPTIONS = toOptions(STREET_TONES);
 const KIND_OPTIONS = toOptions(FIGURE_KINDS);
 const FRAME_OPTIONS = toOptions(STREET_FRAMES);
@@ -55,9 +55,9 @@ export function StreetArt({
   return (
     <>
       <Section title="Visual">
-        <OptionGroup
-          label="Composição"
-          options={LAYOUT_OPTIONS}
+        <LayoutPicker
+          state={generator.state}
+          options={STREET_LAYOUTS}
           value={design.layout}
           action={pin("layout", "composição")}
           onChange={(layout) => patch({ layout }, { pin: "layout" })}

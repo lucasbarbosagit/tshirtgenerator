@@ -9,6 +9,7 @@ import {
 } from "../bootleg/cutouts";
 import { OptionGroup, Section, Slider } from "../controls";
 import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
+import { LayoutPicker } from "../LayoutPicker";
 import { type GeneratorController } from "../useGeneratorState";
 import { TREATMENT_OPTIONS } from "../treatmentOptions";
 import { WEAR_OPTIONS } from "../wearOptions";
@@ -27,11 +28,6 @@ import {
 import { type ImageId } from "../print/imagery";
 import { TextFields } from "../TextFields";
 import { type BrutalFont } from "./type";
-
-const COMPOSITION_OPTIONS = COMPOSITIONS.map(({ id, label }) => ({
-  value: id,
-  label,
-}));
 
 const IMAGES: { value: ImageId; label: string }[] = [
   { value: "skull", label: "Caveira" },
@@ -228,10 +224,10 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
       </Section>
 
       <Section title="Visual">
-        <OptionGroup
-          label="Composição"
-          columns={3}
-          options={COMPOSITION_OPTIONS}
+        <LayoutPicker
+          state={generator.state}
+          field="composition"
+          options={COMPOSITIONS}
           value={design.composition}
           action={pin("composition", "composição")}
           onChange={(composition) =>
