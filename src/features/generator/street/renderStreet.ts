@@ -1,3 +1,4 @@
+import { getFigureAccent, getFigureArch, paintMask } from "../print/figures";
 import { getLooseImage } from "../print/imagery";
 import { collectParts, type AddPart } from "../art";
 import {
@@ -11,16 +12,14 @@ import { LETTERS } from "../letters";
 import { type Fabric } from "../shirtColors";
 import { breakings, wrap } from "../letters/lineBreaks";
 import { drawText, inkWidth, setText, type Setting } from "../letters/setText";
+import { setTitleText, type TitleFont } from "../letters/titleFonts";
 import { drawFrame } from "./frames";
 import { letterWear } from "./letterWear";
 import {
-  getFigureAccent,
-  getFigureArch,
   getFigureSource,
   getFigureKind,
   getStreetPalette,
   type StreetDesign,
-  type StreetFont,
   type StreetInks,
   type StreetLayout,
 } from "./design";
@@ -41,6 +40,7 @@ export interface StreetInput {
 
 interface Kit {
   design: StreetDesign;
+  seed: number;
   inks: StreetInks;
   fabric: Fabric;
   map: ToneMap | null;
@@ -56,14 +56,20 @@ const fill = (path: string, color: string) =>
   `<path d="${path}" fill="${color}"/>`;
 
 /** Letras que fogem do espaco padrao do titulo. */
-const TRACKING: Partial<Record<StreetFont, number>> = { wide: -20, engraved: 14 };
+const TRACKING: Partial<Record<TitleFont, number>> = {
+  wide: -20,
+  engraved: 14,
+  gothic: -6,
+  script: 0,
+  brush: 0,
+  lobster: 0,
+};
 
-function setHook(k: Kit, text: string) {
-  const { font } = k.design;
-  return font === "gothic"
-    ? setText(text, LETTERS.gothic, -6)
-    : setText(text.toUpperCase(), LETTERS[font], TRACKING[font] ?? -12);
-}
+const setHook = (k: Kit, text: string) =>
+  setTitleText(text, k.design.font, {
+    seed: k.seed,
+    tracking: TRACKING[k.design.font] ?? -12,
+  });
 
 interface Row {
   setting: Setting;
@@ -91,7 +97,8 @@ function setTitle(k: Kit, target: number, maxLines: number, width = WIDTH) {
   let bestScore = Infinity;
   let bestHeight = 0;
   for (const lines of breakings(words.length > 0 ? words : ["—"])) {
-    if (lines.length > maxLines) continue;
+    // As raizes de um letreiro de espinhos se embolam com as da linha de baixo.
+    if (lines.length > (k.design.font === "thorns" ? 1 : maxLines)) continue;
     const settings = lines.map((line) => setHook(k, line));
     const scales = settings.map((setting) =>
       // Palavra curta nao estica ate virar um bloco.
@@ -182,12 +189,6 @@ function setCursiveAbove(k: Kit, floor: number, maxWidth: number, maxCap: number
   if (!probe) return null;
   const { y, h } = probe.box;
   return setCursive(k, floor - (y + h), maxWidth, maxCap);
-}
-
-/** Pinta com uma cor o que a mascara do arquivo deixa passar. */
-function paintMask(id: string, href: string, { x, y, w, h }: Rect, color: string) {
-  const box = `x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}"`;
-  return `<mask id="${id}" maskUnits="userSpaceOnUse" ${box}><image href="${href}" ${box} preserveAspectRatio="none"/></mask><rect ${box} fill="${color}" mask="url(#${id})"/>`;
 }
 
 /** Partes coloridas da gravura, com a cor da arte. */
@@ -600,6 +601,7 @@ export function renderStreet({
   const compose = isPoster ? engraving : COMPOSERS[design.layout];
   compose({
     design,
+    seed,
     fabric,
     map,
     inks: palette[fabric],

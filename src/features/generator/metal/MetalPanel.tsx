@@ -1,5 +1,6 @@
 import { TextFields } from "../TextFields";
 import { OptionGroup, Section } from "../controls";
+import { TitleFontPicker } from "../FontPicker";
 import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
 import { getFabric } from "../mockups";
 import { toOptions } from "../toOptions";
@@ -8,6 +9,7 @@ import { WEAR_OPTIONS } from "../wearOptions";
 import {
   followSubject,
   getMetalPalette,
+  getFittingMetalLayouts,
   hasWings,
   LOGO_FILLS,
   METAL_LAYOUTS,
@@ -53,6 +55,13 @@ export function MetalArt({ generator, onMessage }: PanelProps) {
           action={pin("layout", "composição")}
           onChange={(layout) => patch({ layout }, { pin: "layout" })}
         />
+        <TitleFontPicker
+          label="Letra do letreiro"
+          theme="gothic"
+          value={design.font}
+          action={pin("font", "letra")}
+          onChange={(font) => patch({ font }, { pin: "font" })}
+        />
         <Swatches
           items={METAL_PALETTES.map(({ id, label }) => {
             const { logo, bone } = getMetalPalette(id, fabric);
@@ -81,7 +90,13 @@ export function MetalArt({ generator, onMessage }: PanelProps) {
               action={pin("subject", "desenho")}
               onChange={(subject) =>
                 patch(
-                  { subject, ...followSubject(design, subject, state.seed) },
+                  {
+                    subject,
+                    ...followSubject(design, subject, state.seed),
+                    ...(getFittingMetalLayouts(subject).includes(design.layout)
+                      ? {}
+                      : { layout: getFittingMetalLayouts(subject)[0] }),
+                  },
                   { pin: "subject" },
                 )
               }
@@ -157,13 +172,15 @@ export function MetalText({ generator }: { generator: GeneratorController }) {
       <p className="hint">
         Clique de novo para ver outra. “Gerar novo” segue o tipo escolhido.
       </p>
-      <OptionGroup
-        label="Espinhos"
-        columns={3}
-        options={THORNS}
-        value={design.thorns}
-        onChange={(thorns) => patch({ thorns })}
-      />
+      {design.font === "thorns" && (
+        <OptionGroup
+          label="Espinhos"
+          columns={3}
+          options={THORNS}
+          value={design.thorns}
+          onChange={(thorns) => patch({ thorns })}
+        />
+      )}
       <OptionGroup
         label="Letreiro"
         options={toOptions(LOGO_FILLS)}

@@ -1,4 +1,8 @@
+import { drawText, inkWidth } from "../letters/setText";
+import { drawLettering } from "../letters/thorns";
+import { setTitleText } from "../letters/titleFonts";
 import { textRatio, warpText } from "../letters/warpText";
+import { getFigureAccent, paintMask } from "../print/figures";
 import { getImage } from "../print/imagery";
 import { collectParts, type AddPart } from "../art";
 import {
@@ -11,11 +15,11 @@ import { type Fabric } from "../shirtColors";
 import {
   getMetalPalette,
   hasWings,
+  isEngraving,
   type MetalDesign,
   type MetalLayout,
   type MetalInks,
 } from "./design";
-import { drawLettering } from "./lettering";
 import { getRelic } from "./relics";
 import { drawSigil, drawWings, smallCross } from "./symbols";
 
@@ -41,14 +45,31 @@ interface Kit {
 
 const f = (value: number) => value.toFixed(1);
 
+/** Letreiro em uma fonte da colecao, tao grande quanto a area permite. */
+function setBand({ design, seed }: Kit, text: string, area: Rect) {
+  const setting = setTitleText(text, design.font, { seed });
+  const natural = setting.bottom - setting.top;
+  // As letras desenhadas nao tem raizes: ficam um pouco menores que a area.
+  const scale = Math.min((area.w * 0.95) / inkWidth(setting), (area.h * 0.62) / natural);
+  // Palavra comprida ganha altura, para nao virar uma linha fina.
+  const tall = scale * Math.max(1, Math.min(1.35, (area.h * 0.5) / (natural * scale)));
+  const w = inkWidth(setting) * scale;
+  const h = natural * tall;
+  const box = { x: area.x + (area.w - w) / 2, y: area.y + (area.h - h) / 2, w, h };
+  return { path: drawText(setting, box.x, box.y - setting.top * tall, scale, tall), box };
+}
+
 /** Letreiro com contorno na cor do tecido, para se soltar do que esta atras. */
 function addLogo(k: Kit, area: Rect) {
-  const text = k.design.band.trim().toUpperCase();
+  const text = k.design.band.trim();
   if (!text) return area;
-  const { path, box } = drawLettering(text, area, {
-    seed: k.seed,
-    thorns: k.design.thorns,
-  });
+  const { path, box } =
+    k.design.font === "thorns"
+      ? drawLettering(text.toUpperCase(), area, {
+          seed: k.seed,
+          thorns: k.design.thorns,
+        })
+      : setBand(k, text, area);
   const { logo } = k.colors;
   const art =
     k.design.fill === "outline"
@@ -124,13 +145,14 @@ function addSubject(k: Kit, area: Rect) {
   const h = isOwnPhoto ? area.h : map.height * scale;
   const box = { x: area.x + (area.w - w) / 2, y: area.y + (area.h - h) / 2, w, h };
   const { logo, bone, gap } = k.colors;
+  const isLines = !isOwnPhoto && isEngraving(subject);
   const print = (color: string) =>
-    !isOwnPhoto && map.source
+    !isOwnPhoto && map.source && !isLines
       ? printPlate(k, map.source, box, color)
       : screenPrint(map, box, {
       color,
       ink: k.fabric === "light" ? "dark" : "light",
-      treatment: "pixels",
+      treatment: isLines ? "none" : "pixels",
       pitch: k.draft ? 5 : 1.8,
       shape,
     });
@@ -157,6 +179,8 @@ function addSubject(k: Kit, area: Rect) {
       )
       .join("");
   }
+  const accent = isLines ? getFigureAccent(subject) : undefined;
+  if (accent) art += paintMask("figure-accent", accent, box, logo);
   k.add("subject", "Desenho", box, art);
 }
 
@@ -295,10 +319,28 @@ function altar(k: Kit) {
   addSignature(k, Math.min(468, end + 1));
 }
 
+/** Letreiro em cima e a figura grande embaixo, um pouco atras dele. */
+function icon(k: Kit) {
+  const floor = 426;
+  const area = { x: 6, y: 6, w: 388, h: 168 };
+  // Letra sem raizes e mais baixa: sobe, e a figura cresce com o que sobrou.
+  const band = k.design.font === "thorns" ? area : { ...area, h: 130 };
+  const top = k.design.font === "thorns" ? 132 : 100;
+  const sigil = drawSigil(k.design.sigil, 200, 268, 140, k.colors.logo);
+  if (sigil) {
+    k.add("sigil", "Símbolo", { x: 60, y: 128, w: 280, h: 280 }, sigil);
+  }
+  addSubject(k, { x: 14, y: top, w: 372, h: floor - top });
+  addLogo(k, band);
+  const end = addVerse(k, floor + 8, 12);
+  addSignature(k, Math.min(468, end + 1));
+}
+
 const COMPOSERS: Record<MetalLayout, (kit: Kit) => void> = {
   ritual,
   logo: logoOnly,
   altar,
+  icon,
 };
 
 export function renderMetal({

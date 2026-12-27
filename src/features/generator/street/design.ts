@@ -1,7 +1,13 @@
 import { createRandom } from "../random";
 import { findPalette } from "../customColor";
+import {
+  getFontPool,
+  type Theme,
+  type TitleFont,
+} from "../letters/titleFonts";
+import { FIGURE_FILES } from "../print/figures";
 import { type ImageId } from "../print/imagery";
-import { type Rect, type Treatment } from "../print/tone";
+import { type Treatment } from "../print/tone";
 import { type Fabric } from "../shirtColors";
 import { type PartEdit } from "../types";
 import { STREET_FRAMES, type StreetFrame } from "./frames";
@@ -14,21 +20,6 @@ export const STREET_LAYOUTS = [
   { id: "nape", label: "Nuca" },
 ] as const;
 export type StreetLayout = (typeof STREET_LAYOUTS)[number]["id"];
-
-export const STREET_FONTS = [
-  { id: "tall", label: "Serifada" },
-  { id: "gothic", label: "Gótica" },
-  { id: "pirate", label: "Medieval" },
-  { id: "germania", label: "Germânica" },
-  { id: "engraved", label: "Gravada" },
-  { id: "condensed", label: "Estreita" },
-  { id: "slab", label: "Cartaz" },
-  { id: "heavy", label: "Pesada" },
-  { id: "wide", label: "Larga" },
-  { id: "grotesk", label: "Limpa" },
-  { id: "serif", label: "Clássica" },
-] as const;
-export type StreetFont = (typeof STREET_FONTS)[number]["id"];
 
 /** Letra da linha que passa por cima do titulo. */
 export const STREET_SCRIPTS = [
@@ -80,57 +71,12 @@ export const FIGURE_ROTATION: readonly FigureId[] = [
   "flower",
 ];
 
-/** Fotos de esculturas em dominio publico (creditos no README) e gravuras. */
-const FILES = {
-  michael: "/figures/michael.webp",
-  raphael: "/figures/raphael.webp",
-  youth: "/figures/youth.webp",
-  scribe: "/figures/angel-scribe.webp",
-};
-
 export const getFigureSource = (
   id: FigureId,
 ): { file: string } | { image: ImageId } =>
   id === "skull" || id === "eye" || id === "flower"
     ? { image: id }
-    : { file: FILES[id] };
-
-/**
- * Partes da gravura que levam a cor da arte (auréola, espada), em uma mascara
- * do mesmo tamanho. Para somar uma gravura: os dois arquivos e uma linha em
- * FIGURES, FILES, ACCENTS e COPY.
- */
-const ACCENTS: Partial<Record<FigureId, string>> = {
-  michael: "/figures/michael-accent.webp",
-  raphael: "/figures/raphael-accent.webp",
-};
-export const getFigureAccent = (id: FigureId) => ACCENTS[id];
-
-/**
- * Arco desenhado junto com a gravura (scripts/cut-arch.py). So existe o que nao
- * fica atras dela, entao a posicao e em fracoes da figura.
- */
-const ARCHES: Partial<
-  Record<FigureId, { lines: string; accent: string } & Rect>
-> = {
-  michael: {
-    lines: "/figures/michael-arch.webp",
-    accent: "/figures/michael-arch-accent.webp",
-    x: 0.0849,
-    y: -0.0485,
-    w: 0.8324,
-    h: 0.7593,
-  },
-  raphael: {
-    lines: "/figures/raphael-arch.webp",
-    accent: "/figures/raphael-arch-accent.webp",
-    x: 0.1056,
-    y: -0.0481,
-    w: 0.8122,
-    h: 0.8002,
-  },
-};
-export const getFigureArch = (id: FigureId) => ARCHES[id];
+    : { file: FIGURE_FILES[id] };
 
 export const getFigureKind = (id: FigureId): FigureKind =>
   FIGURES.find((figure) => figure.id === id)?.kind ?? "statue";
@@ -186,7 +132,7 @@ export interface StreetDesign extends StreetTexts {
   /** Como a figura e impressa. */
   treatment: Treatment;
   tone: StreetTone;
-  font: StreetFont;
+  font: TitleFont;
   script: StreetScript;
   /** Moldura da composicao Emblema. */
   frame: StreetFrame;
@@ -394,26 +340,31 @@ export function getFittingStreetLayouts(
 
 interface Fitting {
   frames: readonly StreetFrame[];
-  fonts: readonly StreetFont[];
   palettes: readonly string[];
 }
 
 const ANY_FITTING: Fitting = {
   frames: STREET_FRAMES.map(({ id }) => id),
-  fonts: ["tall", "tall", "gothic"],
   palettes: STREET_PALETTES.map(({ id }) => id),
 };
 
 /** Gravura pede letra pesada de epoca, cor sobria e o arco dela. */
 const ENGRAVING_FITTING: Fitting = {
   frames: ["gothic", "gothic", "gothic", "rays"],
-  fonts: ["pirate", "pirate", "germania", "engraved"],
   palettes: ["gold", "gold", "red", "mono"],
 };
 
 /** O que o sorteio pode usar com essa figura; quem repete sai mais. */
 export const getFitting = (figure: FigureId): Fitting =>
   getFigureKind(figure) === "engraving" ? ENGRAVING_FITTING : ANY_FITTING;
+
+/** Assunto da arte, que decide quais letras combinam com ela. */
+export const getStreetTheme = ({
+  layout,
+  photoId,
+  figure,
+}: Pick<StreetDesign, "layout" | "photoId" | "figure">): Theme =>
+  photoId || !hasFigure(layout) ? "text" : getFigureKind(figure);
 
 export function pickStreetDesign(
   seed: number,
@@ -451,7 +402,7 @@ export function pickStreetDesign(
     font:
       current && keep("font")
         ? current.font
-        : pick(fitting.fonts, rolls[3]),
+        : pick(getFontPool(getFigureKind(figure)), rolls[3]),
     script: current?.script ?? "script",
     frame:
       current && keep("frame") ? current.frame : pick(fitting.frames, rolls[5]),

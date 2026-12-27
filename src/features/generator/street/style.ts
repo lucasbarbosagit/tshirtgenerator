@@ -8,21 +8,23 @@ import {
   revivePins,
   text,
 } from "../revive";
+import { getFontPool, TITLE_FONTS } from "../letters/titleFonts";
 import { TREATMENTS } from "../print/tone";
 import { type StyleModule } from "../styleModule";
 import { find, labelOf, onlyAsked, type Vocabulary } from "../vocabulary";
 import {
   FIGURE_ROTATION,
   FIGURES,
+  getFigureKind,
   getFigureSource,
   getFitting,
   getFittingStreetLayouts,
   getStreetPalette,
+  getStreetTheme,
   hasFigure,
   pickStreetCopy,
   pickStreetDesign,
   replaceHook,
-  STREET_FONTS,
   STREET_LAYOUTS,
   STREET_PALETTES,
   STREET_PIN_KEYS,
@@ -113,7 +115,7 @@ export const streetStyle: StyleModule<StreetDesign> = {
     photoId: revivePhotoId(raw.photoId),
     treatment: oneOf(raw.treatment, TREATMENTS, "dots"),
     tone: oneOf(raw.tone, ids(STREET_TONES), base.tone),
-    font: oneOf(raw.font, ids(STREET_FONTS), base.font),
+    font: oneOf(raw.font, ids(TITLE_FONTS), base.font),
     script: oneOf(raw.script, ids(STREET_SCRIPTS), base.script),
     frame: oneOf(raw.frame, ids(STREET_FRAMES), base.frame),
     palette: reviveColor(raw.palette, STREET_PALETTES, base.palette),
@@ -128,6 +130,7 @@ export const streetStyle: StyleModule<StreetDesign> = {
     const source = getFigureSource(figure);
     return "file" in source ? source.file : null;
   },
+  getTitle: (design) => ({ font: design.font, theme: getStreetTheme(design) }),
   render: (design, input) => renderStreet({ design, ...input }),
   getLogoInks: (design, fabric) => {
     const { main, accent } = getStreetPalette(design.palette)[fabric];
@@ -178,7 +181,7 @@ export const streetStyle: StyleModule<StreetDesign> = {
         figure,
         layout: choices.layout ?? at(layouts),
         frame: at(suited.frames),
-        font: at(suited.fonts),
+        font: at(getFontPool(getFigureKind(figure))),
         palette:
           color ??
           at(standOut(STREET_PALETTES.filter(({ id }) => suited.palettes.includes(id)))).id,

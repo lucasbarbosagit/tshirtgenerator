@@ -1,6 +1,7 @@
 import { type StyleArt } from "./art";
 import { type CutoutImage } from "./bootleg/renderBootleg";
 import { type BootPhoto } from "./bootleg/design";
+import { type Theme, type TitleFont } from "./letters/titleFonts";
 import { type ToneMap } from "./print/tone";
 import { type ImageId } from "./print/imagery";
 import { type Raw } from "./revive";
@@ -105,6 +106,9 @@ export interface StyleModule<D extends StyleDesign> {
   revive: (raw: Raw, base: D) => D;
   /** Texto digitado, quando mexe em mais de um campo. */
   write?: (design: D, field: string, value: string) => Partial<D> | null;
+
+  /** Letra do titulo e assunto da arte, para avisar quando nao combinam. */
+  getTitle?: (design: D) => { font: TitleFont; theme: Theme };
 
   getPhotoId: (design: D) => string | null;
   /** Fotos sem fundo; null quando a arte nao usa nenhuma. */

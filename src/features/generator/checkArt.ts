@@ -1,3 +1,5 @@
+import { getFontLabel, isOffStyle } from "./letters/titleFonts";
+import { STYLES } from "./styles";
 import { listColors, type ArtPart } from "./art";
 import { getContrast } from "./customColor";
 import { getShirtColor } from "./mockups";
@@ -9,7 +11,7 @@ import {
 } from "./renderArt";
 import { getShirtHex } from "./shirtColors";
 import { formatCm, getPrintSize, isTooBig } from "./printSize";
-import { type GeneratorState } from "./types";
+import { type Designs, type GeneratorState, type StyleId } from "./types";
 
 /** Abaixo disto a tinta se confunde com o tecido. */
 const MIN_CONTRAST = 1.7;
@@ -17,6 +19,9 @@ const MIN_CONTRAST = 1.7;
 const MIN_DENSITY = 2.5;
 /** Folga em volta da arte. */
 const MARGIN = 6;
+
+const getTitle = <K extends StyleId>(designs: Designs, id: K) =>
+  STYLES[id].getTitle?.(designs[id]);
 
 /** Problemas que dao para medir; se a arte e bonita, quem decide e a pessoa. */
 export function checkArt(
@@ -26,13 +31,17 @@ export function checkArt(
 ): string[] {
   const size = getPrintSize(state, art);
   const { printArea } = state;
-  const overall =
+  const overall: string[] =
     size && printArea && isTooBig(size, printArea)
       ? [
           `A estampa mede ${formatCm(size)} e passa da área de impressão de ${formatCm(printArea)}. Ajuste em Camiseta.`,
         ]
       : [];
   if (state.kind !== "art") return overall;
+  const title = getTitle(state, state.style);
+  if (title && isOffStyle(title.theme, title.font)) {
+    overall.push(`A letra “${getFontLabel(title.font)}” foge do estilo desta arte.`);
+  }
   const { parts, frame } = art;
   const getEdit = createGetEdit(state);
   const shirt = getShirtHex(getShirtColor(state));

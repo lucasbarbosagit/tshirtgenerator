@@ -1,4 +1,6 @@
 import { findPalette, inkForWhite } from "../customColor";
+import { getFontPool, type TitleFont } from "../letters/titleFonts";
+import { FIGURE_FILES } from "../print/figures";
 import { createRandom } from "../random";
 import { type Fabric } from "../shirtColors";
 import { type PartEdit } from "../types";
@@ -7,6 +9,7 @@ export const METAL_LAYOUTS = [
   { id: "ritual", label: "Ritual" },
   { id: "logo", label: "Só o logo" },
   { id: "altar", label: "Altar" },
+  { id: "icon", label: "Figura" },
 ] as const;
 export type MetalLayout = (typeof METAL_LAYOUTS)[number]["id"];
 
@@ -16,13 +19,40 @@ export const SUBJECTS = [
   { id: "rose", label: "Rosa" },
   { id: "cross", label: "Cruz" },
   { id: "ankh", label: "Ankh" },
+  { id: "scribe", label: "Anjo" },
+  { id: "youth", label: "Busto" },
+  { id: "michael", label: "São Miguel" },
+  { id: "raphael", label: "São Rafael" },
 ] as const;
 export type SubjectId = (typeof SUBJECTS)[number]["id"];
+
+/** O que o sorteio usa: a cruz so sai para quem pedir. */
+export const SUBJECT_ROTATION: readonly SubjectId[] = [
+  "rose",
+  "scribe",
+  "bat",
+  "michael",
+  "skull",
+  "youth",
+  "raphael",
+  "ankh",
+];
+
+/** Estatua ou gravura: precisa sair grande, com o letreiro em cima. */
+export const isFigure = (subject: SubjectId) => subject in FIGURE_FILES;
+export const isEngraving = (subject: SubjectId) =>
+  subject === "michael" || subject === "raphael";
+
+export const getFittingMetalLayouts = (
+  subject: SubjectId,
+): readonly MetalLayout[] =>
+  isFigure(subject) ? ["icon"] : ["altar", "ritual", "logo", "altar"];
 
 /** Pranchas em dominio publico (creditos no README); o resto e desenhado. */
 const FILES: Partial<Record<SubjectId, string>> = {
   bat: "/figures/bat.webp",
   rose: "/figures/rose.webp",
+  ...FIGURE_FILES,
 };
 
 export const SIGILS = [
@@ -92,6 +122,7 @@ export const METAL_PIN_KEYS = [
   "layout",
   "subject",
   "sigil",
+  "font",
   "palette",
 ] as const;
 export type MetalPinKey = (typeof METAL_PIN_KEYS)[number];
@@ -107,6 +138,7 @@ export interface MetalDesign {
   photoId: string | null;
   sigil: SigilId;
   wings: boolean;
+  font: TitleFont;
   fill: LogoFill;
   palette: string;
   /** De 1 (legivel) a 3 (extremo). */
@@ -120,9 +152,10 @@ export interface MetalDesign {
 export const getMetalPhotoId = ({ photoId, subject, layout }: MetalDesign) =>
   layout === "logo" ? null : (photoId ?? FILES[subject] ?? null);
 
-/** O morcego ja tem as dele. */
-export const hasWings = ({ photoId, subject }: MetalDesign) =>
-  photoId !== null || subject !== "bat";
+/** O morcego e os anjos ja tem as deles; na figura grande elas sobram. */
+export const hasWings = ({ photoId, subject, layout }: MetalDesign) =>
+  layout !== "icon" &&
+  (photoId !== null || (subject !== "bat" && !isFigure(subject)));
 
 interface MetalCopy {
   band: string;
@@ -160,6 +193,22 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Necropolis", "Valley of the Kings, Egypt"),
       copy("Afterlife", "The heart weighed against a feather"),
     ],
+    scribe: [
+      copy("Paradise lost", "Better to reign in Hell, than serve in Heaven"),
+      copy("Seraphim", "Holy, holy, holy"),
+    ],
+    youth: [
+      copy("Ozymandias", "Look on my works, ye Mighty, and despair"),
+      copy("Oblivion", "Nothing beside remains"),
+    ],
+    michael: [
+      copy("Archangel", "Defend us in battle"),
+      copy("Fallen", "There was war in heaven"),
+    ],
+    raphael: [
+      copy("Raphael", "One of the seven holy angels"),
+      copy("Guardian", "Pray for us"),
+    ],
   },
   latin: {
     skull: [
@@ -183,6 +232,22 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
     ankh: [
       copy("Aeternum", "In saecula saeculorum"),
       copy("Vita aeterna", "Et vitam venturi saeculi"),
+    ],
+    scribe: [
+      copy("Angelus", "Angelus Domini nuntiavit Mariae"),
+      copy("Gloria", "Gloria in excelsis Deo"),
+    ],
+    youth: [
+      copy("Sic transit", "Sic transit gloria mundi"),
+      copy("Fuimus", "Fuimus Troes, fuit Ilium"),
+    ],
+    michael: [
+      copy("Quis ut Deus", "Sancte Michael, defende nos in proelio"),
+      copy("Princeps", "Princeps militiae caelestis"),
+    ],
+    raphael: [
+      copy("Medicina Dei", "Sancte Raphael, ora pro nobis"),
+      copy("Raphael", "Unus ex septem"),
     ],
   },
   portuguese: {
@@ -208,6 +273,22 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
     ankh: [
       copy("Eterno", "Ankh, a chave da vida"),
       copy("Necrópole", "Vale dos Reis, Egito"),
+    ],
+    scribe: [
+      copy("Anjo", "Todo anjo é terrível"),
+      copy("Caído", "Como caíste do céu, ó estrela da manhã"),
+    ],
+    youth: [
+      copy("Ruína", "Assim passa a glória do mundo"),
+      copy("Mármore", "A arte é longa, a vida é breve"),
+    ],
+    michael: [
+      copy("Arcanjo", "Defendei-nos no combate"),
+      copy("Batalha", "Houve batalha no céu"),
+    ],
+    raphael: [
+      copy("Rafael", "Deus cura"),
+      copy("Guardião", "Guiai o nosso caminho"),
     ],
   },
 };
@@ -254,22 +335,28 @@ export function pickMetalDesign(
     items[Math.floor(random() * items.length)];
   const keep = (key: MetalPinKey) => current?.pinned.includes(key) ?? false;
 
-  // O desenho grande e a melhor composicao: sai mais.
-  const randomLayout = pick([METAL_LAYOUTS[2], ...METAL_LAYOUTS]).id;
-  const layout = current && keep("layout") ? current.layout : randomLayout;
-  const randomSubject = pick(SUBJECTS).id;
+  const [forLayout, forSubject] = [random(), random()];
+  const at = <T>(items: readonly T[], roll: number) =>
+    items[Math.floor(roll * items.length)];
+  const subject =
+    current && keep("subject") ? current.subject : at(SUBJECT_ROTATION, forSubject);
+  const layout =
+    current && keep("layout")
+      ? current.layout
+      : at(getFittingMetalLayouts(subject), forLayout);
   // Vermelho e osso sao a cara do estilo: saem mais.
   const palette = pick([
     METAL_PALETTES[0],
     METAL_PALETTES[1],
     ...METAL_PALETTES,
   ]).id;
-  const subject = current && keep("subject") ? current.subject : randomSubject;
   // Cruz e ankh sao altos e pedem raios em volta; as luas ficariam cobertas.
   const sigil =
     subject === "cross" || subject === "ankh"
       ? "halo"
-      : pick(SIGILS.slice(0, 4)).id;
+      : isFigure(subject)
+        ? "none"
+        : pick(SIGILS.slice(0, 4)).id;
   const tone = current?.tone ?? "english";
   const suggested = pickMetalCopy(subject, tone, seed);
   const keepsText = current !== undefined && keep("text");
@@ -285,6 +372,7 @@ export function pickMetalDesign(
     wings: subject === "skull" && random() < 0.6,
     // Vazada, a letra se perde no desenho que passa por tras dela.
     fill: layout === "logo" && random() < 0.3 ? "outline" : "solid",
+    font: current && keep("font") ? current.font : pick(getFontPool("gothic")),
     palette: current && keep("palette") ? current.palette : palette,
     thorns: current?.thorns ?? 2,
     wear: current?.wear ?? 1,

@@ -50,7 +50,7 @@ Type a word or a sentence and it becomes the art. Six layouts share the same rul
 
 ### Gothic
 
-Lettering grown from whatever word you type, with blades, roots and thorns, around a skull, a bat, a rose, a cross or an ankh. Three layouts, and suggested phrases in English, Latin or Portuguese that match each drawing.
+Lettering grown from whatever word you type, with blades, roots and thorns, or set in blackletter, with a rose, a bat, a skull, a stone angel or an engraved archangel. Four layouts, and suggested phrases in English, Latin or Portuguese that match each drawing.
 
 ![Gothic designs on shirts](docs/gothic.jpg)
 
@@ -94,7 +94,7 @@ Then see the shirt on a person in the street, with the light and folds of the ph
 - **Shirt photos** — nine colors in regular and oversized, plus a white raglan with black sleeves, all front and back
 - **Dark ink on white** — every style is redrawn for white shirts
 - **Any color** — a color picker next to the ready-made palettes in every style
-- **Typeface picker** — each option is drawn in its own letters
+- **Typeface picker** — each option is drawn in its own letters. Streetwear and gothic share one collection: the ones that suit the art come first, any other can be used, and the app points out when a choice leaves the style and offers one that fits
 - **Worn looks** — the shirt on a person in the street, front or back, with the light and folds of the photo on the print, and a button to save it. There are photos of the black, white, washed and oversized washed shirts; other shirts use the closest one
 - **3D shirt** — turn it around, see it in nine fabric colors or as a raglan and save a 2000 px mockup photo
 - **Three-step editor** — art, text and shirt, with fine adjustments under "Mais opções"

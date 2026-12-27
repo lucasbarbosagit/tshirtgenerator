@@ -22,10 +22,10 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 ## Para fazer
 
 - [ ] Look: escolher entre modelo masculino e feminino, quando as fotos chegarem.
-- [ ] Letras e imagens em uma coleção única, usada por todos os estilos. Hoje o gótico só tem uma letra e o anjo só existe no streetwear, então anjo com letra de metal não sai em nenhum dos dois. O estilo vira uma receita: quais letras, imagens, composições e cores combinam.
-  1. Juntar o que já existe: letra de metal no streetwear; anjos e letra gótica clássica no gótico.
-  2. Criar as letras que faltam, vistas nas referências: gótica afiada e tribal simétrica. Melhorar a de espinhos em contorno.
-  3. Fechar as receitas do gótico: só letra, letra + imagem, letra pequena no peito. Funcionam bem: rosa, morcego e só letra. A cruz sai.
+- [ ] Letras que faltam na coleção, vistas nas referências do gótico: gótica afiada e tribal simétrica. Melhorar a de espinhos em contorno.
+- [ ] Revisar com o Lucas a tabela de letras que combinam (`FITS` em `letters/titleFonts.ts`): hoje vale para streetwear e gótico; depois, os outros estilos, cores e composições.
+- [ ] Gótico: composição de letra pequena no peito.
+- [ ] Interface: estilos visíveis na home, botões com miniatura no editor, ferramentas mais simples e editor no celular.
 - [ ] Layouts novos dentro de cada estilo, sem perder a cara dele, começando pelo Neo-brutalismo. Primeiro com regras e embaralhando; com IA só mais para frente.
 - [ ] Gótico: mais frases por desenho; hoje são 2 ou 3 e repetem rápido.
 - [ ] Refinar estilo por estilo, começando pelo Neo-brutalismo (Eco, Vertical e Alerta são os mais fracos).

@@ -8,6 +8,7 @@ import {
   revivePins,
   text,
 } from "../revive";
+import { getFontPool, TITLE_FONTS } from "../letters/titleFonts";
 import { type StyleModule } from "../styleModule";
 import {
   find,
@@ -16,8 +17,10 @@ import {
   type Vocabulary,
 } from "../vocabulary";
 import {
+  getFittingMetalLayouts,
   getMetalPalette,
   getMetalPhotoId,
+  isFigure,
   LOGO_FILLS,
   METAL_LAYOUTS,
   METAL_PALETTES,
@@ -45,11 +48,16 @@ const COLOR_WORDS: Vocabulary = [
 
 const LAYOUT_WORDS: Vocabulary<MetalLayout> = [
   ["logo", /\b(so o logo|so o nome|so letra|so escrito|logotipo)\b/],
+  ["icon", /\bfigura grande\b/],
   ["altar", /\baltar\b/],
   ["ritual", /\b(ritual|pentagrama)\b/],
 ];
 
 const SUBJECT_WORDS: Vocabulary<SubjectId> = [
+  ["raphael", /\b(sao |anjo |arcanjo )?rafael\b/],
+  ["michael", /\b(arcanjos?|(sao |anjo )?miguel|gravuras?)\b/],
+  ["scribe", /\b(anj[oa]s?|querubi(m|ns))\b/],
+  ["youth", /\b(estatuas?|esculturas?|bustos?|marmore)\b/],
   ["skull", /\b(caveiras?|cranios?|esqueletos?)\b/],
   ["bat", /\b(morcegos?|vampir[oa]s?)\b/],
   ["ankh", /\b(ankh|ansata|egito|egipci[oa]s?)\b/],
@@ -102,6 +110,8 @@ export const metalStyle: StyleModule<MetalDesign> = {
     photoId: revivePhotoId(raw.photoId),
     sigil: oneOf(raw.sigil, ids(SIGILS), base.sigil),
     wings: typeof raw.wings === "boolean" ? raw.wings : base.wings,
+    // Artes salvas antes de haver escolha usavam os espinhos.
+    font: oneOf(raw.font, ids(TITLE_FONTS), "thorns"),
     fill: oneOf(raw.fill, ids(LOGO_FILLS), base.fill),
     palette: reviveColor(raw.palette, METAL_PALETTES, base.palette),
     thorns: Math.round(num(raw.thorns, 2, 1, 3)),
@@ -111,6 +121,7 @@ export const metalStyle: StyleModule<MetalDesign> = {
   }),
 
   getPhotoId: getMetalPhotoId,
+  getTitle: ({ font }) => ({ font, theme: "gothic" }),
   render: (design, input) => renderMetal({ design, ...input }),
   getLogoInks: (design, fabric) => {
     const { bone, logo } = getMetalPalette(design.palette, fabric);
@@ -153,9 +164,13 @@ export const metalStyle: StyleModule<MetalDesign> = {
             pinned: ["text"],
           })
         : base;
+      const subject = choices.subject ?? start.subject;
       const design: MetalDesign = {
         ...start,
-        layout: at(METAL_LAYOUTS).id,
+        layout: at(getFittingMetalLayouts(subject)),
+        // O simbolo foi sorteado para outro desenho; atras da estatua ele some.
+        ...(isFigure(subject) ? { sigil: "none" } : {}),
+        font: at(getFontPool("gothic")),
         palette: color ?? at(standOut(METAL_PALETTES)).id,
         ...choices,
         pinned: revivePins(pins, METAL_PIN_KEYS),

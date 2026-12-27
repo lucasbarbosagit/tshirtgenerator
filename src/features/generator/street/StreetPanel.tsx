@@ -1,6 +1,6 @@
 import { TextFields } from "../TextFields";
 import { OptionGroup, Section } from "../controls";
-import { FontPicker } from "../FontPicker";
+import { FontPicker, TitleFontPicker } from "../FontPicker";
 import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
 import { getFabric } from "../mockups";
 import { toOptions } from "../toOptions";
@@ -11,9 +11,9 @@ import {
   FIGURE_KINDS,
   FIGURES,
   getFigureKind,
+  getStreetTheme,
   hasFigure,
   followFigure,
-  STREET_FONTS,
   STREET_LAYOUTS,
   STREET_PALETTES,
   STREET_SCRIPTS,
@@ -62,9 +62,9 @@ export function StreetArt({
           action={pin("layout", "composição")}
           onChange={(layout) => patch({ layout }, { pin: "layout" })}
         />
-        <FontPicker
+        <TitleFontPicker
           label="Letra do título"
-          options={STREET_FONTS}
+          theme={getStreetTheme(design)}
           value={design.font}
           action={pin("font", "letra")}
           onChange={(font) => patch({ font }, { pin: "font" })}
