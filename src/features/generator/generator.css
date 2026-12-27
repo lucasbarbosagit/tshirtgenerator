@@ -858,6 +858,101 @@
   }
 }
 
+.narrow-only {
+  display: none;
+}
+
+/* Celular em pe: a camiseta fica parada no alto e so as opcoes rolam. */
+@media (max-width: 900px) and (min-height: 560px) {
+  .generator-shell {
+    --canvas-height: 38dvh;
+    --stage-height: calc(49px + var(--canvas-height));
+  }
+
+  .wide-only {
+    display: none;
+  }
+
+  .narrow-only {
+    display: block;
+  }
+
+  .workspace {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--bg);
+  }
+
+  .toolbar {
+    height: 49px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .toolbar > * {
+    flex-shrink: 0;
+  }
+
+  /* "Baixar" nunca some, mesmo com a barra rolada. */
+  .toolbar > .primary {
+    position: sticky;
+    right: 0;
+    margin-left: auto;
+    box-shadow:
+      -12px 0 12px var(--bg),
+      12px 0 0 var(--bg);
+  }
+
+  .canvas-panel {
+    height: var(--canvas-height);
+    padding: 0;
+  }
+
+  .history {
+    display: none;
+  }
+
+  .history[data-open] {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .gen-panel {
+    scroll-margin-top: var(--stage-height);
+  }
+
+  /* As camadas vem logo abaixo da camiseta, antes das etapas. */
+  .gen-panel.right {
+    order: 0;
+  }
+
+  .gen-panel:not(.right) {
+    order: 1;
+  }
+
+  .step-tabs {
+    position: sticky;
+    top: var(--stage-height);
+    z-index: 2;
+    background: var(--surface);
+  }
+
+  .panel-footer {
+    z-index: 2;
+  }
+
+  /* Abaixo de 16px o iPhone aproxima a tela ao tocar no campo. */
+  .generator-shell input[type="text"],
+  .generator-shell textarea {
+    font-size: 16px;
+  }
+}
+
 /* ─── Paletas ─── */
 .swatches {
   display: grid;

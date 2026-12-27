@@ -24,10 +24,8 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 - [ ] Letras que faltam na coleção, vistas nas referências do gótico: gótica afiada e tribal simétrica. Melhorar a de espinhos em contorno.
 - [ ] Clima da arte: frase, figura e letra têm que combinar. A tabela de letras (`FITS` em `letters/titleFonts.ts`) já vale para streetwear, gótico e Só texto, e frase engraçada nunca sai em letra gótica. Falta estender para os outros estilos e para cores.
 - [ ] Streetwear: separar melhor do gótico. As figuras e letras se repetem nos dois.
-- [ ] Gótico: composição de letra pequena no peito.
-- [ ] Interface: ferramentas mais simples e editor no celular.
+- [ ] Interface: ferramentas mais simples. No celular a camiseta já fica fixa; falta testar em aparelho de verdade.
 - [ ] Layouts novos dentro de cada estilo, sem perder a cara dele, começando pelo Neo-brutalismo. Primeiro com regras e embaralhando; com IA só mais para frente.
-- [ ] Gótico: mais frases por desenho; hoje são 2 ou 3 e repetem rápido.
 - [ ] Refinar estilo por estilo, começando pelo Neo-brutalismo (Eco, Vertical e Alerta são os mais fracos).
 - [ ] Anos 70 e Anos 80: o Lucas ainda não usaria a maioria. Rever os dois juntos com ele.
 - [ ] Poucas fontes, bem escolhidas, para cada estilo.

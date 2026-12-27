@@ -13,7 +13,7 @@ import {
   getFittingMetalLayouts,
   hasWings,
   LOGO_FILLS,
-  METAL_LAYOUTS,
+  getMetalLayoutOptions,
   METAL_PALETTES,
   METAL_TONES,
   SIGILS,
@@ -51,7 +51,7 @@ export function MetalArt({ generator, onMessage }: PanelProps) {
       <Section title="Visual">
         <LayoutPicker
           state={generator.state}
-          options={METAL_LAYOUTS}
+          options={getMetalLayoutOptions(design)}
           value={design.layout}
           action={pin("layout", "composição")}
           onChange={(layout) => patch({ layout }, { pin: "layout" })}
@@ -108,14 +108,16 @@ export function MetalArt({ generator, onMessage }: PanelProps) {
             onMessage={onMessage}
             onChange={(photoId) => patch({ photoId })}
           />
-          <OptionGroup
-            label="Símbolo"
-            columns={3}
-            options={toOptions(SIGILS)}
-            value={design.sigil}
-            action={pin("sigil", "símbolo")}
-            onChange={(sigil) => patch({ sigil }, { pin: "sigil" })}
-          />
+          {design.layout !== "chest" && (
+            <OptionGroup
+              label="Símbolo"
+              columns={3}
+              options={toOptions(SIGILS)}
+              value={design.sigil}
+              action={pin("sigil", "símbolo")}
+              onChange={(sigil) => patch({ sigil }, { pin: "sigil" })}
+            />
+          )}
           {hasWings(design) && (
             <label className="check-row">
               <input

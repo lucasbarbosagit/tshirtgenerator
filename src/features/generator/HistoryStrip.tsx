@@ -57,8 +57,11 @@ function HistoryItem({
 
 export function HistoryStrip({
   generator,
+  isOpen,
 }: {
   generator: GeneratorController;
+  /** So vale no celular; no computador ele esta sempre a vista. */
+  isOpen: boolean;
 }) {
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const { gallery, state } = generator;
@@ -67,7 +70,11 @@ export function HistoryStrip({
     : gallery;
 
   return (
-    <section className="history" aria-label="Histórico">
+    <section
+      className="history"
+      data-open={isOpen || undefined}
+      aria-label="Histórico"
+    >
       <div className="history-tabs">
         <button
           type="button"

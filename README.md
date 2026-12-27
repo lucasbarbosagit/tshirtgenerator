@@ -50,7 +50,7 @@ Type a word or a sentence and it becomes the art. Seven layouts, including a dic
 
 ### Gothic
 
-Lettering grown from whatever word you type, with blades, roots and thorns, or set in blackletter, with a rose, a bat, a skull or a mourning angel from a real cemetery. Four layouts, and suggested phrases in English, Latin or Portuguese that match each drawing.
+Lettering grown from whatever word you type, with blades, roots and thorns, or set in blackletter, with a rose, a bat, a skull or a mourning angel from a real cemetery. Five layouts, from a full print to a small mark on the chest, and suggested phrases in English, Latin or Portuguese that match each drawing.
 
 ![Gothic designs on shirts](docs/gothic.jpg)
 

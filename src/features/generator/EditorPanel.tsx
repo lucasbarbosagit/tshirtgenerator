@@ -1,4 +1,4 @@
-import { type ComponentType } from "react";
+import { useEffect, useRef, type ComponentType } from "react";
 import { BlankArt, BlankText } from "./blank/BlankPanel";
 import { BootlegArt, BootlegText } from "./bootleg/BootlegPanel";
 import { BrutalArt, BrutalText } from "./brutal/BrutalPanel";
@@ -82,11 +82,22 @@ export function EditorPanel({
   onMessage,
 }: EditorPanelProps) {
   const { state } = generator;
+  const panelRef = useRef<HTMLElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  // Cada etapa comeca do alto; no celular quem rola e a tela inteira.
+  useEffect(() => {
+    bodyRef.current?.scrollTo(0, 0);
+    panelRef.current?.scrollIntoView({ block: "start" });
+  }, [step]);
   const { Art, Text } = PANELS[state.style];
   const variants = getVariants(state.style);
 
   return (
-    <aside className="gen-panel" aria-label="Edição da camiseta">
+    <aside
+      className="gen-panel"
+      aria-label="Edição da camiseta"
+      ref={panelRef}
+    >
       <div className="step-tabs" role="tablist" aria-label="Etapas">
         {STEPS.map(({ id, label }) => (
           <button
@@ -104,6 +115,7 @@ export function EditorPanel({
       </div>
 
       <div
+        ref={bodyRef}
         className="step-body"
         role="tabpanel"
         id="step-panel"

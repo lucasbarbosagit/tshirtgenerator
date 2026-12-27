@@ -48,6 +48,7 @@ const COLOR_WORDS: Vocabulary = [
 ];
 
 const LAYOUT_WORDS: Vocabulary<MetalLayout> = [
+  ["chest", /\b(no peito|pequen[oa]s?|discret[oa]s?|minimalistas?)\b/],
   ["logo", /\b(so o logo|so o nome|so letra|so escrito|logotipo)\b/],
   ["icon", /\bfigura grande\b/],
   ["altar", /\baltar\b/],

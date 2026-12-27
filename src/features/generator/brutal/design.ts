@@ -119,7 +119,8 @@ interface Copy {
 }
 
 // Textos presos ao que a imagem mostra: fatos, avisos e expressoes que existem.
-// Evitar frase de efeito: "o caminho aparece andando" nao diz nada a ninguem.
+// O titulo e lido sozinho: nome de lugar que parece outra coisa fica de fora
+// ("Dedo de Deus" soava gospel). Evitar frase de efeito: "o caminho aparece andando" nao diz nada a ninguem.
 const COPY: Record<ImageId, Copy[]> = {
   skull: [
     { title: "Memento mori", phrase: "Lembra que vai morrer" },
@@ -142,7 +143,7 @@ const COPY: Record<ImageId, Copy[]> = {
   flower: [
     { title: "Dália", phrase: "Flor nacional do México" },
     { title: "Primavera", phrase: "Setembro a dezembro" },
-    { title: "Adubo", phrase: "Regar duas vezes por semana" },
+    { title: "Jardim", phrase: "Não pise na grama" },
   ],
   chain: [
     { title: "Corrente", phrase: "Aço galvanizado, 8 mm" },
@@ -150,7 +151,7 @@ const COPY: Record<ImageId, Copy[]> = {
     { title: "Cadeado", phrase: "Perdi a chave em 2009" },
   ],
   peaks: [
-    { title: "Dedo de Deus", phrase: "Serra dos Órgãos, 1.692 m" },
+    { title: "Serra", phrase: "Neblina e curva nos próximos 8 km" },
     { title: "Pico da Neblina", phrase: "Amazonas, 2.995 m" },
     { title: "Lua cheia", phrase: "A cada 29 dias e meio" },
   ],

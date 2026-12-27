@@ -137,9 +137,11 @@ export function drawLettering(
     if (accent && last) {
       // Na letra estreita o acento abre, para nao virar parte da haste.
       const spread = Math.max(1, 0.62 / last.width);
+      // Solto da letra: encostado, ele se confundia com uma farpa.
+      const lift = char === "\u0327" ? 0 : 0.11;
       last.strokes.push(
         ...accent.map((stroke) =>
-          stroke.map(([x, y]): Point => [0.5 + (x - 0.5) * spread, y]),
+          stroke.map(([x, y]): Point => [0.5 + (x - 0.5) * spread, y - lift]),
         ),
       );
       continue;

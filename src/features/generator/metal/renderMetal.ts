@@ -250,15 +250,15 @@ function addVerse(k: Kit, y: number, height: number, maxWidth = 330) {
   return cursor;
 }
 
-function addSignature(k: Kit, y: number) {
+function addSignature(k: Kit, y: number, height = 7) {
   const text = `${k.brand ? `${k.brand} ` : ""}${String(k.seed).padStart(5, "0")}`;
   const ratio = textRatio(text, "impact", 130);
-  const width = ratio * 7;
+  const width = ratio * height;
   k.add(
     "brand",
     "Assinatura",
-    { x: 200 - width / 2 - 4, y: y - 4, w: width + 8, h: 15 },
-    `<path d="${warpText(text, "impact", { x: 200 - width / 2, width, top: () => y, bottom: () => y + 7 }, 130)}" fill="${k.colors.logo}"/>`,
+    { x: 200 - width / 2 - 4, y: y - 4, w: width + 8, h: height + 8 },
+    `<path d="${warpText(text, "impact", { x: 200 - width / 2, width, top: () => y, bottom: () => y + height }, 130)}" fill="${k.colors.logo}"/>`,
     ["brand"],
   );
 }
@@ -336,11 +336,26 @@ function icon(k: Kit) {
   addSignature(k, Math.min(468, end + 1));
 }
 
+/** Marca pequena no peito: desenho e nome no alto, e o resto vazio. */
+function chest(k: Kit) {
+  const top = 22;
+  const isWide = k.design.photoId === null && k.design.subject === "bat";
+  const h = isWide ? 78 : 118;
+  addSubject(k, { x: 200 - 82, y: top, w: 164, h });
+  const isThorns = k.design.font === "thorns";
+  // As raizes ja invadem o desenho; a letra lisa so encosta na base dele.
+  const area = { x: 200 - 92, y: top + h - (isThorns ? 16 : 22), w: 184, h: isThorns ? 74 : 62 };
+  const box = addLogo(k, area);
+  const end = addVerse(k, box.y + box.h + 11, 7.6, 210);
+  addSignature(k, end + 1, 4.6);
+}
+
 const COMPOSERS: Record<MetalLayout, (kit: Kit) => void> = {
   ritual,
   logo: logoOnly,
   altar,
   icon,
+  chest,
 };
 
 export function renderMetal({

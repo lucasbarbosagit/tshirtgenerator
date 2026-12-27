@@ -92,6 +92,8 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
     });
   const [message, setMessage] = useState("");
   const [step, setStep] = useState<StepId>("art");
+  /** No celular o historico abre por cima da camiseta. */
+  const [showsHistory, setShowsHistory] = useState(false);
   const mockup = getMockup(state);
   const [preview, setPreview] = useState<View>("studio");
   const isStudio = preview === "studio";
@@ -272,18 +274,20 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
             className="btn"
             disabled={!generator.canUndo}
             title="Desfazer (Ctrl+Z)"
+            aria-label="Desfazer"
             onClick={undo}
           >
-            ↶ Desfazer
+            ↶<span className="wide-only"> Desfazer</span>
           </button>
           <button
             type="button"
             className="btn"
             disabled={!generator.canRedo}
             title="Refazer (Ctrl+Shift+Z)"
+            aria-label="Refazer"
             onClick={redo}
           >
-            ↷ Refazer
+            ↷<span className="wide-only"> Refazer</span>
           </button>
           <button
             type="button"
@@ -337,6 +341,14 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            className="btn narrow-only"
+            aria-pressed={showsHistory}
+            onClick={() => setShowsHistory(!showsHistory)}
+          >
+            Histórico
+          </button>
           <div className="zoom-controls" hidden={!isStudio}>
             <button
               type="button"
@@ -500,7 +512,7 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
           </p>
         </div>
 
-        <HistoryStrip generator={generator} />
+        <HistoryStrip generator={generator} isOpen={showsHistory} />
       </div>
 
       {isEditing && (
