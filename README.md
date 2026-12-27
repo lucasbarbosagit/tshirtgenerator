@@ -8,6 +8,26 @@ Type something like `Neo-brutalism vermelho com caveira, escrito "Memento mori"`
 
 ![Estampaí editor](docs/editor.jpg)
 
+## Why it exists
+
+Most people who want a custom shirt don't know which styles exist or what makes a print work. Estampaí does that part for them: it is a system for creating unique, personalized shirts from a curated set of styles.
+
+- **Curated styles** — each style starts from what people are actually wearing and buying. The references are already studied and turned into layouts, typefaces, colors and images that belong together, so nobody starts from a blank page or an endless search.
+- **Design rules built in** — hierarchy, contrast, alignment, shape and negative space are part of every layout. The goal is that any result is good enough to print.
+- **New ideas on every click** — generating again shows combinations you might not have thought of, and each one is a starting point you can make your own.
+
+### Compared with an AI image generator
+
+| | AI image generator | Estampaí |
+|---|---|---|
+| **Cost** | Every attempt uses credits or tokens | Generating is free and unlimited, with no AI call |
+| **Starting point** | Endless options; you find the references and write the prompt | Styles already selected and formatted |
+| **Result** | Usually one flat image | Separate layers: text, images and icons |
+| **Changes** | Asking again costs more and can alter the rest of the art | Change one piece and the others stay exactly as they were |
+| **Print** | Limited by the size of the generated image | SVG and large PNG files, with real sizes in cm and print warnings |
+
+AI still has a place as a source of artwork: the two archangels, for example, were drawn with it, then cut out and prepared to work as layers.
+
 ## Styles
 
 ### Neo-brutalism
