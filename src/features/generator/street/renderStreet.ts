@@ -14,6 +14,7 @@ import { drawText, inkWidth, setText, type Setting } from "../letters/setText";
 import { drawFrame } from "./frames";
 import {
   getFigureAccent,
+  getFigureArch,
   getFigureSource,
   getFigureKind,
   getStreetPalette,
@@ -177,12 +178,16 @@ function setCursiveAbove(k: Kit, floor: number, maxWidth: number, maxCap: number
   return setCursive(k, floor - (y + h), maxWidth, maxCap);
 }
 
-/** Pinta as partes coloridas da gravura com a cor da arte. */
-function drawAccent(k: Kit, { x, y, w, h }: Rect) {
-  const href = k.isEngraving ? getFigureAccent(k.design.figure) : undefined;
-  if (!href) return "";
+/** Pinta com uma cor o que a mascara do arquivo deixa passar. */
+function paintMask(id: string, href: string, { x, y, w, h }: Rect, color: string) {
   const box = `x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}"`;
-  return `<mask id="engraving-accent" maskUnits="userSpaceOnUse" ${box}><image href="${href}" ${box} preserveAspectRatio="none"/></mask><rect ${box} fill="${k.inks.accent}" mask="url(#engraving-accent)"/>`;
+  return `<mask id="${id}" maskUnits="userSpaceOnUse" ${box}><image href="${href}" ${box} preserveAspectRatio="none"/></mask><rect ${box} fill="${color}" mask="url(#${id})"/>`;
+}
+
+/** Partes coloridas da gravura, com a cor da arte. */
+function drawAccent(k: Kit, rect: Rect) {
+  const href = k.isEngraving ? getFigureAccent(k.design.figure) : undefined;
+  return href ? paintMask("engraving-accent", href, rect, k.inks.accent) : "";
 }
 
 /** Figura inteira dentro da area, sem cortar nem distorcer. */
@@ -371,29 +376,40 @@ function emblem(k: Kit) {
   const scale = Math.min(330 / inkWidth(setting), 22 / setting.cap);
   const lineH = line ? setting.cap * scale : 0;
   const lineTop = floor - 6 - lineH;
-  // As pontas do titulo descem: figura larga desce um pouco junto.
-  const figureTop = 8 + h + 8 + rise * 0.3;
   const figureFloor = lineTop - 10;
+  // O arco da gravura passa da cabeca dela e acompanha a curva do titulo.
+  const arch =
+    k.isEngraving && k.design.frame === "gothic"
+      ? getFigureArch(k.design.figure)
+      : undefined;
+  // As pontas do titulo descem: figura larga desce um pouco junto.
+  const top = 8 + h + 8 + (arch ? 0 : rise * 0.3);
+  const figureTop = arch
+    ? figureFloor - (figureFloor - top) / (1 - arch.y)
+    : top;
   const figure = setFigure(k, {
     x: 22,
     y: figureTop,
     w: 356,
     h: figureFloor - figureTop,
   });
-  const frame = {
+  let frame = {
     x: 60,
     y: figureTop - 2,
     w: 280,
     h: figureFloor - figureTop - 4,
   };
-  k.add(
-    "frame",
-    "Moldura",
-    frame,
-    drawFrame(k.design.frame, frame, k.inks.main),
-    undefined,
-    cutBy(figure, null),
-  );
+  let drawing = "";
+  if (arch && figure) {
+    const { x, y, w, h } = figure.rect;
+    frame = { x: x + arch.x * w, y: y + arch.y * h, w: arch.w * w, h: arch.h * h };
+    drawing =
+      paintMask("arch-lines", arch.lines, frame, k.inks.main) +
+      paintMask("arch-accent", arch.accent, frame, k.inks.accent);
+  } else if (!arch) {
+    drawing = drawFrame(k.design.frame, frame, k.inks.main);
+  }
+  k.add("frame", "Moldura", frame, drawing, undefined, cutBy(figure, null));
   k.add("hook", "Título", box, fill(path, k.inks.main), ["hook"], cutBy(figure, null));
   if (figure) {
     k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main));

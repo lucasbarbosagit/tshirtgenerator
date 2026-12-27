@@ -155,9 +155,9 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Background removal: MODNet and U-2-Netp, Apache 2.0 (see `public/models/README.md`)
 - Letter outlines: Anton, Bowlby One, Lobster, Shrikhand, Righteous, Alfa Slab One, Pirata One, Graduate and Cinzel (SIL OFL 1.1), Yellowtail (Apache 2.0)
 - Streetwear statue, public domain (CC0) from The Metropolitan Museum of Art: [Marble head of a youth](https://www.metmuseum.org/art/collection/search/248895)
-- Streetwear angels, public domain (CC0): two from The Metropolitan Museum of Art ([207512](https://commons.wikimedia.org/wiki/File:Angel_(one_of_a_pair)_MET_207512.jpg), [207508](https://commons.wikimedia.org/wiki/File:Angel_(one_of_a_pair)_MET_207508.jpg)) and the [Phipps-Loomis angel](https://commons.wikimedia.org/wiki/File:Phipps-Loomis_Angel,_Allegheny_Cemetery,_02.jpg) in Allegheny Cemetery
+- Streetwear angel, public domain (CC0): the [Phipps-Loomis angel](https://commons.wikimedia.org/wiki/File:Phipps-Loomis_Angel,_Allegheny_Cemetery,_02.jpg) in Allegheny Cemetery
 - 80s outlines: Knewave, Racing Sans One and Monoton (SIL OFL 1.1)
-- Streetwear engraving of Saint Michael: made with Google Gemini, cut and recolored by `scripts/cut-engraving.py`
+- Streetwear engraving of Saint Michael: made with Google Gemini, cut and recolored by `scripts/cut-engraving.py` and `scripts/cut-arch.py`
 - Streetwear outlines: Noto Serif Display, Grenze Gotisch and Mr Dafoe (SIL OFL 1.1)
 - Shirt photos: generated with AI; the colored ones are tinted from the white shirt
 - Look photos, [Pexels license](https://www.pexels.com/license/): [14123596](https://www.pexels.com/photo/man-in-white-t-shirt-14123596/), [8217535](https://www.pexels.com/photo/a-man-wearing-a-plain-white-shirt-and-denim-pants-8217535/), [39457678](https://www.pexels.com/photo/women-s-white-t-shirt-fashion-studio-shot-39457678/) and [13424783](https://www.pexels.com/photo/backview-of-stylish-man-13424783/), cropped so that no face is recognizable

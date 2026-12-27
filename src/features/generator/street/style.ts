@@ -15,6 +15,7 @@ import {
   FIGURE_ROTATION,
   FIGURES,
   getFigureSource,
+  getFittingFrames,
   getFittingStreetLayouts,
   getStreetPalette,
   hasFigure,
@@ -46,7 +47,6 @@ const COLOR_WORDS: Vocabulary = [
 ];
 
 export const FIGURE_WORDS: Vocabulary<FigureId> = [
-  ["prayer", /\b(anj[oa]s? (rezando|orando|em prece|ajoelhad[oa])|rezando|orando|prece)\b/],
   ["scribe", /\banj[oa]s? (com|lendo|escrevendo|segurando)( [a-z]+)? livros?\b/],
   ["michael", /\b(arcanjos?|(sao |anjo )?miguel|gravuras?)\b/],
   ["scribe", /\b(anj[oa]s?|querubi(m|ns))\b/],
@@ -175,6 +175,7 @@ export const streetStyle: StyleModule<StreetDesign> = {
         tone,
         figure,
         layout: choices.layout ?? at(layouts),
+        frame: at(getFittingFrames(figure)),
         font: turn % 3 === 2 ? "gothic" : "tall",
         palette: color ?? at(standOut(STREET_PALETTES)).id,
         pinned: revivePins(pins, STREET_PIN_KEYS),

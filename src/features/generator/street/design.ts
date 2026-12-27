@@ -1,7 +1,7 @@
 import { createRandom } from "../random";
 import { findPalette } from "../customColor";
 import { type ImageId } from "../print/imagery";
-import { type Treatment } from "../print/tone";
+import { type Rect, type Treatment } from "../print/tone";
 import { type Fabric } from "../shirtColors";
 import { type PartEdit } from "../types";
 import { STREET_FRAMES, type StreetFrame } from "./frames";
@@ -48,8 +48,6 @@ export type StreetTone = (typeof STREET_TONES)[number]["id"];
 export const FIGURES = [
   { id: "scribe", label: "Anjo com livro", kind: "statue" },
   { id: "youth", label: "Busto", kind: "statue" },
-  { id: "prayer", label: "Anjo em prece", kind: "statue" },
-  { id: "bow", label: "Anjo", kind: "statue" },
   { id: "michael", label: "São Miguel", kind: "engraving" },
   { id: "skull", label: "Caveira", kind: "symbol" },
   { id: "eye", label: "Olho", kind: "symbol" },
@@ -63,7 +61,7 @@ export const FIGURE_KINDS = [
 export type FigureKind = (typeof FIGURE_KINDS)[number]["id"];
 export type FigureId = (typeof FIGURES)[number]["id"];
 
-/** As melhores figuras do estilo aparecem mais; "bow" so sai escolhendo. */
+/** As melhores figuras do estilo aparecem mais. */
 export const FIGURE_ROTATION: readonly FigureId[] = [
   "scribe",
   "michael",
@@ -73,7 +71,6 @@ export const FIGURE_ROTATION: readonly FigureId[] = [
   "scribe",
   "eye",
   "youth",
-  "prayer",
   "flower",
 ];
 
@@ -81,8 +78,6 @@ export const FIGURE_ROTATION: readonly FigureId[] = [
 const FILES = {
   michael: "/figures/michael.webp",
   youth: "/figures/youth.webp",
-  bow: "/figures/angel-bow.webp",
-  prayer: "/figures/angel-prayer.webp",
   scribe: "/figures/angel-scribe.webp",
 };
 
@@ -102,6 +97,24 @@ const ACCENTS: Partial<Record<FigureId, string>> = {
   michael: "/figures/michael-accent.webp",
 };
 export const getFigureAccent = (id: FigureId) => ACCENTS[id];
+
+/**
+ * Arco desenhado junto com a gravura (scripts/cut-arch.py). So existe o que nao
+ * fica atras dela, entao a posicao e em fracoes da figura.
+ */
+const ARCHES: Partial<
+  Record<FigureId, { lines: string; accent: string } & Rect>
+> = {
+  michael: {
+    lines: "/figures/michael-arch.webp",
+    accent: "/figures/michael-arch-accent.webp",
+    x: 0.0849,
+    y: -0.0485,
+    w: 0.8324,
+    h: 0.7593,
+  },
+};
+export const getFigureArch = (id: FigureId) => ARCHES[id];
 
 export const getFigureKind = (id: FigureId): FigureKind =>
   FIGURES.find((figure) => figure.id === id)?.kind ?? "statue";
@@ -182,20 +195,14 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Ars longa", "vita brevis", "A arte é longa, a vida é breve. Hipócrates, Aforismos, I"),
       copy("Conhece-te", "a ti mesmo", "Inscrição na entrada do templo de Apolo, em Delfos."),
     ],
-    bow: [
-      copy("Non angli", "sed angeli", "Não anglos, mas anjos. Papa Gregório Magno, segundo Beda, o Venerável."),
-      copy("Todo anjo", "é terrível", "Ein jeder Engel ist schrecklich. Rilke, Elegias de Duíno, I. 1923"),
-    ],
     michael: [
       copy("Quis ut Deus", "Quem como Deus?", "O significado do nome Miguel, em latim, como aparece no escudo do arcanjo."),
       copy("Arcanjo Miguel", "Príncipe da milícia", "Princeps militiae caelestis: comandante do exército celeste."),
     ],
-    prayer: [
-      copy("Ora et labora", "reza e trabalha", "Lema ligado à ordem de São Bento."),
-      copy("De profundis", "das profundezas", "Das profundezas a ti clamo, ó Senhor. Salmos 130:1"),
-    ],
     scribe: [
       copy("Verba volant", "scripta manent", "As palavras voam, o que se escreve fica. Provérbio latino."),
+      copy("Todo anjo", "é terrível", "Ein jeder Engel ist schrecklich. Rilke, Elegias de Duíno, I. 1923"),
+      copy("Ora et labora", "reza e trabalha", "Lema ligado à ordem de São Bento."),
     ],
     skull: [
       copy("Memento mori", "lembra da morte", "Tu fui, ego eris. Eu fui você, você será eu. Epitáfio romano."),
@@ -216,21 +223,15 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Coração novo", "não de pedra", "Tirarei o coração de pedra e vos darei um coração de carne. Ezequiel 36:26"),
       copy("Nada me faltará", "Salmo 23", "O Senhor é o meu pastor; nada me faltará. Salmos 23:1"),
     ],
-    bow: [
-      copy("Não temais", "Lucas 2:10", "E o anjo lhes disse: Não temais, porque eis aqui vos trago novas de grande alegria."),
-      copy("Guardado", "Salmo 91", "Porque aos seus anjos dará ordem a teu respeito, para te guardarem em todos os teus caminhos."),
-    ],
     michael: [
       copy("São Miguel", "Defendei-nos no combate", "Oração a São Miguel Arcanjo. Papa Leão XIII"),
       copy("Batalha no céu", "Apocalipse 12:7", "Miguel e os seus anjos batalhavam contra o dragão."),
-    ],
-    prayer: [
-      copy("Vigiai e orai", "Mateus 26:41", "O espírito está pronto, mas a carne é fraca."),
-      copy("Orai sem cessar", "em tudo dai graças", "1 Tessalonicenses 5:17-18"),
+      copy("Guardado", "Salmo 91", "Porque aos seus anjos dará ordem a teu respeito, para te guardarem em todos os teus caminhos."),
     ],
     scribe: [
       copy("Está escrito", "Mateus 4:4", "Nem só de pão viverá o homem, mas de toda a palavra que sai da boca de Deus."),
       copy("No princípio", "era o Verbo", "E o Verbo estava com Deus, e o Verbo era Deus. João 1:1"),
+      copy("Não temais", "Lucas 2:10", "E o anjo lhes disse: Não temais, porque eis aqui vos trago novas de grande alegria."),
     ],
     skull: [
       copy("Do pó ao pó", "Gênesis 3:19", "Porquanto és pó, e em pó te tornarás."),
@@ -251,20 +252,13 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Fortune", "favors the bold", "Audentes fortuna iuvat. Virgil, Aeneid, Book X"),
       copy("Set in stone", "since day one", "Carved by hand. No undo."),
     ],
-    bow: [
-      copy("Better angels", "of our nature", "Abraham Lincoln, first inaugural address. 1861"),
-      copy("Fear not", "Luke 2:10", "For, behold, I bring you good tidings of great joy."),
-    ],
     michael: [
       copy("Archangel Michael", "Defend us in battle", "And there was war in heaven. Revelation 12:7"),
       copy("War in heaven", "Revelation 12:7", "Michael and his angels fought against the dragon."),
     ],
-    prayer: [
-      copy("Fools rush in", "where angels fear to tread", "Alexander Pope, An Essay on Criticism. 1711"),
-      copy("Amazing grace", "how sweet the sound", "John Newton, Olney Hymns. 1779"),
-    ],
     scribe: [
       copy("Paradise lost", "Book I", "Better to reign in Hell, than serve in Heaven. John Milton, 1667"),
+      copy("Better angels", "of our nature", "Abraham Lincoln, first inaugural address. 1861"),
       copy("The pen", "is mightier", "The pen is mightier than the sword. Edward Bulwer-Lytton, 1839"),
     ],
     skull: [
@@ -285,16 +279,9 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Pedra dura", "tanto bate", "Água mole em pedra dura, tanto bate até que fura."),
       copy("Cara de pau", "mas de mármore", "Mármore branco, século II. Continua devendo."),
     ],
-    bow: [
-      copy("Anjo da guarda", "fazendo hora extra", "Pediu aumento duas vezes só este mês."),
-      copy("Santo", "do pau oco", "Por fora, uma beleza."),
-    ],
     michael: [
       copy("Hoje não", "Satanás", "Tente de novo amanhã."),
       copy("Sai de baixo", "que ele tá armado", "Plantão 24 horas, de domingo a domingo."),
-    ],
-    prayer: [
-      copy("Haja paciência", "amém", "Pedido feito de segunda a sexta, às 7h."),
     ],
     scribe: [
       copy("Tá anotado", "tudo", "Dia, hora e quem estava junto."),
@@ -362,10 +349,8 @@ export function getFittingStreetLayouts(
   figure: FigureId,
 ): StreetLayout[] {
   const text = hook.trim();
-  // A gravura e a estrela da arte: so onde ela sai grande.
-  if (getFigureKind(figure) === "engraving") {
-    return ["emblem", "emblem", "arch"];
-  }
+  // A gravura e a estrela da arte: so onde ela sai grande e com moldura.
+  if (getFigureKind(figure) === "engraving") return ["emblem"];
   return [
     "figure",
     ...(/\s/.test(text) ? (["stack"] as const) : []),
@@ -373,6 +358,12 @@ export function getFittingStreetLayouts(
     "nape",
   ];
 }
+
+/** A gravura que tem arco proprio sai quase sempre com ele. */
+export const getFittingFrames = (figure: FigureId): readonly StreetFrame[] =>
+  getFigureArch(figure)
+    ? ["gothic", "gothic", "gothic", "rays", "rose"]
+    : STREET_FRAMES.map(({ id }) => id);
 
 export function pickStreetDesign(
   seed: number,
@@ -417,7 +408,7 @@ export function pickStreetDesign(
           ),
     script: current?.script ?? "script",
     frame:
-      current && keep("frame") ? current.frame : pick(STREET_FRAMES, rolls[5]).id,
+      current && keep("frame") ? current.frame : pick(getFittingFrames(figure), rolls[5]),
     palette:
       current && keep("palette")
         ? current.palette
