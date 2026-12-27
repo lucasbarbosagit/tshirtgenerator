@@ -2,6 +2,7 @@ import { createRandom } from "../random";
 import { findPalette } from "../customColor";
 import {
   getFontPool,
+  isOffStyle,
   type Theme,
   type TitleFont,
 } from "../letters/titleFonts";
@@ -305,7 +306,16 @@ export function suggestTexts(design: StreetDesign, tone: StreetTone) {
   const shown = COPY[tone][design.figure].findIndex((item) =>
     sameTexts(item, design),
   );
-  return { tone, ...pickStreetCopy(design.figure, tone, shown + 1) };
+  const theme = getStreetTheme({ ...design, tone });
+  // Frase engracada em letra gotica destoa: a letra acompanha o clima.
+  const clashes =
+    !design.pinned.includes("font") &&
+    (isOffStyle(theme, design.font) || (theme === "everyday") !== (design.tone === "humor"));
+  return {
+    tone,
+    ...pickStreetCopy(design.figure, tone, shown + 1),
+    ...(clashes ? { font: getFontPool(theme)[0] } : {}),
+  };
 }
 
 /** Titulo escrito pela pessoa: o resto da sugestao antiga sai junto. */
@@ -359,12 +369,15 @@ export const getFitting = (figure: FigureId): Fitting =>
   getFigureKind(figure) === "engraving" ? ENGRAVING_FITTING : ANY_FITTING;
 
 /** Assunto da arte, que decide quais letras combinam com ela. */
-export const getStreetTheme = ({
+export function getStreetTheme({
   layout,
   photoId,
   figure,
-}: Pick<StreetDesign, "layout" | "photoId" | "figure">): Theme =>
-  photoId || !hasFigure(layout) ? "text" : getFigureKind(figure);
+  tone,
+}: Pick<StreetDesign, "layout" | "photoId" | "figure" | "tone">): Theme {
+  if (tone === "humor") return "everyday";
+  return photoId || !hasFigure(layout) ? "text" : getFigureKind(figure);
+}
 
 export function pickStreetDesign(
   seed: number,
@@ -387,22 +400,24 @@ export function pickStreetDesign(
   const fitting = getFitting(figure);
   // A composicao da nuca nao tem figura: sai menos.
   const layouts = getFittingStreetLayouts(texts.hook, figure);
+  const layout =
+    current && keep("layout")
+      ? current.layout
+      : pick(layouts[0] === "figure" ? (["figure", ...layouts] as const) : layouts, rolls[2]);
+  const photoId = current?.photoId ?? null;
   return {
     hook: texts.hook,
     cursive: texts.cursive,
     passage: texts.passage,
     tone,
     figure,
-    photoId: current?.photoId ?? null,
+    photoId,
     treatment: current?.treatment ?? "dots",
-    layout:
-      current && keep("layout")
-        ? current.layout
-        : pick(layouts[0] === "figure" ? (["figure", ...layouts] as const) : layouts, rolls[2]),
+    layout,
     font:
       current && keep("font")
         ? current.font
-        : pick(getFontPool(getFigureKind(figure)), rolls[3]),
+        : pick(getFontPool(getStreetTheme({ layout, photoId, figure, tone })), rolls[3]),
     script: current?.script ?? "script",
     frame:
       current && keep("frame") ? current.frame : pick(fitting.frames, rolls[5]),

@@ -31,6 +31,7 @@ import {
   pickMetalDesign,
   SIGILS,
   SUBJECTS,
+  TOMB_ANGELS,
   type MetalDesign,
   type MetalLayout,
   type MetalTone,
@@ -56,7 +57,9 @@ const LAYOUT_WORDS: Vocabulary<MetalLayout> = [
 const SUBJECT_WORDS: Vocabulary<SubjectId> = [
   ["raphael", /\b(sao |anjo |arcanjo )?rafael\b/],
   ["michael", /\b(arcanjos?|(sao |anjo )?miguel|gravuras?)\b/],
-  ["scribe", /\b(anj[oa]s?|querubi(m|ns))\b/],
+  ["scribe", /\banj[oa]s? (com|lendo|escrevendo|segurando)( [a-z]+)? livros?\b/],
+  ["mourner", /\banj[oa]s? d[aoe] (tumulo|lapide|cemiterio)\b/],
+  ["weeper", /\b(anj[oa]s? (chorando|triste|da morte|de luto)|azrael)\b/],
   ["youth", /\b(estatuas?|esculturas?|bustos?|marmore)\b/],
   ["skull", /\b(caveiras?|cranios?|esqueletos?)\b/],
   ["bat", /\b(morcegos?|vampir[oa]s?)\b/],
@@ -64,6 +67,8 @@ const SUBJECT_WORDS: Vocabulary<SubjectId> = [
   ["cross", /\b(cruz(es)?|crucifixos?)\b/],
   ["rose", /\b(rosas|(uma|com) rosa|flor(es)?|floral)\b/],
 ];
+
+const ANY_ANGEL = /\b(anj[oa]s?|querubi(m|ns))\b/;
 
 const TONE_WORDS: Vocabulary<MetalTone> = [
   ["english", /\b(em |de )?ingles\b/],
@@ -130,12 +135,20 @@ export const metalStyle: StyleModule<MetalDesign> = {
 
   prompt: {
     colors: COLOR_WORDS,
-    words: [LAYOUT_WORDS, SUBJECT_WORDS, TONE_WORDS],
+    words: [LAYOUT_WORDS, SUBJECT_WORDS, [["scribe", ANY_ANGEL]], TONE_WORDS],
     titleField: "band",
     phraseField: "verse",
+    shirts: [
+      ["oversized", "black"],
+      ["regular", "black"],
+      ["oversized", "washed"],
+    ],
     read: (request, { title }) => {
       const layout = find(request, LAYOUT_WORDS);
-      const subject = find(request, SUBJECT_WORDS);
+      const named = find(request, SUBJECT_WORDS);
+      // So "anjo": fica sem alfinete, e as opcoes passeiam pelas tres estatuas.
+      const isAnyAngel = named === null && ANY_ANGEL.test(request);
+      const subject = isAnyAngel ? TOMB_ANGELS[0] : named;
       // Quem escreveu o texto nao precisa de sugestao.
       const tone = title ? null : find(request, TONE_WORDS);
       const hasWings = /\basas?\b/.test(request);
@@ -144,9 +157,9 @@ export const metalStyle: StyleModule<MetalDesign> = {
           ...onlyAsked({ layout, subject, tone }),
           ...(hasWings ? { wings: true } : {}),
         },
-        pins: [...(subject ? ["subject"] : []), ...(layout ? ["layout"] : [])],
+        pins: [...(named ? ["subject"] : []), ...(layout ? ["layout"] : [])],
         labels: [
-          labelOf(SUBJECTS, subject),
+          isAnyAngel ? "Anjo" : labelOf(SUBJECTS, subject),
           hasWings && "Asas",
           labelOf(METAL_LAYOUTS, layout),
           tone && `Frase: ${labelOf(METAL_TONES, tone)?.toLowerCase()}`,
@@ -154,7 +167,7 @@ export const metalStyle: StyleModule<MetalDesign> = {
         isSubjectKnown: subject !== null,
       };
     },
-    compose: (base, wish, { seed, at, standOut }) => {
+    compose: (base, wish, { seed, turn, at, standOut }) => {
       const { title, phrase, color, choices, pins } = wish;
       const start = title
         ? pickMetalDesign(seed, {
@@ -164,7 +177,12 @@ export const metalStyle: StyleModule<MetalDesign> = {
             pinned: ["text"],
           })
         : base;
-      const subject = choices.subject ?? start.subject;
+      const isAnyAngel =
+        choices.subject !== undefined && !pins.includes("subject");
+      const subject = isAnyAngel
+        ? // Anda um a mais por volta, para nao repetir a mesma letra e camiseta.
+          TOMB_ANGELS[(turn + Math.floor(turn / 3)) % TOMB_ANGELS.length]
+        : (choices.subject ?? start.subject);
       const design: MetalDesign = {
         ...start,
         layout: at(getFittingMetalLayouts(subject)),
@@ -173,11 +191,15 @@ export const metalStyle: StyleModule<MetalDesign> = {
         font: at(getFontPool("gothic")),
         palette: color ?? at(standOut(METAL_PALETTES)).id,
         ...choices,
-        pinned: revivePins(pins, METAL_PIN_KEYS),
+        subject,
+        pinned: revivePins(
+          isAnyAngel ? [...pins, "subject"] : pins,
+          METAL_PIN_KEYS,
+        ),
       };
       return title
         ? design
-        : { ...design, ...pickMetalCopy(design.subject, design.tone, seed) };
+        : { ...design, ...pickMetalCopy(design.subject, design.tone, turn) };
     },
   },
 };

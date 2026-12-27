@@ -15,7 +15,6 @@ import { find, labelOf, onlyAsked, type Vocabulary } from "../vocabulary";
 import {
   FIGURE_ROTATION,
   FIGURES,
-  getFigureKind,
   getFigureSource,
   getFitting,
   getFittingStreetLayouts,
@@ -174,14 +173,15 @@ export const streetStyle: StyleModule<StreetDesign> = {
       const fitting = getFittingStreetLayouts(texts.hook, figure);
       // Quem citou uma figura quer ve-la em todas as opcoes.
       const layouts = choices.figure ? fitting.filter(hasFigure) : fitting;
+      const layout = choices.layout ?? at(layouts);
       return {
         ...pickStreetDesign(seed, base),
         ...texts,
         tone,
         figure,
-        layout: choices.layout ?? at(layouts),
+        layout,
         frame: at(suited.frames),
-        font: at(getFontPool(getFigureKind(figure))),
+        font: at(getFontPool(getStreetTheme({ layout, figure, tone, photoId: null }))),
         palette:
           color ??
           at(standOut(STREET_PALETTES.filter(({ id }) => suited.palettes.includes(id)))).id,

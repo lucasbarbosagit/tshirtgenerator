@@ -19,24 +19,34 @@ export const SUBJECTS = [
   { id: "rose", label: "Rosa" },
   { id: "cross", label: "Cruz" },
   { id: "ankh", label: "Ankh" },
-  { id: "scribe", label: "Anjo" },
+  { id: "weeper", label: "Anjo chorando" },
+  { id: "mourner", label: "Anjo do túmulo" },
+  { id: "scribe", label: "Anjo com livro" },
   { id: "youth", label: "Busto" },
   { id: "michael", label: "São Miguel" },
   { id: "raphael", label: "São Rafael" },
 ] as const;
 export type SubjectId = (typeof SUBJECTS)[number]["id"];
 
-/** O que o sorteio usa: a cruz so sai para quem pedir. */
+/**
+ * O que o sorteio usa. A cruz e os arcanjos gravados so saem para quem pedir:
+ * guerreiro em pose de vitoria e streetwear, aqui o clima e de luto.
+ */
 export const SUBJECT_ROTATION: readonly SubjectId[] = [
+  "weeper",
   "rose",
-  "scribe",
+  "mourner",
   "bat",
-  "michael",
+  "scribe",
   "skull",
+  "weeper",
   "youth",
-  "raphael",
+  "mourner",
   "ankh",
 ];
+
+/** Estatuas de cemiterio: quem pede so "anjo" recebe as tres. */
+export const TOMB_ANGELS: readonly SubjectId[] = ["weeper", "mourner", "scribe"];
 
 /** Estatua ou gravura: precisa sair grande, com o letreiro em cima. */
 export const isFigure = (subject: SubjectId) => subject in FIGURE_FILES;
@@ -164,7 +174,7 @@ interface MetalCopy {
 
 const copy = (band: string, verse: string): MetalCopy => ({ band, verse });
 
-// Tudo serio e com fonte: Biblia, liturgia, epitafios, Poe, Stoker, Herrick,
+// Tudo serio e com fonte: Biblia, liturgia, epitafios, Shakespeare, Poe, Stoker, Herrick,
 // Dickinson, Catulo e Horacio. O texto combina com o desenho.
 const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
   english: {
@@ -192,6 +202,14 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Eternal", "The key of life"),
       copy("Necropolis", "Valley of the Kings, Egypt"),
       copy("Afterlife", "The heart weighed against a feather"),
+    ],
+    weeper: [
+      copy("Lament", "Blessed are they that mourn"),
+      copy("O death", "Where is thy sting?"),
+    ],
+    mourner: [
+      copy("Silence", "The rest is silence"),
+      copy("Farewell", "Flights of angels sing thee to thy rest"),
     ],
     scribe: [
       copy("Paradise lost", "Better to reign in Hell, than serve in Heaven"),
@@ -233,6 +251,14 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Aeternum", "In saecula saeculorum"),
       copy("Vita aeterna", "Et vitam venturi saeculi"),
     ],
+    weeper: [
+      copy("De profundis", "De profundis clamavi ad te, Domine"),
+      copy("Lacrimosa", "Lacrimosa dies illa"),
+    ],
+    mourner: [
+      copy("Requiem", "Et lux perpetua luceat eis"),
+      copy("In paradisum", "In paradisum deducant te angeli"),
+    ],
     scribe: [
       copy("Angelus", "Angelus Domini nuntiavit Mariae"),
       copy("Gloria", "Gloria in excelsis Deo"),
@@ -273,6 +299,14 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
     ankh: [
       copy("Eterno", "Ankh, a chave da vida"),
       copy("Necrópole", "Vale dos Reis, Egito"),
+    ],
+    weeper: [
+      copy("Lamento", "Bem-aventurados os que choram"),
+      copy("Pranto", "Das profundezas clamo a ti, Senhor"),
+    ],
+    mourner: [
+      copy("Silêncio", "O resto é silêncio"),
+      copy("Réquiem", "Que os anjos te conduzam ao paraíso"),
     ],
     scribe: [
       copy("Anjo", "Todo anjo é terrível"),

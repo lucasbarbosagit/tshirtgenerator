@@ -1,6 +1,7 @@
 import { createRandom } from "../random";
 import { findPalette, isCustomColor } from "../customColor";
 import { type Fabric } from "../shirtColors";
+import { type Theme } from "../letters/titleFonts";
 import { type PartEdit } from "../types";
 
 export const TYPO_LAYOUTS = [
@@ -10,6 +11,7 @@ export const TYPO_LAYOUTS = [
   { id: "repeat", label: "Repetida" },
   { id: "sliced", label: "Cortada" },
   { id: "entry", label: "Dicionário" },
+  { id: "script", label: "Cursiva" },
 ] as const;
 export type TypoLayout = (typeof TYPO_LAYOUTS)[number]["id"];
 
@@ -22,6 +24,7 @@ export const TYPO_FONTS = [
   { id: "slab", label: "Cartaz" },
   { id: "heavy", label: "Pesada" },
   { id: "gothic", label: "Gótica" },
+  { id: "pirate", label: "Medieval" },
 ] as const;
 export type TypoFont = (typeof TYPO_FONTS)[number]["id"];
 
@@ -110,23 +113,38 @@ const word = (
   definition: string,
 ): TypoTexts => ({ words, caption, grammar, definition });
 
-// Placas, avisos e palavras do dia a dia. Nada de frase motivacional.
+// Placas, avisos, palavras do dia a dia e latim. Nada de frase motivacional.
+// Palavra e frase se alternam, para as opcoes da home virem misturadas.
 const COPY: TypoTexts[] = [
   word("Gambiarra", "Provisório desde 2011", "substantivo feminino", "Conserto provisório que ninguém mais troca."),
+  phrase("Ars longa", "vita brevis"),
   word("Feriado", "Volto na terça", "substantivo masculino", "Dia em que o banco fecha e a praia enche."),
-  word("Preguiça", "Depois eu faço", "substantivo feminino", "Falta de vontade de começar. Também um bicho que dorme muito."),
-  word("Cafuné", "Só mais um pouco", "substantivo masculino", "Carinho feito com a ponta dos dedos na cabeça de alguém."),
-  word("Perrengue", "Rendeu história", "substantivo masculino", "Aperto que só tem graça depois que passa."),
-  word("Maresia", "Enferruja tudo", "substantivo feminino", "Cheiro de mar. Também o que acaba com a bicicleta de quem mora perto dele."),
-  word("Boteco", "Aberto até o último", "substantivo masculino", "Bar pequeno, de mesa na calçada e copo americano."),
   phrase("Fiado só amanhã", "A gerência"),
+  word("Preguiça", "Depois eu faço", "substantivo feminino", "Falta de vontade de começar. Também um bicho que dorme muito."),
+  phrase("Memento mori", "lembra da morte"),
+  word("Cafuné", "Só mais um pouco", "substantivo masculino", "Carinho feito com a ponta dos dedos na cabeça de alguém."),
   phrase("Volto já", "Saí às 14h"),
+  word("Perrengue", "Rendeu história", "substantivo masculino", "Aperto que só tem graça depois que passa."),
+  phrase("Carpe diem", "colhe o dia"),
+  word("Maresia", "Enferruja tudo", "substantivo feminino", "Cheiro de mar. Também o que acaba com a bicicleta de quem mora perto dele."),
   phrase("Só mais cinco minutos", "06:55"),
-  phrase("Cuidado com o degrau"),
+  word("Boteco", "Aberto até o último", "substantivo masculino", "Bar pequeno, de mesa na calçada e copo americano."),
+  phrase("Tempus fugit", "o tempo foge"),
+  phrase("Veni vidi vici", "vim, vi e venci"),
   phrase("Hoje não", "Amanhã a gente vê"),
+  phrase("Cuidado com o degrau"),
   phrase("Empurre", "Puxe"),
   phrase("Entrada pelos fundos", "Toque a campainha"),
 ];
+
+/** As frases serias da lista; so elas pedem letra medieval. */
+const SOLEMN = ["Ars longa", "Memento mori", "Carpe diem", "Tempus fugit", "Veni vidi vici"];
+
+/** Texto escrito pela pessoa pode ser qualquer coisa: conta como neutro. */
+export const getTypoTheme = (words: string): Theme =>
+  !SOLEMN.includes(words) && COPY.some((copy) => copy.words === words)
+    ? "everyday"
+    : "text";
 
 export const pickTypoCopy = (seed: number) => COPY[seed % COPY.length];
 
@@ -148,7 +166,10 @@ export function replaceWords(current: TypoTexts, words: string): TypoTexts {
 
 const splitWords = (text: string) => text.trim().split(/\s+/).filter(Boolean);
 
-/** Composicoes que ficam boas com esse texto. */
+/**
+ * Composicoes que o sorteio usa com esse texto, das mais fortes; as outras
+ * continuam no editor.
+ */
 export function getFittingLayouts({
   words,
   definition,
@@ -156,21 +177,12 @@ export function getFittingLayouts({
   const list = splitWords(words);
   const { length } = list.join(" ");
   if (list.length <= 1) {
-    return [
-      "giant",
-      "repeat",
-      ...(length >= 3 ? (["sliced"] as const) : []),
-      ...(definition.trim() ? (["entry"] as const) : []),
-      "quiet",
-    ];
+    return definition.trim()
+      ? ["entry", "entry", "repeat"]
+      : ["repeat", "script"];
   }
-  return [
-    "block",
-    "giant",
-    "quiet",
-    ...(length <= 26 ? (["sliced"] as const) : []),
-    ...(length <= 12 ? (["repeat"] as const) : []),
-  ];
+  if (length > 32) return ["block", "quiet"];
+  return length <= 12 ? ["script", "repeat", "script"] : ["script"];
 }
 
 /** Letra larga em palavra comprida vira tira fina: ai sobram as estreitas. */
@@ -178,7 +190,11 @@ export function getFittingFonts(
   words: string,
   layout: TypoLayout,
 ): TypoFont[] {
-  if (layout === "entry") return ["serif", "grotesk"];
+  if (layout === "entry") return ["grotesk", "serif"];
+  if (layout === "script") {
+    if (getTypoTheme(words) === "everyday") return ["slab", "heavy"];
+    return SOLEMN.includes(words) ? ["pirate", "tall", "pirate"] : ["tall", "slab"];
+  }
   if (layout === "quiet") return ["grotesk", "serif", "wide"];
   const longest = Math.max(0, ...splitWords(words).map((item) => item.length));
   if (layout === "giant" && longest > 6) return ["condensed"];

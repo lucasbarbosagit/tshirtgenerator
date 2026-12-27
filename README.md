@@ -4,7 +4,7 @@ A t-shirt art generator. Pick a style, write your text, add your photos and expo
 
 ![Estampaí home screen](docs/home.jpg)
 
-Type something like `Neo-brutalism vermelho com caveira, escrito "Memento mori"`, pick one of six designs and adjust it in the editor:
+Pick a style, or describe the shirt (`Gótico com rosa, escrito "Luto"`), choose one of six designs and adjust it in the editor:
 
 ![Estampaí editor](docs/editor.jpg)
 
@@ -44,13 +44,13 @@ Made for the back of the shirt: a tall serif or blackletter title, a statue, an 
 
 ### Text only
 
-Type a word or a sentence and it becomes the art. Six layouts share the same rules: one dominant element, two fonts and two colors at most, equal margins. The app only suggests layouts and typefaces that suit the length of the text, and the dictionary layout splits Portuguese words into syllables.
+Type a word or a sentence and it becomes the art. Seven layouts, including a dictionary entry, a stack of outlines and a blackletter title crossed by a script line, share the same rules: one dominant element, two fonts and two colors at most, equal margins. The app only suggests layouts and typefaces that suit the length of the text, and the dictionary layout splits Portuguese words into syllables.
 
 ![Text-only designs on shirts](docs/text-only.jpg)
 
 ### Gothic
 
-Lettering grown from whatever word you type, with blades, roots and thorns, or set in blackletter, with a rose, a bat, a skull, a stone angel or an engraved archangel. Four layouts, and suggested phrases in English, Latin or Portuguese that match each drawing.
+Lettering grown from whatever word you type, with blades, roots and thorns, or set in blackletter, with a rose, a bat, a skull or a mourning angel from a real cemetery. Four layouts, and suggested phrases in English, Latin or Portuguese that match each drawing.
 
 ![Gothic designs on shirts](docs/gothic.jpg)
 
@@ -70,7 +70,7 @@ Two eras behind one button.
 
 A 90s rap tee tribute: 1 to 5 photos with the background removed, a warped 3D name and a script phrase. The name can also be a worn varsity slab with a double outline, over a chiseled Roman phrase.
 
-The same photo with different names, colors and backgrounds:
+The same photo with different colors, lettering and backgrounds:
 
 ![Bootleg designs made from one photo](docs/bootleg.jpg)
 
@@ -190,6 +190,8 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Letter outlines: Anton, Bowlby One, Lobster, Shrikhand, Righteous, Alfa Slab One, Pirata One, Graduate and Cinzel (SIL OFL 1.1), Yellowtail (Apache 2.0)
 - Streetwear statue, public domain (CC0) from The Metropolitan Museum of Art: [Marble head of a youth](https://www.metmuseum.org/art/collection/search/248895)
 - Streetwear angel, public domain (CC0): the [Phipps-Loomis angel](https://commons.wikimedia.org/wiki/File:Phipps-Loomis_Angel,_Allegheny_Cemetery,_02.jpg) in Allegheny Cemetery
+- Gothic weeping angel: photo of the [Haserot Angel](https://commons.wikimedia.org/wiki/File:HaserotAngelJune.jpg) by Herman Matzen (1924) in Lake View Cemetery, Cleveland, public domain (CC0)
+- Gothic tomb angel: photo of the [Monteverde Angel](https://commons.wikimedia.org/wiki/File:Staglieno_30072015_15_Monteverde_Oneto_Angel.jpg) by Giulio Monteverde (1882) in Staglieno Cemetery, Genoa, public domain (CC0)
 - 80s outlines: Knewave, Racing Sans One and Monoton (SIL OFL 1.1)
 - Streetwear engravings of Saint Michael and Saint Raphael: made with Google Gemini, cut and recolored by `scripts/cut-engraving.py` and `scripts/cut-arch.py`
 - Streetwear outlines: Noto Serif Display, Grenze Gotisch, Grenze, Germania One and Mr Dafoe (SIL OFL 1.1)

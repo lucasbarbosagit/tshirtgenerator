@@ -2,6 +2,7 @@ import { collectParts, type AddPart } from "../art";
 import { type Rect } from "../print/tone";
 import {
   getTypoInks,
+  TYPO_PALETTES,
   type TypoDesign,
   type TypoFont,
   type TypoLayout,
@@ -9,6 +10,7 @@ import {
 } from "./design";
 import { type Fabric } from "../shirtColors";
 import { LETTERS } from "../letters";
+import { renderStreet } from "../street/renderStreet";
 import { breakings, wrap } from "../letters/lineBreaks";
 import { drawText, inkWidth, setText, type Setting } from "../letters/setText";
 import { splitSyllables } from "./syllables";
@@ -43,6 +45,7 @@ const TRACKING: Record<TypoFont | "small", number> = {
   slab: -8,
   heavy: -14,
   gothic: -6,
+  pirate: -12,
   condensed: 0,
   grotesk: -32,
   serif: -14,
@@ -61,7 +64,7 @@ const grow = (box: Rect, by: number): Rect => ({
 });
 
 /** Letras que so funcionam (ou so existem) em maiusculas. */
-const CAPS_ONLY: TypoFont[] = ["condensed", "tall", "slab", "heavy"];
+const CAPS_ONLY: TypoFont[] = ["condensed", "tall", "slab", "heavy", "pirate"];
 
 /** Texto grande: as letras de cartaz vao em maiusculas. */
 function setDisplay(k: Kit, text: string) {
@@ -165,8 +168,6 @@ function addFooter(k: Kit, y: number, left = LEFT, right = RIGHT) {
   k.add("caption", "Linha pequena", grow(line.box, 5), line.markup, ["caption"]);
 }
 
-/** Quebra em linhas que cabem em `width`, na escala pedida. */
-
 /** Uma palavra ocupa o peito; o resto da frase fica pequeno em volta. */
 function giant(k: Kit) {
   const letters = (word: string) => word.replace(/[^\p{L}\p{N}]/gu, "").length;
@@ -259,7 +260,7 @@ function blockLayout(k: Kit) {
 /** Texto pequeno no alto do peito e muito tecido vazio em volta. */
 function quiet(k: Kit) {
   const { font } = k.design;
-  const cap = { condensed: 34, grotesk: 29, serif: 32, wide: 23, tall: 38, slab: 25, heavy: 24, gothic: 36 }[font];
+  const cap = { condensed: 34, grotesk: 29, serif: 32, wide: 23, tall: 38, slab: 25, heavy: 24, gothic: 36, pirate: 36 }[font];
   const text = k.words.join(" ");
   const set = (line: string) =>
     CAPS_ONLY.includes(font)
@@ -464,7 +465,62 @@ function entry(k: Kit) {
   );
 }
 
-const COMPOSERS: Record<TypoLayout, (kit: Kit) => void> = {
+/** Pecas do streetwear com o nome que os textos tem aqui. */
+const FIELDS: Record<string, { id: string; label: string }> = {
+  hook: { id: "words", label: "Frase" },
+  cursive: { id: "caption", label: "Letra cursiva" },
+  brand: { id: "brand", label: "Assinatura" },
+};
+
+/** Titulo empilhado com a cursiva por cima, igual ao do streetwear. */
+function renderScript({ design, seed, brand, fabric, draft }: TypoInput) {
+  const { main, accent } = getTypoInks(design.palette, fabric);
+  const [plain] = TYPO_PALETTES;
+  // A cor da arte vai sempre na cursiva; o titulo fica claro.
+  const color = accent === getTypoInks(plain.id, fabric).main ? main : accent;
+  const { parts } = renderStreet({
+    design: {
+      hook: design.words,
+      cursive: design.caption,
+      passage: "",
+      layout: "stack",
+      figure: "skull",
+      photoId: null,
+      treatment: "dots",
+      tone: "serious",
+      font: design.font,
+      script: "script",
+      frame: "gothic",
+      palette: color,
+      wear: 0,
+      pinned: [],
+      offsets: {},
+    },
+    seed,
+    brand,
+    photo: null,
+    fabric,
+    draft,
+  });
+  return {
+    parts: parts.map((part) => {
+      const { id, label } = FIELDS[part.id];
+      return {
+        ...part,
+        id,
+        label,
+        fields: [id],
+        cutBy: part.cutBy?.map((cut) => ({ ...cut, id: FIELDS[cut.id].id })),
+      };
+    }),
+    wear: draft ? 0 : design.wear,
+  };
+}
+
+const COMPOSERS: Record<
+  Exclude<TypoLayout, "script">,
+  (kit: Kit) => void
+> = {
   giant,
   block: blockLayout,
   quiet,
@@ -473,13 +529,16 @@ const COMPOSERS: Record<TypoLayout, (kit: Kit) => void> = {
   entry,
 };
 
-export function renderTypo({ design, seed, brand, fabric, draft = false }: TypoInput) {
+export function renderTypo(input: TypoInput) {
+  const { design, seed, brand, fabric, draft = false } = input;
+  const { layout } = design;
+  if (layout === "script") return renderScript(input);
   const colors = getTypoInks(design.palette, fabric);
   const { parts, add } = collectParts();
   const words = design.words.trim().split(/\s+/).filter(Boolean);
   const code = String(seed).padStart(5, "0");
 
-  COMPOSERS[design.layout]({
+  COMPOSERS[layout]({
     design,
     colors,
     // Campo apagado: um traco segura o lugar ate a pessoa escrever.

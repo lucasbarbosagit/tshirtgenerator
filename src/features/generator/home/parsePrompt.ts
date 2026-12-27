@@ -102,10 +102,11 @@ function extractTexts(prompt: string) {
   if (texts.length > 0) return { texts, rest };
 
   const stop = "(?=\\s+(?:com|em|na|nas|no|nos|e|de cor|cor|estilo)\\s|[,.;]|$)";
+  // Em "só texto vermelho", texto e o estilo, nao o que vai escrito.
   const written = new RegExp(
     `(?:escrit[oa]|dizendo|texto|título|titulo|nome)\\s*:?\\s+(.+?)${stop}`,
     "i",
-  ).exec(rest);
+  ).exec(rest.replace(/(só|so|somente|apenas)\s+((o|um)\s+)?texto/i, " "));
   return written
     ? { texts: [written[1]], rest: rest.replace(written[1], " ") }
     : { texts, rest };

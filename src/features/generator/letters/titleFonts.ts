@@ -75,8 +75,17 @@ export function setTitleText(
   );
 }
 
-/** Assunto da arte, para saber que letra combina. */
-export type Theme = "engraving" | "statue" | "symbol" | "text" | "gothic";
+/**
+ * Assunto da arte, para saber que letra combina. "everyday" e frase engracada
+ * ou do dia a dia: vale mais que a figura, porque letra gotica nela destoa.
+ */
+export type Theme =
+  | "engraving"
+  | "statue"
+  | "symbol"
+  | "text"
+  | "gothic"
+  | "everyday";
 
 interface Fit {
   /** O sorteio so usa estas; quem repete sai mais. */
@@ -88,24 +97,29 @@ interface Fit {
 /** Curadoria: o que nao esta aqui foge do estilo e gera um aviso. */
 const FITS: Record<Theme, Fit> = {
   engraving: {
-    best: ["pirate", "pirate", "germania", "engraved"],
-    fine: ["gothic", "thorns", "tall", "roman"],
+    best: ["pirate", "pirate", "germania"],
+    fine: ["engraved", "gothic", "thorns", "tall", "roman"],
   },
   statue: {
-    best: ["tall", "tall", "gothic", "thorns"],
-    fine: ["pirate", "germania", "engraved", "roman", "serif"],
+    best: ["tall", "tall", "pirate"],
+    fine: ["gothic", "thorns", "germania", "engraved", "roman", "serif"],
   },
   symbol: {
-    best: ["tall", "tall", "gothic"],
-    fine: ["pirate", "germania", "engraved", "thorns", "roman", "serif", "condensed", "slab"],
+    best: ["tall", "tall", "pirate"],
+    fine: ["gothic", "germania", "engraved", "thorns", "roman", "serif", "condensed", "slab"],
   },
   text: {
-    best: ["tall", "tall", "gothic"],
-    fine: ["pirate", "germania", "engraved", "thorns", "roman", "serif", "condensed", "impact", "slab", "heavy", "college", "grotesk", "wide"],
+    best: ["pirate", "tall"],
+    fine: ["gothic", "germania", "engraved", "thorns", "roman", "serif", "condensed", "impact", "slab", "heavy", "college", "grotesk", "wide"],
   },
   gothic: {
-    best: ["thorns", "thorns", "pirate", "pirate", "gothic"],
-    fine: ["germania", "engraved", "tall", "roman"],
+    // Os espinhos so sao sorteados aqui: sao a marca do estilo.
+    best: ["thorns", "thorns", "pirate"],
+    fine: ["gothic", "germania", "engraved", "tall", "roman"],
+  },
+  everyday: {
+    best: ["slab", "heavy", "condensed"],
+    fine: ["impact", "college", "grotesk", "wide", "serif", "tall", "groovy", "lobster", "brush", "marker"],
   },
 };
 

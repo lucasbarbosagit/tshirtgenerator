@@ -8,6 +8,8 @@ export const FIGURE_FILES = {
   raphael: "/figures/raphael.webp",
   youth: "/figures/youth.webp",
   scribe: "/figures/angel-scribe.webp",
+  weeper: "/figures/angel-weeper.webp",
+  mourner: "/figures/angel-mourner.webp",
 };
 export type FigureFile = keyof typeof FIGURE_FILES;
 

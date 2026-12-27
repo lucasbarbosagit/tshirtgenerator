@@ -1,4 +1,4 @@
-import { useId, useMemo } from "react";
+import { useId, useMemo, type ReactNode } from "react";
 import { useArtAssets } from "../assets";
 import { getMockup } from "../mockups";
 import { showMainArt } from "../presets";
@@ -15,7 +15,7 @@ function isolateIds(markup: string, prefix: string) {
 
 interface ShirtCardProps {
   state: GeneratorState;
-  caption: string;
+  caption: ReactNode;
   onOpen: () => void;
 }
 

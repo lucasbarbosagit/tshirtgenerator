@@ -13,6 +13,7 @@ import {
   getFittingFonts,
   getFittingLayouts,
   getTypoInks,
+  getTypoTheme,
   pickTypoCopy,
   pickTypoDesign,
   replaceWords,
@@ -37,6 +38,7 @@ const COLOR_WORDS: Vocabulary = [
 
 const LAYOUT_WORDS: Vocabulary<TypoLayout> = [
   ["entry", /\b(dicionario|verbete|significado|definicao)\b/],
+  ["script", /\b(cursivas?|manuscrit[oa]s?)\b/],
   ["repeat", /\b(repetid[oa]s?|repetindo|repeticao|eco)\b/],
   ["sliced", /\b(cortad[oa]s?|fatiad[oa]s?)\b/],
   ["quiet", /\b(discret[oa]s?|minimalistas?|pequen[oa]s?|simples)\b/],
@@ -101,6 +103,11 @@ export const typoStyle: StyleModule<TypoDesign> = {
   }),
 
   getPhotoId: () => null,
+  // O dicionario usa letra propria, seja qual for a escolhida.
+  getTitle: ({ font, words, layout }) => ({
+    font: layout === "entry" ? "grotesk" : font,
+    theme: getTypoTheme(words),
+  }),
   render: (design, input) => renderTypo({ design, ...input }),
   getLogoInks: (design, fabric) => {
     const { main, accent } = getTypoInks(design.palette, fabric);
