@@ -20,10 +20,10 @@ const HEIGHT = 300;
 type Vec = [number, number, number];
 
 /** Math.hypot e correto, mas lento demais para milhoes de chamadas. */
-const length = (x: number, y: number, z = 0) =>
+export const length = (x: number, y: number, z = 0) =>
   Math.sqrt(x * x + y * y + z * z);
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
-const smooth = (a: number, b: number, value: number) => {
+export const smooth = (a: number, b: number, value: number) => {
   const t = clamp01((value - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
@@ -39,7 +39,7 @@ function hash(x: number, y: number) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-function noise(x: number, y: number) {
+export function noise(x: number, y: number) {
   const x0 = Math.floor(x);
   const y0 = Math.floor(y);
   const tx = smooth(0, 1, x - x0);
@@ -50,7 +50,7 @@ function noise(x: number, y: number) {
   );
 }
 
-function fbm(x: number, y: number, octaves: number) {
+export function fbm(x: number, y: number, octaves: number) {
   let sum = 0;
   let amplitude = 0.5;
   for (let i = 0; i < octaves; i += 1) {
@@ -62,7 +62,7 @@ function fbm(x: number, y: number, octaves: number) {
   return sum;
 }
 
-function createMap(
+export function createMap(
   paint: (x: number, y: number) => { tone: number; alpha: number } | null,
 ): ToneMap {
   const tone = new Float32Array(WIDTH * HEIGHT);
@@ -298,20 +298,22 @@ function paintHair(
   }
 }
 
+// Palpebras: canto interno (esquerda) mais baixo, arco alto fora do centro.
+const inner = -0.8;
+const outer = 0.8;
+const span = (x: number) => clamp01((x - inner) / (outer - inner));
+const tilt = (x: number) => -0.07 + (x - inner) * 0.075;
+const upper = (x: number) => {
+  const t = span(x);
+  return tilt(x) + 0.42 * Math.sin(Math.PI * t ** 0.86) ** 0.82;
+};
+const lower = (x: number) => {
+  const t = span(x);
+  return tilt(x) - 0.27 * Math.sin(Math.PI * t ** 1.18) ** 0.9;
+};
+
+/** Olho em foto fechada: a pele vai ate a borda do quadro. */
 function eye() {
-  // Palpebras: canto interno (esquerda) mais baixo, arco alto fora do centro.
-  const inner = -0.8;
-  const outer = 0.8;
-  const span = (x: number) => clamp01((x - inner) / (outer - inner));
-  const tilt = (x: number) => -0.07 + (x - inner) * 0.075;
-  const upper = (x: number) => {
-    const t = span(x);
-    return tilt(x) + 0.42 * Math.sin(Math.PI * t ** 0.86) ** 0.82;
-  };
-  const lower = (x: number) => {
-    const t = span(x);
-    return tilt(x) - 0.27 * Math.sin(Math.PI * t ** 1.18) ** 0.9;
-  };
   const [ix, iy, iris] = [0.02, 0.09, 0.35];
 
   const map = createMap((x, y) => {
@@ -347,10 +349,12 @@ function eye() {
     }
 
     const edge = length(x * 0.98, (y - 0.06) * 0.94);
-    if (edge > 0.99) return null;
     // Pele iluminada de cima, com volume em volta do globo.
     const ball = length(x * 0.95, (y - 0.05) * 1.25);
-    let skin = 0.8 - 0.34 * smooth(0.62, 1, edge) - 0.1 * x;
+    let skin = 0.88 - 0.4 * smooth(0.62, 1.45, edge) - 0.1 * x;
+    // O nariz comeca no canto de dentro, e a maca do rosto fecha embaixo.
+    skin -= smooth(-0.72, -1.05, x) * smooth(0.75, -0.1, y) * 0.24;
+    skin -= smooth(-0.62, -1.2, y) * 0.16;
     skin += 0.16 * smooth(0.75, 0.35, ball) * (y > 0 ? 1 : 0.4);
     if (y >= top) {
       const over = y - top;
@@ -372,7 +376,7 @@ function eye() {
       skin -= smooth(0.09, 0, Math.abs(under - 0.31)) * 0.1 * reach;
     }
     skin += (fbm(x * 26 + 7, y * 26, 2) - 0.38) * 0.14;
-    return { tone: skin * smooth(0.99, 0.9, edge), alpha: 1 };
+    return { tone: skin, alpha: 1 };
   });
 
   // Cilios: nascem na borda, sobem abrindo em leque e curvam para fora.
@@ -432,6 +436,38 @@ function eye() {
     );
   }
   return map;
+}
+
+/**
+ * Olho solto, sem quadro em volta: so as palpebras, em um recorte que segue o
+ * desenho delas e fecha em ponta nos cantos.
+ */
+function looseEye(): ToneMap {
+  const full = getImage("eye");
+  const reach = 0.12;
+  const left = Math.floor(((inner - reach + 1) / 2) * WIDTH);
+  const right = Math.ceil(((outer + reach + 1) / 2) * WIDTH);
+  const row = (y: number) => ((1.2 - y) / 2.4) * HEIGHT;
+  const top = Math.floor(row(0.68));
+  const bottom = Math.ceil(row(-0.5));
+  const width = right - left;
+  const height = bottom - top;
+  const tone = new Float32Array(width * height);
+  const alpha = new Float32Array(width * height);
+  for (let py = 0; py < height; py += 1) {
+    for (let px = 0; px < width; px += 1) {
+      const x = ((left + px + 0.5) / WIDTH) * 2 - 1;
+      const y = 1.2 - ((top + py + 0.5) / HEIGHT) * 2.4;
+      const t = clamp01((x - inner + reach) / (outer - inner + reach * 2));
+      const swell = Math.sin(Math.PI * t) ** 0.55;
+      const over = upper(x) + 0.23 * swell - y;
+      const under = y - lower(x) + 0.13 * swell;
+      const index = py * width + px;
+      tone[index] = full.tone[(top + py) * WIDTH + left + px];
+      alpha[index] = clamp01(0.5 + Math.min(over, under) * 90);
+    }
+  }
+  return { width, height, tone, alpha, fit: "center" };
 }
 
 function flower() {
@@ -599,4 +635,13 @@ export function getImage(id: ImageId): ToneMap {
     cache.set(id, map);
   }
   return map;
+}
+
+let loose: ToneMap | null = null;
+
+/** A imagem para ficar solta sobre a arte, sem um quadro que a corte. */
+export function getLooseImage(id: ImageId): ToneMap {
+  if (id !== "eye") return getImage(id);
+  loose ??= looseEye();
+  return loose;
 }

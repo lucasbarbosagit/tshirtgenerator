@@ -1,6 +1,5 @@
 import { findPalette, inkForWhite } from "../customColor";
 import { createRandom } from "../random";
-import { type ImageId } from "../print/imagery";
 import { type Fabric } from "../shirtColors";
 import { type PartEdit } from "../types";
 
@@ -8,16 +7,23 @@ export const METAL_LAYOUTS = [
   { id: "ritual", label: "Ritual" },
   { id: "logo", label: "Só o logo" },
   { id: "altar", label: "Altar" },
-  { id: "tour", label: "Turnê" },
 ] as const;
 export type MetalLayout = (typeof METAL_LAYOUTS)[number]["id"];
 
 export const SUBJECTS = [
   { id: "skull", label: "Caveira" },
-  { id: "eye", label: "Olho" },
-  { id: "flower", label: "Flor" },
-] as const satisfies readonly { id: ImageId; label: string }[];
+  { id: "bat", label: "Morcego" },
+  { id: "rose", label: "Rosa" },
+  { id: "cross", label: "Cruz" },
+  { id: "ankh", label: "Ankh" },
+] as const;
 export type SubjectId = (typeof SUBJECTS)[number]["id"];
+
+/** Pranchas em dominio publico (creditos no README); o resto e desenhado. */
+const FILES: Partial<Record<SubjectId, string>> = {
+  bat: "/figures/bat.webp",
+  rose: "/figures/rose.webp",
+};
 
 export const SIGILS = [
   { id: "star5", label: "Pentagrama" },
@@ -82,14 +88,11 @@ export const METAL_PIN_KEYS = [
 ] as const;
 export type MetalPinKey = (typeof METAL_PIN_KEYS)[number];
 
-export const METAL_TEXT_LIMITS = { band: 14, verse: 60, dates: 160 };
-export const MAX_DATES = 8;
+export const METAL_TEXT_LIMITS = { band: 14, verse: 60 };
 
 export interface MetalDesign {
   band: string;
   verse: string;
-  /** Uma apresentacao por linha, usada na composicao Turnê. */
-  dates: string;
   layout: MetalLayout;
   subject: SubjectId;
   photoId: string | null;
@@ -104,36 +107,47 @@ export interface MetalDesign {
   offsets: Partial<Record<MetalLayout, Partial<Record<string, PartEdit>>>>;
 }
 
+/** Arquivo que a arte usa: a foto da pessoa ou a prancha do desenho. */
+export const getMetalPhotoId = ({ photoId, subject, layout }: MetalDesign) =>
+  layout === "logo" ? null : (photoId ?? FILES[subject] ?? null);
+
+/** O morcego ja tem as dele. */
+export const hasWings = ({ photoId, subject }: MetalDesign) =>
+  photoId !== null || subject !== "bat";
+
 interface MetalCopy {
   band: string;
   verse: string;
 }
 
+// Proverbios, liturgia e placas de cemiterio: o texto combina com o desenho.
 const COPY: Record<SubjectId, MetalCopy[]> = {
   skull: [
     // Inscricao na entrada da Capela dos Ossos, em Evora.
     { band: "Ossário", verse: "Nós ossos que aqui estamos pelos vossos esperamos" },
-    { band: "Cripta", verse: "Descer com cuidado" },
-    { band: "Carcaça", verse: "Sobra do jantar" },
+    { band: "Memento", verse: "Lembra que vai morrer" },
+    { band: "Cripta", verse: "Ao pó voltarás" },
   ],
-  eye: [
+  bat: [
     { band: "Vigília", verse: "Das seis da tarde às seis da manhã" },
-    { band: "Insônia", verse: "Terceira noite seguida" },
+    { band: "Noturno", verse: "Acorda quando o sol se põe" },
+    { band: "Caverna", verse: "Entrada proibida depois do anoitecer" },
   ],
-  flower: [
-    { band: "Velório", verse: "Aceitamos encomenda de coroas" },
-    { band: "Espinho", verse: "Usar luva ao podar" },
+  rose: [
+    { band: "Espinho", verse: "Não há rosa sem espinho" },
+    { band: "Velório", verse: "Flores, velas e silêncio" },
+    { band: "Luto", verse: "Missa de sétimo dia" },
+  ],
+  cross: [
+    { band: "Calvário", verse: "Cada um carrega a sua cruz" },
+    { band: "Réquiem", verse: "Dai-lhes, Senhor, o descanso eterno" },
+    { band: "Penitência", verse: "Por minha culpa, minha tão grande culpa" },
+  ],
+  ankh: [
+    { band: "Eterno", verse: "Ankh, a chave da vida" },
+    { band: "Necrópole", verse: "Vale dos Reis, Egito" },
   ],
 };
-
-export const DEFAULT_DATES = [
-  "13/02 São Paulo",
-  "14/02 Curitiba",
-  "20/02 Belo Horizonte",
-  "21/02 Rio de Janeiro",
-  "27/02 Salvador",
-  "28/02 Recife",
-].join("\n");
 
 export function pickMetalCopy(subject: SubjectId, seed: number): MetalCopy {
   const options = COPY[subject];
@@ -167,9 +181,10 @@ export function pickMetalDesign(
     items[Math.floor(random() * items.length)];
   const keep = (key: MetalPinKey) => current?.pinned.includes(key) ?? false;
 
-  const layout = pick(METAL_LAYOUTS).id;
-  const randomSubject = pick([SUBJECTS[0], ...SUBJECTS]).id;
-  const sigil = pick(SIGILS.slice(0, 4)).id;
+  // O desenho grande e a melhor composicao: sai mais.
+  const randomLayout = pick([METAL_LAYOUTS[2], ...METAL_LAYOUTS]).id;
+  const layout = current && keep("layout") ? current.layout : randomLayout;
+  const randomSubject = pick(SUBJECTS).id;
   // Vermelho e osso sao a cara do estilo: saem mais.
   const palette = pick([
     METAL_PALETTES[0],
@@ -177,19 +192,24 @@ export function pickMetalDesign(
     ...METAL_PALETTES,
   ]).id;
   const subject = current && keep("subject") ? current.subject : randomSubject;
+  // Cruz e ankh sao altos e pedem raios em volta; as luas ficariam cobertas.
+  const sigil =
+    subject === "cross" || subject === "ankh"
+      ? "halo"
+      : pick(SIGILS.slice(0, 4)).id;
   const copy = pickMetalCopy(subject, seed);
   const keepsText = current !== undefined && keep("text");
 
   return {
     band: keepsText ? current.band : copy.band,
     verse: keepsText ? current.verse : copy.verse,
-    dates: current?.dates ?? DEFAULT_DATES,
-    layout: current && keep("layout") ? current.layout : layout,
+    layout,
     subject,
     photoId: current?.photoId ?? null,
     sigil: current && keep("sigil") ? current.sigil : sigil,
-    wings: random() < 0.45,
-    fill: random() < 0.22 ? "outline" : "solid",
+    wings: subject === "skull" && random() < 0.6,
+    // Vazada, a letra se perde no desenho que passa por tras dela.
+    fill: layout === "logo" && random() < 0.3 ? "outline" : "solid",
     palette: current && keep("palette") ? current.palette : palette,
     thorns: current?.thorns ?? 2,
     wear: current?.wear ?? 1,

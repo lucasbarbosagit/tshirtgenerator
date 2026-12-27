@@ -1,4 +1,4 @@
-import { getImage } from "../print/imagery";
+import { getLooseImage } from "../print/imagery";
 import { collectParts, type AddPart } from "../art";
 import {
   FULL_CROP,
@@ -591,7 +591,7 @@ export function renderStreet({
   const source = getFigureSource(design.figure);
   const map =
     photo ??
-    (design.photoId === null && "image" in source ? getImage(source.image) : null);
+    (design.photoId === null && "image" in source ? getLooseImage(source.image) : null);
   const code = String(seed).padStart(5, "0");
   const { parts, add } = collectParts();
   const isEngraving =

@@ -130,7 +130,9 @@ export function drawWings(
   return wing(1) + wing(-1);
 }
 
-export function invertedCross(cx: number, cy: number, size: number, color: string) {
+export function smallCross(cx: number, cy: number, size: number, color: string) {
   const w = size * 0.11;
-  return `<path d="M${f(cx - w)} ${f(cy - size / 2)}h${f(w * 2)}v${f(size * 0.6)}h${f(size * 0.2)}v${f(w * 2)}h${f(-size * 0.2)}V${f(cy + size / 2)}h${f(-w * 2)}v${f(-(size * 0.4 - w * 2))}h${f(-size * 0.2)}v${f(-w * 2)}h${f(size * 0.2)}z" fill="${color}"/>`;
+  const top = cy - size / 2;
+  const arm = top + size * 0.26;
+  return `<path d="M${f(cx - w)} ${f(top)}h${f(w * 2)}V${f(arm)}h${f(size * 0.2)}v${f(w * 2)}h${f(-size * 0.2)}V${f(top + size)}h${f(-w * 2)}V${f(arm + w * 2)}h${f(-size * 0.2)}v${f(-w * 2)}h${f(size * 0.2)}z" fill="${color}"/>`;
 }

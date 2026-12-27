@@ -48,6 +48,7 @@ const COLOR_WORDS: Vocabulary = [
 
 export const FIGURE_WORDS: Vocabulary<FigureId> = [
   ["scribe", /\banj[oa]s? (com|lendo|escrevendo|segurando)( [a-z]+)? livros?\b/],
+  ["raphael", /\b(sao |anjo |arcanjo )?rafael\b/],
   ["michael", /\b(arcanjos?|(sao |anjo )?miguel|gravuras?)\b/],
   ["scribe", /\b(anj[oa]s?|querubi(m|ns))\b/],
   ["youth", /\b(estatuas?|esculturas?|bustos?|marmore|greg[oa]s?|roman[oa]s?)\b/],

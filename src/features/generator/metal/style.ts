@@ -11,13 +11,13 @@ import {
 import { type StyleModule } from "../styleModule";
 import {
   find,
-  IMAGE_LABELS,
   labelOf,
   onlyAsked,
   type Vocabulary,
 } from "../vocabulary";
 import {
   getMetalPalette,
+  getMetalPhotoId,
   LOGO_FILLS,
   METAL_LAYOUTS,
   METAL_PALETTES,
@@ -29,6 +29,7 @@ import {
   SUBJECTS,
   type MetalDesign,
   type MetalLayout,
+  type SubjectId,
 } from "./design";
 import { renderMetal } from "./renderMetal";
 
@@ -41,11 +42,24 @@ const COLOR_WORDS: Vocabulary = [
 ];
 
 const LAYOUT_WORDS: Vocabulary<MetalLayout> = [
-  ["tour", /\b(turne|datas|shows?|tour)\b/],
   ["logo", /\b(so o logo|so o nome|so letra|so escrito|logotipo)\b/],
   ["altar", /\baltar\b/],
   ["ritual", /\b(ritual|pentagrama)\b/],
 ];
+
+const SUBJECT_WORDS: Vocabulary<SubjectId> = [
+  ["skull", /\b(caveiras?|cranios?|esqueletos?)\b/],
+  ["bat", /\b(morcegos?|vampir[oa]s?)\b/],
+  ["ankh", /\b(ankh|ansata|egito|egipci[oa]s?)\b/],
+  ["cross", /\b(cruz(es)?|crucifixos?)\b/],
+  ["rose", /\b(rosas|uma rosa|flor(es)?|floral)\b/],
+];
+
+/** Desenhos que sairam do estilo, em artes salvas. */
+const OLD_SUBJECTS: Partial<Record<string, SubjectId>> = {
+  eye: "bat",
+  flower: "rose",
+};
 
 export const metalStyle: StyleModule<MetalDesign> = {
   label: "Gótico",
@@ -63,11 +77,6 @@ export const metalStyle: StyleModule<MetalDesign> = {
       isSentence: true,
       pinsText: true,
     },
-    dates: {
-      label: "Datas, uma por linha",
-      limit: METAL_TEXT_LIMITS.dates,
-      rows: 7,
-    },
   },
 
   pick: pickMetalDesign,
@@ -75,9 +84,12 @@ export const metalStyle: StyleModule<MetalDesign> = {
   revive: (raw, base) => ({
     band: text(raw.band, base.band, METAL_TEXT_LIMITS.band),
     verse: text(raw.verse, base.verse, METAL_TEXT_LIMITS.verse),
-    dates: text(raw.dates, base.dates, METAL_TEXT_LIMITS.dates),
     layout: oneOf(raw.layout, ids(METAL_LAYOUTS), base.layout),
-    subject: oneOf(raw.subject, ids(SUBJECTS), base.subject),
+    subject: oneOf(
+      OLD_SUBJECTS[String(raw.subject)] ?? raw.subject,
+      ids(SUBJECTS),
+      base.subject,
+    ),
     photoId: revivePhotoId(raw.photoId),
     sigil: oneOf(raw.sigil, ids(SIGILS), base.sigil),
     wings: typeof raw.wings === "boolean" ? raw.wings : base.wings,
@@ -89,7 +101,7 @@ export const metalStyle: StyleModule<MetalDesign> = {
     offsets: reviveOffsets(raw.offsets, METAL_LAYOUTS),
   }),
 
-  getPhotoId: (design) => design.photoId,
+  getPhotoId: getMetalPhotoId,
   render: (design, input) => renderMetal({ design, ...input }),
   getLogoInks: (design, fabric) => {
     const { bone, logo } = getMetalPalette(design.palette, fabric);
@@ -98,15 +110,12 @@ export const metalStyle: StyleModule<MetalDesign> = {
 
   prompt: {
     colors: COLOR_WORDS,
-    words: [LAYOUT_WORDS],
+    words: [LAYOUT_WORDS, SUBJECT_WORDS],
     titleField: "band",
     phraseField: "verse",
-    read: (request, { image }) => {
+    read: (request) => {
       const layout = find(request, LAYOUT_WORDS);
-      const subject =
-        image === "skull" || image === "eye" || image === "flower"
-          ? image
-          : null;
+      const subject = find(request, SUBJECT_WORDS);
       const hasWings = /\basas?\b/.test(request);
       return {
         choices: {
@@ -115,7 +124,7 @@ export const metalStyle: StyleModule<MetalDesign> = {
         },
         pins: [...(subject ? ["subject"] : []), ...(layout ? ["layout"] : [])],
         labels: [
-          subject && IMAGE_LABELS[subject],
+          labelOf(SUBJECTS, subject),
           hasWings && "Asas",
           labelOf(METAL_LAYOUTS, layout),
         ],

@@ -8,6 +8,7 @@ import { WEAR_OPTIONS } from "../wearOptions";
 import {
   followSubject,
   getMetalPalette,
+  hasWings,
   LOGO_FILLS,
   METAL_LAYOUTS,
   METAL_PALETTES,
@@ -97,7 +98,7 @@ export function MetalArt({ generator, onMessage }: PanelProps) {
             action={pin("sigil", "símbolo")}
             onChange={(sigil) => patch({ sigil }, { pin: "sigil" })}
           />
-          {design.layout !== "tour" && (
+          {hasWings(design) && (
             <label className="check-row">
               <input
                 type="checkbox"
@@ -143,14 +144,7 @@ export function MetalText({ generator }: { generator: GeneratorController }) {
         />
       }
     >
-      <TextFields
-        generator={generator}
-        fields={
-          design.layout === "tour"
-            ? ["band", "verse", "dates"]
-            : ["band", "verse"]
-        }
-      />
+      <TextFields generator={generator} fields={["band", "verse"]} />
       <OptionGroup
         label="Espinhos"
         columns={3}

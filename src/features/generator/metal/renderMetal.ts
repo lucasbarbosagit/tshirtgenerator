@@ -1,4 +1,4 @@
-import { ringText, textRatio, warpText } from "../letters/warpText";
+import { textRatio, warpText } from "../letters/warpText";
 import { getImage } from "../print/imagery";
 import { collectParts, type AddPart } from "../art";
 import {
@@ -9,14 +9,15 @@ import {
 } from "../print/tone";
 import { type Fabric } from "../shirtColors";
 import {
-  MAX_DATES,
   getMetalPalette,
+  hasWings,
   type MetalDesign,
   type MetalLayout,
   type MetalInks,
 } from "./design";
 import { drawLettering } from "./lettering";
-import { drawSigil, drawWings, invertedCross } from "./symbols";
+import { getRelic } from "./relics";
+import { drawSigil, drawWings, smallCross } from "./symbols";
 
 export interface MetalInput {
   design: MetalDesign;
@@ -57,35 +58,102 @@ function addLogo(k: Kit, area: Rect) {
   return box;
 }
 
+const EMPTY: ToneMap = {
+  width: 2,
+  height: 2,
+  tone: new Float32Array(4),
+  alpha: new Float32Array(4),
+};
+
+function getSubjectMap({ design, photo }: Kit): ToneMap {
+  if (design.photoId === null) {
+    if (design.subject === "skull") return getImage("skull");
+    if (design.subject === "cross" || design.subject === "ankh") {
+      return getRelic(design.subject);
+    }
+  }
+  // Foto ou prancha ainda carregando: o lugar fica vazio por um instante.
+  return photo ?? EMPTY;
+}
+
+/**
+ * Prancha com o traco original. No tecido escuro, a parte clara e a tinta; no
+ * branco, o preto do desenho vira a cor pedida.
+ */
+function printPlate(
+  { fabric, draft, colors: { logo } }: Kit,
+  { href, thumb }: NonNullable<ToneMap["source"]>,
+  { x, y, w, h }: Rect,
+  color: string,
+) {
+  const area = `x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}"`;
+  const image = (extra = "") =>
+    `<image href="${draft ? thumb : href}" ${area} preserveAspectRatio="none"${extra}/>`;
+  const id = `plate-${color.slice(1)}`;
+  if (fabric === "light") {
+    // A cor clareia o desenho: ali o tom desce antes, para ela aparecer.
+    const rows = [1, 3, 5].map((at) => {
+      const ink = parseInt(color.slice(at, at + 2), 16) / 255;
+      return `${(1 - ink).toFixed(3)} 0 0 0 ${ink.toFixed(3)}`;
+    });
+    return `<filter id="${id}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="gamma" exponent="${color === logo ? 1.7 : 1}"/></feComponentTransfer><feColorMatrix values="${rows.join(" ")} 0 0 0 1 0"/></filter>${image(` filter="url(#${id})"`)}`;
+  }
+  return `<mask id="${id}" maskUnits="userSpaceOnUse" ${area}>${image()}</mask><rect ${area} fill="${color}" mask="url(#${id})"/>`;
+}
+
+/** Miolo da rosa na prancha, em fracoes dela: sai na cor do letreiro. */
+const BLOOM = { x: 0.572, y: 0.229, rx: 0.289, ry: 0.232 };
+
 /** Desenho central: recorte com contorno na cor do tecido. */
-function drawSubject(k: Kit, box: Rect) {
-  const map = k.photo ?? getImage(k.design.subject);
-  const shape = k.photo ? "circle" : "rect";
-  const pitch = k.draft ? 4.4 : 2;
-  let art =
-    silhouette(map, box, k.colors.gap, undefined, shape, 3) +
-    screenPrint(map, box, {
-      color: k.colors.bone,
+function addSubject(k: Kit, area: Rect) {
+  const { subject, photoId } = k.design;
+  const map = getSubjectMap(k);
+  const isOwnPhoto = photoId !== null;
+  const shape = isOwnPhoto ? "circle" : "rect";
+  const scale = Math.min(area.w / map.width, area.h / map.height);
+  // O desenho entra inteiro; a foto preenche o circulo.
+  const w = isOwnPhoto ? area.w : map.width * scale;
+  const h = isOwnPhoto ? area.h : map.height * scale;
+  const box = { x: area.x + (area.w - w) / 2, y: area.y + (area.h - h) / 2, w, h };
+  const { logo, bone, gap } = k.colors;
+  const print = (color: string) =>
+    !isOwnPhoto && map.source
+      ? printPlate(k, map.source, box, color)
+      : screenPrint(map, box, {
+      color,
       ink: k.fabric === "light" ? "dark" : "light",
       treatment: "pixels",
-      pitch: pitch * 1.25,
+      pitch: k.draft ? 5 : 1.8,
       shape,
     });
-  const { logo, bone } = k.colors;
-  if (!k.photo && k.design.subject === "skull" && logo !== bone) {
+  let art = silhouette(map, box, gap, undefined, shape, 3);
+  const hasTwoInks = !isOwnPhoto && logo !== bone;
+  if (hasTwoInks && subject === "rose") {
+    const bloom = `<ellipse cx="${f(box.x + BLOOM.x * w)}" cy="${f(box.y + BLOOM.y * h)}" rx="${f(BLOOM.rx * w)}" ry="${f(BLOOM.ry * h)}"`;
+    art +=
+      `<defs><mask id="rose-bloom">${bloom} fill="#fff"/></mask><mask id="rose-leaves"><rect x="${f(box.x)}" y="${f(box.y)}" width="${f(w)}" height="${f(h)}" fill="#fff"/>${bloom} fill="#000"/></mask></defs>` +
+      `<g mask="url(#rose-leaves)">${print(bone)}</g><g mask="url(#rose-bloom)">${print(logo)}</g>`;
+  } else {
+    art += print(bone);
+  }
+  if (hasTwoInks && subject === "skull") {
     // Brasa no fundo das orbitas da gravura.
-    const scale = Math.max(box.w / 320, box.h / 384);
-    const left = box.x + (box.w - 320 * scale) / 2;
-    const top = box.y + (box.h - 384 * scale) / 2;
     art += [107, 213]
-      .map((x) => {
-        const cx = left + x * scale;
-        const cy = top + 184 * scale;
-        return `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(5.5 * scale)}" fill="${logo}"/>`;
-      })
+      .map(
+        (x) =>
+          `<circle cx="${f(box.x + x * scale)}" cy="${f(box.y + 184 * scale)}" r="${f(5.5 * scale)}" fill="${logo}"/>`,
+      )
       .join("");
   }
-  return art;
+  k.add("subject", "Desenho", box, art);
+}
+
+/** Area de cada desenho: o morcego e largo, a cruz e o ankh sao altos. */
+function getArea({ design }: Kit, cy: number, tall: number): Rect {
+  const subject = design.photoId === null ? design.subject : null;
+  const h = tall * (subject === "cross" || subject === "ankh" ? 1.12 : 1);
+  const w = subject === "bat" ? 388 : tall * 0.83;
+  return { x: 200 - w / 2, y: cy - h / 2, w, h };
 }
 
 function line(
@@ -160,13 +228,13 @@ function addSignature(k: Kit, y: number) {
 }
 
 function ritual(k: Kit) {
-  const cy = 290;
-  const r = 118;
+  const cy = 288;
+  const r = 112;
   const sigil = drawSigil(k.design.sigil, 200, cy, r, k.colors.logo);
   if (sigil) {
     k.add("sigil", "Símbolo", { x: 200 - r, y: cy - r, w: r * 2, h: r * 2 }, sigil);
   }
-  if (k.design.wings) {
+  if (k.design.wings && hasWings(k.design)) {
     k.add(
       "wings",
       "Asas",
@@ -174,8 +242,7 @@ function ritual(k: Kit) {
       drawWings(200, cy - 8, 158, k.colors.gap, k.colors.bone),
     );
   }
-  const box = { x: 200 - 78, y: cy - 94, w: 156, h: 188 };
-  k.add("subject", "Desenho", box, drawSubject(k, box));
+  addSubject(k, getArea(k, cy, 200));
   addLogo(k, { x: 14, y: 8, w: 372, h: 172 });
   const end = addVerse(k, 424, 12.5);
   addSignature(k, Math.min(466, end + 1));
@@ -189,7 +256,7 @@ function logoOnly(k: Kit) {
       ? ""
       : [-1, 1]
           .map((side) =>
-            invertedCross(200 + side * 176, y + 8, 26, k.colors.logo),
+            smallCross(200 + side * 176, y + 8, 26, k.colors.logo),
           )
           .join("");
   k.add("crosses", "Cruzes", { x: 14, y: y - 8, w: 372, h: 32 }, crosses);
@@ -202,7 +269,7 @@ function altar(k: Kit) {
   if (sigil) {
     k.add("sigil", "Símbolo", { x: 58, y: 34, w: 284, h: 284 }, sigil);
   }
-  if (k.design.wings) {
+  if (k.design.wings && hasWings(k.design)) {
     k.add(
       "wings",
       "Asas",
@@ -210,80 +277,16 @@ function altar(k: Kit) {
       drawWings(200, 170, 194, k.colors.gap, k.colors.bone),
     );
   }
-  const box = { x: 86, y: 34, w: 228, h: 274 };
-  k.add("subject", "Desenho", box, drawSubject(k, box));
+  addSubject(k, getArea(k, 171, 274));
   addLogo(k, { x: 6, y: 246, w: 388, h: 176 });
   const end = addVerse(k, 430, 11.5);
   addSignature(k, Math.min(468, end + 1));
-}
-
-function tour(k: Kit) {
-  const verse = k.design.verse.trim();
-  const r = 74;
-  const cy = 210;
-  const sigil = drawSigil(k.design.sigil, 200, cy, r, k.colors.logo);
-  if (sigil) {
-    k.add("sigil", "Símbolo", { x: 200 - r, y: cy - r, w: r * 2, h: r * 2 }, sigil);
-  }
-  const box = { x: 200 - 48, y: cy - 58, w: 96, h: 115 };
-  k.add("subject", "Desenho", box, drawSubject(k, box));
-  addLogo(k, { x: 14, y: 6, w: 372, h: 150 });
-  if (verse && textRatio(verse, "gothic", 40) < 34) {
-    k.add(
-      "verse",
-      "Frase",
-      { x: 110, y: 276, w: 180, h: 32 },
-      `<path d="${ringText(verse, "gothic", { cx: 200, cy, radius: r * 1.36, height: 9, maxAngle: 2.2, isBottom: true }, 40)}" fill="${k.colors.bone}"/>`,
-      ["verse"],
-    );
-  }
-  const rows = k.design.dates
-    .split("\n")
-    .map((row) => row.trim())
-    .filter(Boolean)
-    .slice(0, MAX_DATES);
-  const step = Math.min(19, 138 / Math.max(1, rows.length));
-  const height = Math.min(10.5, step * 0.58);
-  const art = rows
-    .map((row, i) => {
-      const y = 322 + i * step;
-      const [date, ...city] = row.split(/\s+/);
-      const place = city.join(" ");
-      if (!/\d/.test(date) || !place) {
-        return line(row, 200, y, height, 300, k.colors.bone).markup;
-      }
-      // Data a esquerda, cidade a direita, pontilhado entre as duas.
-      const text = (value: string, side: 1 | -1, color: string) => {
-        const ratio = textRatio(value, "gothic", 20);
-        const width = Math.min(170, ratio * height);
-        const x = side < 0 ? 66 : 334 - width;
-        return {
-          width,
-          markup: `<path d="${warpText(value, "gothic", { x, width, top: () => y, bottom: () => y + height }, 20)}" fill="${color}"/>`,
-        };
-      };
-      const left = text(date, -1, k.colors.logo);
-      const right = text(place, 1, k.colors.bone);
-      const from = 66 + left.width + 8;
-      const to = 334 - right.width - 8;
-      return `${left.markup}${right.markup}<path d="M${f(from)} ${f(y + height - 1)}H${f(to)}" stroke="${k.colors.logo}" stroke-width="1.6" stroke-dasharray="0 5" stroke-linecap="round"/>`;
-    })
-    .join("");
-  k.add(
-    "dates",
-    "Datas",
-    { x: 60, y: 316, w: 280, h: Math.max(20, rows.length * step) },
-    art,
-    ["dates"],
-  );
-  addSignature(k, 466);
 }
 
 const COMPOSERS: Record<MetalLayout, (kit: Kit) => void> = {
   ritual,
   logo: logoOnly,
   altar,
-  tour,
 };
 
 export function renderMetal({

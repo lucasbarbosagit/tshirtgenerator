@@ -14,12 +14,12 @@ import {
 } from "./design";
 import {
   brushStroke,
-  drawSkyline,
   gridFloor,
   palmTree,
   shard,
   zigzag,
 } from "./drawings";
+import { drawSky, drawSkyline, sparkle } from "./skyline";
 
 // Regras do estilo: uma palavra gigante manda; a de pincel sobe inclinada por
 // cima dela e a linha pequena costura as duas. Tudo com a mesma sombra solida.
@@ -224,11 +224,23 @@ const shadeOn = (k: Kit) =>
 /** Sol cortado, chao em grade e o nome cromado na frente. */
 function horizon(k: Kit) {
   const { hot, cool, fade, shade } = k.inks;
+  const inks = { hot, cool, shade, glow: "#ffe14d" };
   const isCar = k.design.skyline === "car";
   const horizonY = 262;
   const [cy, r] = [156, 132];
   const disc = { x: CENTER - r, y: cy - r, w: r * 2, h: r * 2 };
   const photo = k.photoIn?.(disc);
+  k.add(
+    "sky",
+    "Céu",
+    { x: 14, y: 12, w: 372, h: 160 },
+    drawSky(
+      { cx: CENTER, cy, r },
+      horizonY,
+      k.isLight ? { ...inks, glow: hot } : inks,
+      k.random,
+    ),
+  );
   k.add(
     "sun",
     "Sol",
@@ -240,17 +252,20 @@ function horizon(k: Kit) {
   k.add(
     "floor",
     "Grade",
-    { x: 14, y: horizonY, w: 372, h: 150 },
-    `<path d="M14 ${horizonY}H386V412H14z" fill="${shade}"/>` +
-      gridFloor(14, 386, horizonY, 412, cool),
+    { x: 14, y: horizonY, w: 372, h: 180 },
+    gridFloor(
+      { left: 14, right: 386, top: horizonY, bottom: 412 },
+      inks,
+      mixColors(hot, "#ffb03d", 0.25),
+    ),
   );
   k.add(
     "skyline",
     "Horizonte",
     isCar
-      ? { x: 100, y: horizonY - 60, w: 200, h: 106 }
-      : { x: 14, y: horizonY - 100, w: 372, h: 104 },
-    drawSkyline(k.design.skyline, horizonY, { hot, cool, shade }, k.random),
+      ? { x: 14, y: horizonY - 80, w: 372, h: 126 }
+      : { x: 14, y: horizonY - 124, w: 372, h: 128 },
+    drawSkyline(k.design.skyline, horizonY, inks, k.random),
   );
 
   const big = setWord(k.big, k.font, 358, isCar ? 74 : 104, { stretch: 1.5 });
@@ -261,7 +276,10 @@ function horizon(k: Kit) {
     "big",
     big,
     bigY,
-    solid(big, "url(#e80Chrome)", shadeOn(k), { depth: 8, outline: 8 }) + edge,
+    solid(big, "url(#e80Chrome)", shadeOn(k), { depth: 8, outline: 8 }) +
+      edge +
+      sparkle(big.width - 7, 7, 17, "#ffffff") +
+      sparkle(big.width * 0.36, big.height - 5, 11, "#ffffff"),
     { tilt: 0 },
   );
   addLead(k, bigY, 26);

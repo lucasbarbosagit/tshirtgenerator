@@ -1,11 +1,13 @@
 # Prepara uma gravura clara em fundo preto para `public/figures`: tira o fundo,
 # amplia e separa as partes douradas em uma mascara, que recebe a cor da arte.
-# uso: python scripts/cut-engraving.py <origem> <nome> <pasta de saida>
+# uso: python scripts/cut-engraving.py <origem> <nome> <pasta de saida> [corte]
+# "corte" (0.10 se nada for dito) sobe quando ha um brilho escuro atras do
+# personagem: o que for mais apagado que isso sai com o fundo.
 # Gera <nome>.webp, <nome>-accent.webp e uma prova em PNG. Precisa de Pillow e numpy.
 import sys
 import numpy as np
 from PIL import Image,ImageFilter,ImageDraw
-src,name,out=sys.argv[1:4]
+src,name,out=sys.argv[1:4];CUT=float(sys.argv[4]) if len(sys.argv)>4 else .10
 im=Image.open(src).convert('RGB');K=2.2
 im=im.resize((round(im.width*K),round(im.height*K)),Image.LANCZOS)
 im=im.filter(ImageFilter.UnsharpMask(3,130,2))
@@ -14,7 +16,7 @@ edge=np.concatenate([a[:40].reshape(-1,3),a[-40:].reshape(-1,3),a[:,:20].reshape
 bg=np.median(edge,0);L=a.max(2)
 # assunto: claro depois de um borrao leve, fechado e sem gravilha
 soft=np.asarray(im.filter(ImageFilter.GaussianBlur(2.2)).convert('L')).astype(np.float32)/255
-m=Image.fromarray(((soft>bg.max()+.10)*255).astype('uint8'))
+m=Image.fromarray(((soft>bg.max()+CUT)*255).astype('uint8'))
 def grow(i,r):
     for _ in range(r):i=i.filter(ImageFilter.MaxFilter(3))
     return i

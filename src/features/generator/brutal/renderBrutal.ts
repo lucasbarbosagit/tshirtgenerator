@@ -9,7 +9,7 @@ import {
 import { type CutoutImage } from "../bootleg/renderBootleg";
 import { getContrast } from "../customColor";
 import { drawIcon } from "../print/icons";
-import { getImage } from "../print/imagery";
+import { getImage, getLooseImage } from "../print/imagery";
 import {
   barcode,
   block,
@@ -75,6 +75,8 @@ interface Kit {
   isPhoto: boolean;
   /** Foto da pessoa, ja sem fundo. */
   isCutout: boolean;
+  /** Desenho deitado, que pede a largura toda. */
+  isWide: boolean;
   /** Variacao sorteada pela seed: 0 ou 1. */
   flip: boolean;
   /** Cor clara demais para ficar solta no tecido branco. */
@@ -277,7 +279,9 @@ function eco(k: Kit) {
 
   // Recorte de foto fica de pe na ultima linha; o desenho passa um pouco dela.
   const floor = top + (rows - 1) * (rowH + gap);
-  const imageRect = { x: 62, y: 64, w: 276, h: k.isCutout ? floor - 64 : 304 };
+  const imageRect = k.isWide
+    ? { x: 22, y: 64, w: 356, h: 304 }
+    : { x: 62, y: 64, w: 276, h: k.isCutout ? floor - 64 : 304 };
   const shape: CutShape = k.isPhoto ? "circle" : "rect";
   k.add(
     "image",
@@ -414,7 +418,7 @@ function alerta(k: Kit) {
   const room = 364 - side - 10;
   const height = bottom - top + overlap;
   // Recorte inteiro (proporcao 5:6), sem decepar o assunto.
-  const width = k.isPhoto || k.isCutout ? room : Math.min(room, (height * 5) / 6);
+  const width = k.isPhoto || k.isCutout || k.isWide ? room : Math.min(room, (height * 5) / 6);
   const imageRect = {
     x: 18 + side + 10 + (room - width) / 2,
     y: top - overlap,
@@ -493,6 +497,12 @@ function fitCutout({ tone, cuts }: CutoutImage): ToneMap {
   return map;
 }
 
+/** Solta por cima das letras ou dentro de um quadro, a imagem muda de corte. */
+const getOwnImage = ({ image, composition }: BrutalDesign) =>
+  composition === "eco" || composition === "alerta"
+    ? getLooseImage(image)
+    : getImage(image);
+
 export function renderBrutal({
   design,
   seed,
@@ -503,7 +513,7 @@ export function renderBrutal({
   draft = false,
 }: BrutalInput): StyleArt {
   const cut = photo ? cutouts.at(0) : undefined;
-  const map = cut ? fitCutout(cut) : (photo ?? getImage(design.image));
+  const map = cut ? fitCutout(cut) : (photo ?? getOwnImage(design));
   const palette = getPalette(design.palette);
   const isLight = fabric === "light";
   const colors = isLight ? invertPalette(palette) : palette;
@@ -556,12 +566,14 @@ export function renderBrutal({
       ),
     isPhoto: photo !== null && !cut,
     isCutout: cut !== undefined,
+    isWide: !photo && map.width > map.height,
     flip: ((seed * 7919) >>> 3) % 2 === 1,
     isPale: isLight && getContrast(colors.accent, "#ffffff") < 1.7,
     onAccent: isBlackOnAccent ? colors.light : colors.dark,
     accentBlock: ({ x, y, w, h }) => {
       // A foto cobre tudo: um fundo do mesmo tamanho vazaria como contorno.
-      const inset = photo && !cut ? 0.8 : 0;
+      const isFull = photo ? !cut : design.image === "eye";
+      const inset = isFull ? 0.8 : 0;
       return block(x + inset, y + inset, w - inset * 2, h - inset * 2, colors.accent);
     },
     imageOnAccent: (rect, options) =>

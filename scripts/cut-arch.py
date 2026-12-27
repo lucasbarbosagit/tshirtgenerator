@@ -39,8 +39,11 @@ if len(sys.argv) > 5:
     where[int(H * 0.72) :] = 0
 
 value = np.clip((f.max(2) - 0.2) / 0.5, 0, 1) * where
+# Saturacao pesada pelo brilho: num raio fino, o preto em volta nao conta.
+bright = np.where(soft_f.max(2) > 0.2, soft_f.max(2), 0)
 low = soft_f.min(2) / np.maximum(soft_f.max(2), 0.02)
-gold = np.clip((blur((1 - low) * (soft_f.max(2) > 0.2), 3) - 0.3) / 0.15, 0, 1)
+gold = blur((1 - low) * bright, 4) / np.maximum(blur(bright, 4), 0.02)
+gold = np.clip((gold - 0.3) / 0.12, 0, 1)
 ink, accent = value * (1 - gold), value * gold
 
 solid = blur(value, 4) > 0.12

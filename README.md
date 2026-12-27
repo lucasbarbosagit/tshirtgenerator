@@ -30,7 +30,7 @@ Type a word or a sentence and it becomes the art. Six layouts share the same rul
 
 ### Gothic
 
-Metal band lettering grown from whatever word you type, with blades, roots and thorns. Four layouts, including a tour shirt with a list of dates.
+Lettering grown from whatever word you type, with blades, roots and thorns, around a skull, a bat, a rose, a cross or an ankh. Three layouts, and suggested phrases that match each drawing.
 
 ![Gothic designs](docs/gothic.png)
 
@@ -151,13 +151,15 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 ## Credits
 
 - Skull: based on [Gray190](https://commons.wikimedia.org/wiki/File:Gray190.png), an engraving by Henry Vandyke Carter for *Anatomy of the Human Body* (1918), public domain
+- Gothic bat: Ernst Haeckel, *Kunstformen der Natur* (1904), [plate 67](https://commons.wikimedia.org/wiki/File:Haeckel_Chiroptera.jpg), public domain
+- Gothic rose: Pierre-Joseph Redouté, *Les Roses* (1817–1824), public domain (CC0) from [The Cleveland Museum of Art](https://clevelandart.org/art/1943.139)
 - Bootleg sample: *Girl with a Pearl Earring* by Johannes Vermeer, public domain
 - Background removal: MODNet and U-2-Netp, Apache 2.0 (see `public/models/README.md`)
 - Letter outlines: Anton, Bowlby One, Lobster, Shrikhand, Righteous, Alfa Slab One, Pirata One, Graduate and Cinzel (SIL OFL 1.1), Yellowtail (Apache 2.0)
 - Streetwear statue, public domain (CC0) from The Metropolitan Museum of Art: [Marble head of a youth](https://www.metmuseum.org/art/collection/search/248895)
 - Streetwear angel, public domain (CC0): the [Phipps-Loomis angel](https://commons.wikimedia.org/wiki/File:Phipps-Loomis_Angel,_Allegheny_Cemetery,_02.jpg) in Allegheny Cemetery
 - 80s outlines: Knewave, Racing Sans One and Monoton (SIL OFL 1.1)
-- Streetwear engraving of Saint Michael: made with Google Gemini, cut and recolored by `scripts/cut-engraving.py` and `scripts/cut-arch.py`
+- Streetwear engravings of Saint Michael and Saint Raphael: made with Google Gemini, cut and recolored by `scripts/cut-engraving.py` and `scripts/cut-arch.py`
 - Streetwear outlines: Noto Serif Display, Grenze Gotisch, Grenze, Germania One and Mr Dafoe (SIL OFL 1.1)
 - Shirt photos: generated with AI; the colored ones are tinted from the white shirt
 - Look photos, [Pexels license](https://www.pexels.com/license/): [14123596](https://www.pexels.com/photo/man-in-white-t-shirt-14123596/), [8217535](https://www.pexels.com/photo/a-man-wearing-a-plain-white-shirt-and-denim-pants-8217535/), [39457678](https://www.pexels.com/photo/women-s-white-t-shirt-fashion-studio-shot-39457678/) and [13424783](https://www.pexels.com/photo/backview-of-stylish-man-13424783/), cropped so that no face is recognizable

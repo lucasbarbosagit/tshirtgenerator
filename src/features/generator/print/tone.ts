@@ -295,7 +295,7 @@ function ditherRuns(
       }
     }
   }
-  return `<path d="${path}" fill="none" stroke="${color}" stroke-width="${(size * 1.04).toFixed(2)}"/>`;
+  return `<path d="${path}" fill="none" stroke="${color}" stroke-width="${(size + 0.1).toFixed(2)}"/>`;
 }
 
 /** Silhueta chapada do assunto, para separar a imagem do que esta atras. */

@@ -52,6 +52,7 @@ export const FIGURES = [
   { id: "scribe", label: "Anjo com livro", kind: "statue" },
   { id: "youth", label: "Busto", kind: "statue" },
   { id: "michael", label: "São Miguel", kind: "engraving" },
+  { id: "raphael", label: "São Rafael", kind: "engraving" },
   { id: "skull", label: "Caveira", kind: "symbol" },
   { id: "eye", label: "Olho", kind: "symbol" },
   { id: "flower", label: "Flor", kind: "symbol" },
@@ -68,9 +69,11 @@ export type FigureId = (typeof FIGURES)[number]["id"];
 export const FIGURE_ROTATION: readonly FigureId[] = [
   "scribe",
   "michael",
+  "raphael",
   "youth",
   "skull",
   "michael",
+  "raphael",
   "scribe",
   "eye",
   "youth",
@@ -80,6 +83,7 @@ export const FIGURE_ROTATION: readonly FigureId[] = [
 /** Fotos de esculturas em dominio publico (creditos no README) e gravuras. */
 const FILES = {
   michael: "/figures/michael.webp",
+  raphael: "/figures/raphael.webp",
   youth: "/figures/youth.webp",
   scribe: "/figures/angel-scribe.webp",
 };
@@ -98,6 +102,7 @@ export const getFigureSource = (
  */
 const ACCENTS: Partial<Record<FigureId, string>> = {
   michael: "/figures/michael-accent.webp",
+  raphael: "/figures/raphael-accent.webp",
 };
 export const getFigureAccent = (id: FigureId) => ACCENTS[id];
 
@@ -115,6 +120,14 @@ const ARCHES: Partial<
     y: -0.0485,
     w: 0.8324,
     h: 0.7593,
+  },
+  raphael: {
+    lines: "/figures/raphael-arch.webp",
+    accent: "/figures/raphael-arch-accent.webp",
+    x: 0.1056,
+    y: -0.0481,
+    w: 0.8122,
+    h: 0.8002,
   },
 };
 export const getFigureArch = (id: FigureId) => ARCHES[id];
@@ -202,6 +215,10 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Quis ut Deus", "Quem como Deus?", "São Miguel Arcanjo"),
       copy("Arcanjo Miguel", "Príncipe da milícia", "Quis ut Deus"),
     ],
+    raphael: [
+      copy("Medicina Dei", "Deus cura", "São Rafael Arcanjo"),
+      copy("Arcanjo Rafael", "Guia dos viajantes", "Medicina Dei"),
+    ],
     scribe: [
       copy("Verba volant", "scripta manent", "As palavras voam, o que se escreve fica. Provérbio latino."),
       copy("Todo anjo", "é terrível", "Ein jeder Engel ist schrecklich. Rilke, Elegias de Duíno, I. 1923"),
@@ -231,6 +248,11 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Batalha no céu", "Miguel e os seus anjos", "Apocalipse 12:7"),
       copy("Não temerás", "Guardado pelos anjos", "Salmo 91"),
     ],
+    raphael: [
+      copy("São Rafael", "Guiai o nosso caminho", "Rogai por nós"),
+      copy("Deus cura", "Um dos sete anjos", "Tobias 12:15"),
+      copy("Boa viagem", "Um anjo vai contigo", "Tobias 5"),
+    ],
     scribe: [
       copy("Está escrito", "Mateus 4:4", "Nem só de pão viverá o homem, mas de toda a palavra que sai da boca de Deus."),
       copy("No princípio", "era o Verbo", "E o Verbo estava com Deus, e o Verbo era Deus. João 1:1"),
@@ -259,6 +281,10 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Archangel Michael", "Defend us in battle", "Pray for us"),
       copy("War in heaven", "Michael and his angels", "Revelation 12:7"),
     ],
+    raphael: [
+      copy("Archangel Raphael", "Healer and guide", "God heals"),
+      copy("God heals", "One of the seven", "Tobit 12:15"),
+    ],
     scribe: [
       copy("Paradise lost", "Book I", "Better to reign in Hell, than serve in Heaven. John Milton, 1667"),
       copy("Better angels", "of our nature", "Abraham Lincoln, first inaugural address. 1861"),
@@ -285,6 +311,10 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     michael: [
       copy("Hoje não", "Satanás", "Tente de novo amanhã"),
       copy("Sai de baixo", "que ele tá armado", "Plantão 24 horas"),
+    ],
+    raphael: [
+      copy("Pesca milagrosa", "O peixe era deste tamanho", "Testemunha: um anjo"),
+      copy("Santo remédio", "Tomar com fé", "Agite antes de usar"),
     ],
     scribe: [
       copy("Tá anotado", "tudo", "Dia, hora e quem estava junto."),

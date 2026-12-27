@@ -135,7 +135,13 @@ export function drawLettering(
     const accent = ACCENTS[char];
     const last = glyphs[glyphs.length - 1];
     if (accent && last) {
-      last.strokes.push(...accent);
+      // Na letra estreita o acento abre, para nao virar parte da haste.
+      const spread = Math.max(1, 0.62 / last.width);
+      last.strokes.push(
+        ...accent.map((stroke) =>
+          stroke.map(([x, y]): Point => [0.5 + (x - 0.5) * spread, y]),
+        ),
+      );
       continue;
     }
     if (char === " ") {
