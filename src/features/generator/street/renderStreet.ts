@@ -12,6 +12,7 @@ import { type Fabric } from "../shirtColors";
 import { breakings, wrap } from "../letters/lineBreaks";
 import { drawText, inkWidth, setText, type Setting } from "../letters/setText";
 import { drawFrame } from "./frames";
+import { letterWear } from "./letterWear";
 import {
   getFigureAccent,
   getFigureArch,
@@ -19,6 +20,7 @@ import {
   getFigureKind,
   getStreetPalette,
   type StreetDesign,
+  type StreetFont,
   type StreetInks,
   type StreetLayout,
 } from "./design";
@@ -42,7 +44,8 @@ interface Kit {
   inks: StreetInks;
   fabric: Fabric;
   map: ToneMap | null;
-  code: string;
+  /** Assinatura e numero da peca. */
+  code: [string, string];
   add: AddPart;
   draft: boolean;
   /** Desenho pronto em tracos, impresso como veio. */
@@ -52,11 +55,14 @@ interface Kit {
 const fill = (path: string, color: string) =>
   `<path d="${path}" fill="${color}"/>`;
 
+/** Letras que fogem do espaco padrao do titulo. */
+const TRACKING: Partial<Record<StreetFont, number>> = { wide: -20, engraved: 14 };
+
 function setHook(k: Kit, text: string) {
   const { font } = k.design;
   return font === "gothic"
     ? setText(text, LETTERS.gothic, -6)
-    : setText(text.toUpperCase(), LETTERS[font], font === "wide" ? -20 : -12);
+    : setText(text.toUpperCase(), LETTERS[font], TRACKING[font] ?? -12);
 }
 
 interface Row {
@@ -247,7 +253,7 @@ function addPassage(k: Kit, y: number, width = 250, cap = 7.6) {
     top += height + 13;
   }
   const small = 5 / setText("H", "small").cap;
-  const setting = setText(k.code, "small", 60);
+  const setting = setText(k.code.join(" ").trim(), "small", 60);
   const w = inkWidth(setting) * small;
   k.add(
     "brand",
@@ -377,39 +383,21 @@ function emblem(k: Kit) {
   const lineH = line ? setting.cap * scale : 0;
   const lineTop = floor - 6 - lineH;
   const figureFloor = lineTop - 10;
-  // O arco da gravura passa da cabeca dela e acompanha a curva do titulo.
-  const arch =
-    k.isEngraving && k.design.frame === "gothic"
-      ? getFigureArch(k.design.figure)
-      : undefined;
   // As pontas do titulo descem: figura larga desce um pouco junto.
-  const top = 8 + h + 8 + (arch ? 0 : rise * 0.3);
-  const figureTop = arch
-    ? figureFloor - (figureFloor - top) / (1 - arch.y)
-    : top;
+  const figureTop = 8 + h + 8 + rise * 0.3;
   const figure = setFigure(k, {
     x: 22,
     y: figureTop,
     w: 356,
     h: figureFloor - figureTop,
   });
-  let frame = {
+  const frame = {
     x: 60,
     y: figureTop - 2,
     w: 280,
     h: figureFloor - figureTop - 4,
   };
-  let drawing = "";
-  if (arch && figure) {
-    const { x, y, w, h } = figure.rect;
-    frame = { x: x + arch.x * w, y: y + arch.y * h, w: arch.w * w, h: arch.h * h };
-    drawing =
-      paintMask("arch-lines", arch.lines, frame, k.inks.main) +
-      paintMask("arch-accent", arch.accent, frame, k.inks.accent);
-  } else if (!arch) {
-    drawing = drawFrame(k.design.frame, frame, k.inks.main);
-  }
-  k.add("frame", "Moldura", frame, drawing, undefined, cutBy(figure, null));
+  k.add("frame", "Moldura", frame, drawFrame(k.design.frame, frame, k.inks.main), undefined, cutBy(figure, null));
   k.add("hook", "Título", box, fill(path, k.inks.main), ["hook"], cutBy(figure, null));
   if (figure) {
     k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main));
@@ -428,6 +416,139 @@ function emblem(k: Kit) {
     );
   }
   addPassage(k, floor + 4);
+}
+
+/**
+ * Titulo sobre um circulo, com as letras girando junto, encolhido ate as pontas
+ * caberem na largura.
+ */
+function setCurve(k: Kit, top: number, width: number, maxCap: number, sag: number) {
+  const setting = setHook(k, k.design.hook.trim() || "—");
+  const ink = inkWidth(setting);
+  // Titulo curto alarga um pouco; o longo ganha altura.
+  const scale = Math.min((width * 0.94) / ink, (maxCap * 1.45) / setting.cap);
+  const tall = Math.min(maxCap / setting.cap, scale * 1.5);
+  const half = (ink * scale) / 2;
+  const drop = sag * Math.min(1, (half * 2) / width);
+  const radius = (half ** 2 + drop ** 2) / (2 * drop);
+  const base = top - setting.top * tall;
+  const flat = drawText(setting, -half, 0, scale, tall);
+  const path = flat.replace(
+    /(-?[\d.]+) (-?[\d.]+)/g,
+    (_, x: string, y: string) => {
+      const angle = Number(x) / radius;
+      const reach = radius - Number(y);
+      return `${(CENTER + Math.sin(angle) * reach).toFixed(2)} ${(base + radius - Math.cos(angle) * reach).toFixed(2)}`;
+    },
+  );
+  const w = 2 * Math.sin(half / radius) * (radius - setting.top * tall);
+  return { path, base, box: { x: CENTER - w / 2, y: top, w, h: base - top + drop } };
+}
+
+/**
+ * Gravura: ela ocupa quase toda a largura, o titulo gira por cima do arco e o
+ * rodape tem duas linhas, com a assinatura dividida nos lados da segunda.
+ */
+function engraving(k: Kit) {
+  const worn = (path: string, color: string) =>
+    `<g mask="url(#letter-wear)">${fill(path, color)}</g>`;
+  const title = setCurve(k, 6, 340, 52, 27);
+
+  // O rodape sobe a partir da borda de baixo.
+  const face = LETTERS.engraved;
+  const small = k.design.passage.trim().toUpperCase();
+  // Frase que nao cabe em uma linha diminui e ocupa mais largura.
+  const isLong = inkWidth(setText(small, face, 20)) * (9.5 / face.cap) > 200;
+  const cap = isLong ? 7 : 9.5;
+  const unit = cap / face.cap;
+  const measure = (line: string) => inkWidth(setText(line, face, 20)) * unit;
+  const lines = small ? wrap(small, 250, measure) : [];
+  const leading = cap * 1.5;
+  const smallTop = BOTTOM - cap - Math.max(0, lines.length - 1) * leading;
+  const line = k.design.cursive.trim().toUpperCase();
+  const setting = setText(line || "—", face, 10);
+  const scale = Math.min(290 / inkWidth(setting), 19 / setting.cap);
+  const lineH = line ? setting.cap * scale : 0;
+  const lineTop = smallTop - 7 - lineH;
+
+  // O arco da gravura passa da cabeca dela e acompanha a curva do titulo.
+  const arch =
+    k.design.frame === "gothic" ? getFigureArch(k.design.figure) : undefined;
+  const top = title.base + (arch ? 4 : 12);
+  const floor = lineTop - 8;
+  const figureTop = arch ? floor - (floor - top) / (1 - arch.y) : top;
+  const figure = setFigure(k, { x: 18, y: figureTop, w: 364, h: floor - figureTop });
+  let frame = { x: 45, y: figureTop - 2, w: 310, h: floor - figureTop - 4 };
+  let drawing: string;
+  if (arch && figure) {
+    const { x, y, w, h } = figure.rect;
+    frame = { x: x + arch.x * w, y: y + arch.y * h, w: arch.w * w, h: arch.h * h };
+    drawing =
+      paintMask("arch-lines", arch.lines, frame, k.inks.main) +
+      paintMask("arch-accent", arch.accent, frame, k.inks.accent);
+  } else {
+    // Traco liso e fino sumiria ao lado da gravura.
+    drawing = `<g mask="url(#letter-wear)">${drawFrame(k.design.frame, frame, k.inks.accent)}</g>`;
+  }
+  k.add("frame", "Moldura", frame, drawing, undefined, cutBy(figure, null));
+  if (figure) {
+    k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main));
+  }
+  k.add("hook", "Título", title.box, worn(title.path, k.inks.main), ["hook"]);
+  if (line) {
+    const w = inkWidth(setting) * scale;
+    k.add(
+      "cursive",
+      "Segunda linha",
+      { x: CENTER - w / 2 - 3, y: lineTop - 3, w: w + 6, h: lineH + 6 },
+      worn(drawText(setting, CENTER - w / 2, lineTop + lineH, scale), k.inks.main),
+      ["cursive"],
+    );
+  }
+  const widest = Math.max(0, ...lines.map(measure));
+  if (small) {
+    k.add(
+      "passage",
+      "Texto pequeno",
+      { x: CENTER - widest / 2 - 3, y: smallTop - 3, w: widest + 6, h: BOTTOM - smallTop + 6 },
+      worn(
+        lines
+          .map((text, i) =>
+            drawText(
+              setText(text, face, 20),
+              CENTER - measure(text) / 2,
+              smallTop + cap + i * leading,
+              unit,
+            ),
+          )
+          .join(""),
+        k.inks.main,
+      ),
+      ["passage"],
+    );
+  }
+  addSides(k, widest / 2 + 14);
+}
+
+/** Assinatura e numero da peca, um de cada lado do centro. */
+function addSides(k: Kit, gap: number) {
+  const [name, number] = k.code;
+  const unit = 5.6 / LETTERS.condensed.cap;
+  const set = (text: string) => setText(text.toUpperCase(), LETTERS.condensed, 60);
+  const width = (text: string) => inkWidth(set(text)) * unit;
+  const side = Math.max(width(name), width(number));
+  const y = BOTTOM - 2;
+  k.add(
+    "brand",
+    "Assinatura",
+    { x: CENTER - gap - side - 3, y: y - 9, w: (gap + side + 3) * 2, h: 12 },
+    fill(
+      (name ? drawText(set(name), CENTER - gap - width(name), y, unit) : "") +
+        drawText(set(number), CENTER + gap, y, unit),
+      k.inks.accent,
+    ),
+    ["brand"],
+  );
 }
 
 /** So uma marca entre os ombros; o resto das costas fica vazio. */
@@ -473,17 +594,24 @@ export function renderStreet({
     (design.photoId === null && "image" in source ? getImage(source.image) : null);
   const code = String(seed).padStart(5, "0");
   const { parts, add } = collectParts();
-  COMPOSERS[design.layout]({
+  const isEngraving =
+    design.photoId === null && getFigureKind(design.figure) === "engraving";
+  const isPoster = isEngraving && design.layout === "emblem";
+  const compose = isPoster ? engraving : COMPOSERS[design.layout];
+  compose({
     design,
     fabric,
     map,
     inks: palette[fabric],
-    code: brand.trim() ? `${brand.trim()} Nº ${code}` : `Nº ${code}`,
+    code: [brand.trim(), `Nº ${code}`],
     draft,
-    isEngraving:
-      design.photoId === null && getFigureKind(design.figure) === "engraving",
+    isEngraving,
     add,
   });
 
-  return { parts, wear: draft ? 0 : design.wear };
+  return {
+    parts,
+    defs: isPoster ? letterWear("letter-wear", seed) : "",
+    wear: draft ? 0 : design.wear,
+  };
 }

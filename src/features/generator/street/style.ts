@@ -15,7 +15,7 @@ import {
   FIGURE_ROTATION,
   FIGURES,
   getFigureSource,
-  getFittingFrames,
+  getFitting,
   getFittingStreetLayouts,
   getStreetPalette,
   hasFigure,
@@ -166,6 +166,7 @@ export const streetStyle: StyleModule<StreetDesign> = {
       const texts = title
         ? { hook: title, cursive: phrase ?? "", passage: "" }
         : pickStreetCopy(figure, tone, turn);
+      const suited = getFitting(figure);
       const fitting = getFittingStreetLayouts(texts.hook, figure);
       // Quem citou uma figura quer ve-la em todas as opcoes.
       const layouts = choices.figure ? fitting.filter(hasFigure) : fitting;
@@ -175,9 +176,11 @@ export const streetStyle: StyleModule<StreetDesign> = {
         tone,
         figure,
         layout: choices.layout ?? at(layouts),
-        frame: at(getFittingFrames(figure)),
-        font: turn % 3 === 2 ? "gothic" : "tall",
-        palette: color ?? at(standOut(STREET_PALETTES)).id,
+        frame: at(suited.frames),
+        font: at(suited.fonts),
+        palette:
+          color ??
+          at(standOut(STREET_PALETTES.filter(({ id }) => suited.palettes.includes(id)))).id,
         pinned: revivePins(pins, STREET_PIN_KEYS),
       };
     },

@@ -158,7 +158,7 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Streetwear angel, public domain (CC0): the [Phipps-Loomis angel](https://commons.wikimedia.org/wiki/File:Phipps-Loomis_Angel,_Allegheny_Cemetery,_02.jpg) in Allegheny Cemetery
 - 80s outlines: Knewave, Racing Sans One and Monoton (SIL OFL 1.1)
 - Streetwear engraving of Saint Michael: made with Google Gemini, cut and recolored by `scripts/cut-engraving.py` and `scripts/cut-arch.py`
-- Streetwear outlines: Noto Serif Display, Grenze Gotisch and Mr Dafoe (SIL OFL 1.1)
+- Streetwear outlines: Noto Serif Display, Grenze Gotisch, Grenze, Germania One and Mr Dafoe (SIL OFL 1.1)
 - Shirt photos: generated with AI; the colored ones are tinted from the white shirt
 - Look photos, [Pexels license](https://www.pexels.com/license/): [14123596](https://www.pexels.com/photo/man-in-white-t-shirt-14123596/), [8217535](https://www.pexels.com/photo/a-man-wearing-a-plain-white-shirt-and-denim-pants-8217535/), [39457678](https://www.pexels.com/photo/women-s-white-t-shirt-fashion-studio-shot-39457678/) and [13424783](https://www.pexels.com/photo/backview-of-stylish-man-13424783/), cropped so that no face is recognizable
 - Text-only outlines: Anton, Inter Tight, DM Serif Display and Unbounded (SIL OFL 1.1)

@@ -18,6 +18,9 @@ export type StreetLayout = (typeof STREET_LAYOUTS)[number]["id"];
 export const STREET_FONTS = [
   { id: "tall", label: "Serifada" },
   { id: "gothic", label: "Gótica" },
+  { id: "pirate", label: "Medieval" },
+  { id: "germania", label: "Germânica" },
+  { id: "engraved", label: "Gravada" },
   { id: "condensed", label: "Estreita" },
   { id: "slab", label: "Cartaz" },
   { id: "heavy", label: "Pesada" },
@@ -196,8 +199,8 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Conhece-te", "a ti mesmo", "Inscrição na entrada do templo de Apolo, em Delfos."),
     ],
     michael: [
-      copy("Quis ut Deus", "Quem como Deus?", "O significado do nome Miguel, em latim, como aparece no escudo do arcanjo."),
-      copy("Arcanjo Miguel", "Príncipe da milícia", "Princeps militiae caelestis: comandante do exército celeste."),
+      copy("Quis ut Deus", "Quem como Deus?", "São Miguel Arcanjo"),
+      copy("Arcanjo Miguel", "Príncipe da milícia", "Quis ut Deus"),
     ],
     scribe: [
       copy("Verba volant", "scripta manent", "As palavras voam, o que se escreve fica. Provérbio latino."),
@@ -224,9 +227,9 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Nada me faltará", "Salmo 23", "O Senhor é o meu pastor; nada me faltará. Salmos 23:1"),
     ],
     michael: [
-      copy("São Miguel", "Defendei-nos no combate", "Oração a São Miguel Arcanjo. Papa Leão XIII"),
-      copy("Batalha no céu", "Apocalipse 12:7", "Miguel e os seus anjos batalhavam contra o dragão."),
-      copy("Guardado", "Salmo 91", "Porque aos seus anjos dará ordem a teu respeito, para te guardarem em todos os teus caminhos."),
+      copy("São Miguel", "Defendei-nos no combate", "Rogai por nós"),
+      copy("Batalha no céu", "Miguel e os seus anjos", "Apocalipse 12:7"),
+      copy("Não temerás", "Guardado pelos anjos", "Salmo 91"),
     ],
     scribe: [
       copy("Está escrito", "Mateus 4:4", "Nem só de pão viverá o homem, mas de toda a palavra que sai da boca de Deus."),
@@ -253,8 +256,8 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Set in stone", "since day one", "Carved by hand. No undo."),
     ],
     michael: [
-      copy("Archangel Michael", "Defend us in battle", "And there was war in heaven. Revelation 12:7"),
-      copy("War in heaven", "Revelation 12:7", "Michael and his angels fought against the dragon."),
+      copy("Archangel Michael", "Defend us in battle", "Pray for us"),
+      copy("War in heaven", "Michael and his angels", "Revelation 12:7"),
     ],
     scribe: [
       copy("Paradise lost", "Book I", "Better to reign in Hell, than serve in Heaven. John Milton, 1667"),
@@ -280,8 +283,8 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Cara de pau", "mas de mármore", "Mármore branco, século II. Continua devendo."),
     ],
     michael: [
-      copy("Hoje não", "Satanás", "Tente de novo amanhã."),
-      copy("Sai de baixo", "que ele tá armado", "Plantão 24 horas, de domingo a domingo."),
+      copy("Hoje não", "Satanás", "Tente de novo amanhã"),
+      copy("Sai de baixo", "que ele tá armado", "Plantão 24 horas"),
     ],
     scribe: [
       copy("Tá anotado", "tudo", "Dia, hora e quem estava junto."),
@@ -359,11 +362,28 @@ export function getFittingStreetLayouts(
   ];
 }
 
-/** A gravura que tem arco proprio sai quase sempre com ele. */
-export const getFittingFrames = (figure: FigureId): readonly StreetFrame[] =>
-  getFigureArch(figure)
-    ? ["gothic", "gothic", "gothic", "rays", "rose"]
-    : STREET_FRAMES.map(({ id }) => id);
+interface Fitting {
+  frames: readonly StreetFrame[];
+  fonts: readonly StreetFont[];
+  palettes: readonly string[];
+}
+
+const ANY_FITTING: Fitting = {
+  frames: STREET_FRAMES.map(({ id }) => id),
+  fonts: ["tall", "tall", "gothic"],
+  palettes: STREET_PALETTES.map(({ id }) => id),
+};
+
+/** Gravura pede letra pesada de epoca, cor sobria e o arco dela. */
+const ENGRAVING_FITTING: Fitting = {
+  frames: ["gothic", "gothic", "gothic", "rays"],
+  fonts: ["pirate", "pirate", "germania", "engraved"],
+  palettes: ["gold", "gold", "red", "mono"],
+};
+
+/** O que o sorteio pode usar com essa figura; quem repete sai mais. */
+export const getFitting = (figure: FigureId): Fitting =>
+  getFigureKind(figure) === "engraving" ? ENGRAVING_FITTING : ANY_FITTING;
 
 export function pickStreetDesign(
   seed: number,
@@ -383,6 +403,7 @@ export function pickStreetDesign(
     current && keep("text")
       ? current
       : pickStreetCopy(figure, tone, Math.floor(rolls[1] * 1000));
+  const fitting = getFitting(figure);
   // A composicao da nuca nao tem figura: sai menos.
   const layouts = getFittingStreetLayouts(texts.hook, figure);
   return {
@@ -400,19 +421,14 @@ export function pickStreetDesign(
     font:
       current && keep("font")
         ? current.font
-        : pick(
-            getFigureKind(figure) === "engraving"
-              ? (["gothic", "gothic", "tall", "serif"] as const)
-              : (["tall", "tall", "gothic"] as const),
-            rolls[3],
-          ),
+        : pick(fitting.fonts, rolls[3]),
     script: current?.script ?? "script",
     frame:
-      current && keep("frame") ? current.frame : pick(getFittingFrames(figure), rolls[5]),
+      current && keep("frame") ? current.frame : pick(fitting.frames, rolls[5]),
     palette:
       current && keep("palette")
         ? current.palette
-        : pick(STREET_PALETTES, rolls[4]).id,
+        : pick(fitting.palettes, rolls[4]),
     wear: current?.wear ?? 0,
     pinned: current?.pinned ?? [],
     offsets: {},

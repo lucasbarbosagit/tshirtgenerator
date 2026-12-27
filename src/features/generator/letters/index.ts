@@ -7,6 +7,9 @@ import { TYPO_FACES, type TypoFace } from "./textFaces";
 export const LETTERS = {
   tall: STREET_FACES.tall,
   gothic: STREET_FACES.gothic,
+  pirate: { ...OUTLINE_FONTS.gothic, pairs: {} },
+  germania: STREET_FACES.germania,
+  engraved: STREET_FACES.engraved,
   condensed: TYPO_FACES.condensed,
   grotesk: TYPO_FACES.grotesk,
   wide: TYPO_FACES.wide,
