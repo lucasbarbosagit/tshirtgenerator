@@ -2,11 +2,11 @@
 
 A t-shirt art generator. Pick a style, write your text, add your photos and export print-ready files for the front and back of the shirt. Everything runs in the browser, with no server.
 
-![Estampaí home screen](docs/home.png)
+![Estampaí home screen](docs/home.jpg)
 
 Type something like `Neo-brutalism vermelho com caveira, escrito "Memento mori"`, pick one of six designs and adjust it in the editor:
 
-![Estampaí editor](docs/preview.png)
+![Estampaí editor](docs/editor.jpg)
 
 ## Styles
 
@@ -14,25 +14,25 @@ Type something like `Neo-brutalism vermelho com caveira, escrito "Memento mori"`
 
 Six compositions with heavy typography, halftone images and solid color blocks.
 
-![The six neo-brutalism compositions](docs/neo-brutalism.png)
+![Neo-brutalism designs on shirts](docs/neo-brutalism.jpg)
 
 ### Streetwear
 
 Made for the back of the shirt: a tall serif or blackletter title, a statue, an angel or another figure, a script line across it and a small paragraph below. Five layouts, from a full back print to a small mark between the shoulders. *Emblem* sets the figure in a gothic arch, rays or a rose window; engraved figures take the accent color of the design. Suggested phrases come in four tones: serious, faith, English and funny.
 
-![Streetwear designs on oversized, washed, raglan and colored shirts](docs/streetwear.png)
+![Streetwear designs on oversized, washed, raglan and colored shirts](docs/streetwear.jpg)
 
 ### Text only
 
 Type a word or a sentence and it becomes the art. Six layouts share the same rules: one dominant element, two fonts and two colors at most, equal margins. The app only suggests layouts and typefaces that suit the length of the text, and the dictionary layout splits Portuguese words into syllables.
 
-![Text-only designs](docs/text-only.png)
+![Text-only designs on shirts](docs/text-only.jpg)
 
 ### Gothic
 
 Lettering grown from whatever word you type, with blades, roots and thorns, around a skull, a bat, a rose, a cross or an ankh. Three layouts, and suggested phrases in English, Latin or Portuguese that match each drawing.
 
-![Gothic designs](docs/gothic.png)
+![Gothic designs on shirts](docs/gothic.jpg)
 
 ### Retro
 
@@ -40,21 +40,33 @@ Two eras behind one button.
 
 **70s** — travel souvenirs: striped suns, landscapes, layered lettering and screen-print shading, with real Brazilian places as starting texts.
 
-![Retro designs from the 70s](docs/retro.png)
+![Retro designs from the 70s on shirts](docs/retro.jpg)
 
 **80s** — brush lettering, one giant word in a gradient, neon triangles, chrome titles and a sun over a grid, with mountains, palm trees, a skyline or a car on the horizon.
 
-![Retro designs from the 80s](docs/eighties.png)
+![Retro designs from the 80s on shirts](docs/eighties.jpg)
 
 ### Bootleg
 
 A 90s rap tee tribute: 1 to 5 photos with the background removed, a warped 3D name and a script phrase. The name can also be a worn varsity slab with a double outline, over a chiseled Roman phrase.
 
-![Bootleg style](docs/bootleg.png)
+The same photo with different names, colors and backgrounds:
+
+![Bootleg designs made from one photo](docs/bootleg.jpg)
 
 ### From scratch
 
 An empty shirt: add texts, images and icons as layers and arrange them.
+
+## Editing and preview
+
+Every piece is a layer. Select one or several, move and resize them, and see how far they can go:
+
+![Editing two layers together, with the art limit around them](docs/layers.jpg)
+
+Then see the shirt on a person in the street, with the light and folds of the photo on the print:
+
+![The same design on a person in the street](docs/look.jpg)
 
 ## Features
 

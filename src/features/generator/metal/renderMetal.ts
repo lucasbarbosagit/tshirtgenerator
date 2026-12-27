@@ -101,8 +101,16 @@ function printPlate(
   return `<mask id="${id}" maskUnits="userSpaceOnUse" ${area}>${image()}</mask><rect ${area} fill="${color}" mask="url(#${id})"/>`;
 }
 
-/** Miolo da rosa na prancha, em fracoes dela: sai na cor do letreiro. */
-const BLOOM = { x: 0.572, y: 0.229, rx: 0.289, ry: 0.232 };
+/** Contorno das petalas na prancha, em fracoes dela: saem na cor do letreiro. */
+const BLOOM =
+  ".270,0.131 .266,0.237 .303,0.270 .328,0.287 .325,0.300 .328,0.312 " +
+  ".340,0.321 .352,0.325 .351,0.338 .354,0.351 .371,0.360 .389,0.372 " +
+  ".405,0.379 .420,0.380 .437,0.376 .448,0.389 .464,0.403 .482,0.407 " +
+  ".495,0.407 .501,0.417 .504,0.426 .522,0.434 .538,0.455 .649,0.468 " +
+  ".699,0.436 .745,0.432 .781,0.414 .794,0.406 .804,0.388 .816,0.371 " +
+  ".822,0.355 .832,0.335 .836,0.306 .836,0.245 .855,0.237 .862,0.125 " +
+  ".836,0.087 .773,0.075 .773,0.037 .696,0.006 .618,-0.006 .526,-0.006 " +
+  ".448,0.007 .371,0.041 .306,0.085";
 
 /** Desenho central: recorte com contorno na cor do tecido. */
 function addSubject(k: Kit, area: Rect) {
@@ -129,7 +137,11 @@ function addSubject(k: Kit, area: Rect) {
   let art = silhouette(map, box, gap, undefined, shape, 3);
   const hasTwoInks = !isOwnPhoto && logo !== bone;
   if (hasTwoInks && subject === "rose") {
-    const bloom = `<ellipse cx="${f(box.x + BLOOM.x * w)}" cy="${f(box.y + BLOOM.y * h)}" rx="${f(BLOOM.rx * w)}" ry="${f(BLOOM.ry * h)}"`;
+    const points = BLOOM.split(" ").map((point) => {
+      const [x, y] = point.split(",").map(Number);
+      return `${f(box.x + x * w)},${f(box.y + y * h)}`;
+    });
+    const bloom = `<polygon points="${points.join(" ")}"`;
     art +=
       `<defs><mask id="rose-bloom">${bloom} fill="#fff"/></mask><mask id="rose-leaves"><rect x="${f(box.x)}" y="${f(box.y)}" width="${f(w)}" height="${f(h)}" fill="#fff"/>${bloom} fill="#000"/></mask></defs>` +
       `<g mask="url(#rose-leaves)">${print(bone)}</g><g mask="url(#rose-bloom)">${print(logo)}</g>`;
