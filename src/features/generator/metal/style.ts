@@ -23,12 +23,14 @@ import {
   METAL_PALETTES,
   METAL_PIN_KEYS,
   METAL_TEXT_LIMITS,
+  METAL_TONES,
   pickMetalCopy,
   pickMetalDesign,
   SIGILS,
   SUBJECTS,
   type MetalDesign,
   type MetalLayout,
+  type MetalTone,
   type SubjectId,
 } from "./design";
 import { renderMetal } from "./renderMetal";
@@ -52,7 +54,13 @@ const SUBJECT_WORDS: Vocabulary<SubjectId> = [
   ["bat", /\b(morcegos?|vampir[oa]s?)\b/],
   ["ankh", /\b(ankh|ansata|egito|egipci[oa]s?)\b/],
   ["cross", /\b(cruz(es)?|crucifixos?)\b/],
-  ["rose", /\b(rosas|uma rosa|flor(es)?|floral)\b/],
+  ["rose", /\b(rosas|(uma|com) rosa|flor(es)?|floral)\b/],
+];
+
+const TONE_WORDS: Vocabulary<MetalTone> = [
+  ["english", /\b(em |de )?ingles\b/],
+  ["latin", /\b(em |de )?latim\b/],
+  ["portuguese", /\b(em |de )?portugues\b/],
 ];
 
 /** Desenhos que sairam do estilo, em artes salvas. */
@@ -84,6 +92,7 @@ export const metalStyle: StyleModule<MetalDesign> = {
   revive: (raw, base) => ({
     band: text(raw.band, base.band, METAL_TEXT_LIMITS.band),
     verse: text(raw.verse, base.verse, METAL_TEXT_LIMITS.verse),
+    tone: oneOf(raw.tone, ids(METAL_TONES), base.tone),
     layout: oneOf(raw.layout, ids(METAL_LAYOUTS), base.layout),
     subject: oneOf(
       OLD_SUBJECTS[String(raw.subject)] ?? raw.subject,
@@ -110,16 +119,18 @@ export const metalStyle: StyleModule<MetalDesign> = {
 
   prompt: {
     colors: COLOR_WORDS,
-    words: [LAYOUT_WORDS, SUBJECT_WORDS],
+    words: [LAYOUT_WORDS, SUBJECT_WORDS, TONE_WORDS],
     titleField: "band",
     phraseField: "verse",
-    read: (request) => {
+    read: (request, { title }) => {
       const layout = find(request, LAYOUT_WORDS);
       const subject = find(request, SUBJECT_WORDS);
+      // Quem escreveu o texto nao precisa de sugestao.
+      const tone = title ? null : find(request, TONE_WORDS);
       const hasWings = /\basas?\b/.test(request);
       return {
         choices: {
-          ...onlyAsked({ layout, subject }),
+          ...onlyAsked({ layout, subject, tone }),
           ...(hasWings ? { wings: true } : {}),
         },
         pins: [...(subject ? ["subject"] : []), ...(layout ? ["layout"] : [])],
@@ -127,6 +138,7 @@ export const metalStyle: StyleModule<MetalDesign> = {
           labelOf(SUBJECTS, subject),
           hasWings && "Asas",
           labelOf(METAL_LAYOUTS, layout),
+          tone && `Frase: ${labelOf(METAL_TONES, tone)?.toLowerCase()}`,
         ],
         isSubjectKnown: subject !== null,
       };
@@ -150,7 +162,7 @@ export const metalStyle: StyleModule<MetalDesign> = {
       };
       return title
         ? design
-        : { ...design, ...pickMetalCopy(design.subject, seed) };
+        : { ...design, ...pickMetalCopy(design.subject, design.tone, seed) };
     },
   },
 };

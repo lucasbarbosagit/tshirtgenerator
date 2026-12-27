@@ -34,6 +34,14 @@ export const SIGILS = [
 ] as const;
 export type SigilId = (typeof SIGILS)[number]["id"];
 
+/** Lingua das frases sugeridas; a primeira e o padrao. */
+export const METAL_TONES = [
+  { id: "english", label: "Em inglês" },
+  { id: "latin", label: "Em latim" },
+  { id: "portuguese", label: "Em português" },
+] as const;
+export type MetalTone = (typeof METAL_TONES)[number]["id"];
+
 export const LOGO_FILLS = [
   { id: "solid", label: "Cheio" },
   { id: "outline", label: "Contorno" },
@@ -93,6 +101,7 @@ export const METAL_TEXT_LIMITS = { band: 14, verse: 60 };
 export interface MetalDesign {
   band: string;
   verse: string;
+  tone: MetalTone;
   layout: MetalLayout;
   subject: SubjectId;
   photoId: string | null;
@@ -120,56 +129,120 @@ interface MetalCopy {
   verse: string;
 }
 
-// Proverbios, liturgia e placas de cemiterio: o texto combina com o desenho.
-const COPY: Record<SubjectId, MetalCopy[]> = {
-  skull: [
-    // Inscricao na entrada da Capela dos Ossos, em Evora.
-    { band: "Ossário", verse: "Nós ossos que aqui estamos pelos vossos esperamos" },
-    { band: "Memento", verse: "Lembra que vai morrer" },
-    { band: "Cripta", verse: "Ao pó voltarás" },
-  ],
-  bat: [
-    { band: "Vigília", verse: "Das seis da tarde às seis da manhã" },
-    { band: "Noturno", verse: "Acorda quando o sol se põe" },
-    { band: "Caverna", verse: "Entrada proibida depois do anoitecer" },
-  ],
-  rose: [
-    { band: "Espinho", verse: "Não há rosa sem espinho" },
-    { band: "Velório", verse: "Flores, velas e silêncio" },
-    { band: "Luto", verse: "Missa de sétimo dia" },
-  ],
-  cross: [
-    { band: "Calvário", verse: "Cada um carrega a sua cruz" },
-    { band: "Réquiem", verse: "Dai-lhes, Senhor, o descanso eterno" },
-    { band: "Penitência", verse: "Por minha culpa, minha tão grande culpa" },
-  ],
-  ankh: [
-    { band: "Eterno", verse: "Ankh, a chave da vida" },
-    { band: "Necrópole", verse: "Vale dos Reis, Egito" },
-  ],
-};
+const copy = (band: string, verse: string): MetalCopy => ({ band, verse });
 
-export function pickMetalCopy(subject: SubjectId, seed: number): MetalCopy {
-  const options = COPY[subject];
+// Tudo serio e com fonte: Biblia, liturgia, epitafios, Poe, Stoker, Herrick,
+// Dickinson, Catulo e Horacio. O texto combina com o desenho.
+const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
+  english: {
+    skull: [
+      copy("Ossuary", "As you are now, so once was I"),
+      copy("Crypt", "Ashes to ashes, dust to dust"),
+      copy("Mortal", "Remember you must die"),
+    ],
+    bat: [
+      copy("Nocturne", "Darkness there and nothing more"),
+      copy("Nightfall", "Listen to them, the children of the night"),
+      copy("Blood moon", "The sun into darkness, the moon into blood"),
+    ],
+    rose: [
+      copy("Thorns", "No rose without a thorn"),
+      copy("Withered", "Gather ye rosebuds while ye may"),
+      copy("Mourning", "Because I could not stop for Death"),
+    ],
+    cross: [
+      copy("Golgotha", "The place of a skull"),
+      copy("Requiem", "Grant them eternal rest, O Lord"),
+      copy("Martyr", "Be thou faithful unto death"),
+    ],
+    ankh: [
+      copy("Eternal", "The key of life"),
+      copy("Necropolis", "Valley of the Kings, Egypt"),
+      copy("Afterlife", "The heart weighed against a feather"),
+    ],
+  },
+  latin: {
+    skull: [
+      copy("Memento mori", "Pulvis es et in pulverem reverteris"),
+      copy("Vanitas", "Vanitas vanitatum et omnia vanitas"),
+      copy("Mors", "Mors certa, hora incerta"),
+    ],
+    bat: [
+      copy("Tenebrae", "Lux in tenebris lucet"),
+      copy("Nox", "Nox est perpetua una dormienda"),
+    ],
+    rose: [
+      copy("Lacrimosa", "Lacrimosa dies illa"),
+      copy("Carpe diem", "Quam minimum credula postero"),
+    ],
+    cross: [
+      copy("Dies irae", "Solvet saeclum in favilla"),
+      copy("Requiem", "Requiem aeternam dona eis, Domine"),
+      copy("Mea culpa", "Mea culpa, mea maxima culpa"),
+    ],
+    ankh: [
+      copy("Aeternum", "In saecula saeculorum"),
+      copy("Vita aeterna", "Et vitam venturi saeculi"),
+    ],
+  },
+  portuguese: {
+    skull: [
+      // Inscricao na entrada da Capela dos Ossos, em Evora.
+      copy("Ossário", "Nós ossos que aqui estamos pelos vossos esperamos"),
+      copy("Memento", "Lembra que vai morrer"),
+      copy("Cripta", "Ao pó voltarás"),
+    ],
+    bat: [
+      copy("Vigília", "Vigiai, porque não sabeis a hora"),
+      copy("Trevas", "O sol se converterá em trevas"),
+    ],
+    rose: [
+      copy("Espinho", "Não há rosa sem espinho"),
+      copy("Luto", "Há tempo de chorar"),
+    ],
+    cross: [
+      copy("Calvário", "Cada um carrega a sua cruz"),
+      copy("Réquiem", "Dai-lhes, Senhor, o descanso eterno"),
+      copy("Penitência", "Por minha culpa, minha tão grande culpa"),
+    ],
+    ankh: [
+      copy("Eterno", "Ankh, a chave da vida"),
+      copy("Necrópole", "Vale dos Reis, Egito"),
+    ],
+  },
+};
+const ALL_COPY = Object.values(COPY).flatMap((tone) => Object.values(tone).flat());
+
+export function pickMetalCopy(
+  subject: SubjectId,
+  tone: MetalTone,
+  seed: number,
+): MetalCopy {
+  const options = COPY[tone][subject];
   return options[seed % options.length];
 }
 
 /** Troca so os textos que ainda sao sugestao; o que a pessoa escreveu fica. */
 export function followSubject(
-  current: MetalCopy,
+  current: MetalDesign,
   subject: SubjectId,
   seed: number,
 ): MetalCopy {
-  const next = pickMetalCopy(subject, seed);
-  const all = Object.values(COPY).flat();
+  const next = pickMetalCopy(subject, current.tone, seed);
+  const isOurs = (key: keyof MetalCopy) =>
+    ALL_COPY.some((item) => item[key] === current[key]);
   return {
-    band: all.some((copy) => copy.band === current.band)
-      ? next.band
-      : current.band,
-    verse: all.some((copy) => copy.verse === current.verse)
-      ? next.verse
-      : current.verse,
+    band: isOurs("band") ? next.band : current.band,
+    verse: isOurs("verse") ? next.verse : current.verse,
   };
+}
+
+/** Sugestao do tipo pedido; repetir o mesmo tipo traz a seguinte. */
+export function suggestMetalCopy(design: MetalDesign, tone: MetalTone) {
+  const shown = COPY[tone][design.subject].findIndex(
+    ({ band, verse }) => band === design.band && verse === design.verse,
+  );
+  return { tone, ...pickMetalCopy(design.subject, tone, shown + 1) };
 }
 
 export function pickMetalDesign(
@@ -197,12 +270,14 @@ export function pickMetalDesign(
     subject === "cross" || subject === "ankh"
       ? "halo"
       : pick(SIGILS.slice(0, 4)).id;
-  const copy = pickMetalCopy(subject, seed);
+  const tone = current?.tone ?? "english";
+  const suggested = pickMetalCopy(subject, tone, seed);
   const keepsText = current !== undefined && keep("text");
 
   return {
-    band: keepsText ? current.band : copy.band,
-    verse: keepsText ? current.verse : copy.verse,
+    band: keepsText ? current.band : suggested.band,
+    verse: keepsText ? current.verse : suggested.verse,
+    tone,
     layout,
     subject,
     photoId: current?.photoId ?? null,

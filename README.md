@@ -30,7 +30,7 @@ Type a word or a sentence and it becomes the art. Six layouts share the same rul
 
 ### Gothic
 
-Lettering grown from whatever word you type, with blades, roots and thorns, around a skull, a bat, a rose, a cross or an ankh. Three layouts, and suggested phrases that match each drawing.
+Lettering grown from whatever word you type, with blades, roots and thorns, around a skull, a bat, a rose, a cross or an ankh. Three layouts, and suggested phrases in English, Latin or Portuguese that match each drawing.
 
 ![Gothic designs](docs/gothic.png)
 

@@ -12,8 +12,10 @@ import {
   LOGO_FILLS,
   METAL_LAYOUTS,
   METAL_PALETTES,
+  METAL_TONES,
   SIGILS,
   SUBJECTS,
+  suggestMetalCopy,
   type MetalPinKey,
 } from "./design";
 
@@ -145,6 +147,16 @@ export function MetalText({ generator }: { generator: GeneratorController }) {
       }
     >
       <TextFields generator={generator} fields={["band", "verse"]} />
+      <OptionGroup
+        label="Sugerir frase"
+        columns={3}
+        options={toOptions(METAL_TONES)}
+        value={design.tone}
+        onChange={(tone) => patch(suggestMetalCopy(design, tone))}
+      />
+      <p className="hint">
+        Clique de novo para ver outra. “Gerar novo” segue o tipo escolhido.
+      </p>
       <OptionGroup
         label="Espinhos"
         columns={3}
