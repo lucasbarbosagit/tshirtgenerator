@@ -32,13 +32,13 @@ AI still has a place as a source of artwork: the two archangels, for example, we
 
 ### Neo-brutalism
 
-Six compositions with heavy typography, halftone images and solid color blocks.
+Seven compositions with heavy typography, halftone images and solid color blocks, including an old computer that shows the chosen image, or your own photo, on its screen.
 
 ![Neo-brutalism designs on shirts](docs/neo-brutalism.jpg)
 
 ### Streetwear
 
-Made for the back of the shirt: a tall serif or blackletter title, a statue, an angel or another figure, a script line across it and a small paragraph below. Five layouts, from a full back print to a small mark between the shoulders. *Emblem* sets the figure in a gothic arch, rays or a rose window; engraved figures take the accent color of the design. Suggested phrases come in four tones: serious, faith, English and funny.
+Made for the back of the shirt: a tall serif or blackletter title, a statue, an angel or another figure, a script line across it and a small paragraph below. Eight layouts, from a full back print to a small mark between the shoulders: letters in an arch around the figure, a title that echoes in outlines behind it, or titles standing on both sides of a sun. *Emblem* sets the figure in a gothic arch, rays or a rose window; engraved figures take the accent color of the design. Suggested phrases come in four tones: serious, faith, English and funny.
 
 ![Streetwear designs on oversized, washed, raglan and colored shirts](docs/streetwear.jpg)
 
@@ -58,7 +58,7 @@ Lettering grown from whatever word you type, with blades, roots and thorns, or s
 
 Two eras behind one button.
 
-**70s** — travel souvenirs: striped suns, landscapes, layered lettering and screen-print shading, with real Brazilian places as starting texts.
+**70s** — vintage cars in front of a striped sunset and travel souvenirs: landscapes, layered lettering and screen-print shading, with real Brazilian places as starting texts.
 
 ![Retro designs from the 70s on shirts](docs/retro.jpg)
 
