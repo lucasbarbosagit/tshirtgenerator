@@ -17,7 +17,7 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 - [ ] **Look feminino**: frente e costas, nas mesmas camisetas (preta, branca, lavada, oversized lavada). A mesma modelo, pose e fundo em todas; só a camiseta muda.
 - [ ] **Look oversized preta e oversized branca**, frente e costas, com a mesma pose e o mesmo fundo das atuais. Hoje aparece a normal com um aviso.
 - [ ] **Outros arcanjos**: duas versões alinhadas de cada, a completa sem título e a só com o personagem, no maior tamanho possível.
-- [ ] **Referências para os Anos 80** (a primeira, do carro com pôr do sol, já virou composição em Anos 70).
+- [ ] **Fotos de fundo para o Cartão-postal dos Anos 80** (letras grandes como janelas): 4 a 6 paisagens coloridas em pé, sem texto. Praia com prédios, lancha, flamingo, pôr do sol com coqueiro.
 - [ ] **Garotas estilo anime gótico**: personagens feitas por IA, em traço preto e branco, fundo liso, sem texto, com aparência adulta. O gerador faz letra, asas e cor.
 
 ## Para fazer
@@ -32,7 +32,8 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 - [ ] Interface: ferramentas mais simples. No celular a camiseta já fica fixa; falta testar em aparelho de verdade.
 - [ ] Layouts novos dentro de cada estilo, sem perder a cara dele, começando pelo Neo-brutalismo. Primeiro com regras e embaralhando; com IA só mais para frente.
 - [ ] Refinar estilo por estilo, começando pelo Neo-brutalismo (Eco, Vertical e Alerta são os mais fracos).
-- [ ] Anos 70 e Anos 80: o Lucas ainda não usaria a maioria. Rever os dois juntos com ele.
+- [ ] Anos 70: o Lucas ainda não usaria a maioria. Rever com ele.
+- [ ] Anos 80: Triângulo e Noite neon entraram em 28/12/2026; falta a opinião dele. Depois: Objetos (fita, rádio) e Cartão-postal.
 - [ ] Poucas fontes, bem escolhidas, para cada estilo.
 
 ## Antes de vender

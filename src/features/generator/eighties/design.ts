@@ -3,23 +3,23 @@ import { createRandom } from "../random";
 import { type PartEdit } from "../types";
 
 export const EIGHTIES_LAYOUTS = [
-  { id: "collage", label: "Colagem" },
+  { id: "triangle", label: "Triângulo" },
+  { id: "night", label: "Noite neon" },
   { id: "horizon", label: "Horizonte" },
-  { id: "sign", label: "Letreiro" },
-  { id: "brush", label: "Pincel" },
+  { id: "collage", label: "Colagem" },
 ] as const;
 export type EightiesLayout = (typeof EIGHTIES_LAYOUTS)[number]["id"];
 
-/** O que aparece na linha do horizonte. */
+/** O que aparece na linha do horizonte, no Horizonte e na Noite neon. */
 export const SKYLINES = [
   { id: "mountains", label: "Montanhas" },
   { id: "palms", label: "Palmeiras" },
   { id: "city", label: "Cidade" },
-  { id: "car", label: "Carro" },
 ] as const;
 export type SkylineId = (typeof SKYLINES)[number]["id"];
 
 export const EIGHTIES_FONTS = [
+  { id: "script", label: "Cursiva" },
   { id: "racing", label: "Corrida" },
   { id: "marker", label: "Pincel" },
   { id: "tubes", label: "Neon" },
@@ -101,7 +101,7 @@ const copy = (opener: string, link: string, big: string): EightiesTexts => ({
 });
 
 // Lidas de uma vez, na ordem: pincel, linha pequena, palavra grande.
-const COPY: EightiesTexts[] = [
+const PHRASES: EightiesTexts[] = [
   copy("Saudade", "dos anos", "80"),
   copy("Rebobine", "antes de", "Devolver"),
   copy("Verão", "de", "1985"),
@@ -112,7 +112,29 @@ const COPY: EightiesTexts[] = [
   copy("Baile", "de sábado", "1987"),
 ];
 
-export const pickEightiesCopy = (turn: number) => COPY[turn % COPY.length];
+// Lugar e ano: a palavra grande se le sozinha e a linha fecha embaixo.
+const PLACES: EightiesTexts[] = [
+  copy("Verão", "de 1986", "Copacabana"),
+  copy("Férias", "de 1984", "Guarujá"),
+  copy("Verão", "de 1987", "Floripa"),
+  copy("Férias", "de 1985", "Ubatuba"),
+  copy("Verão", "de 1989", "Ipanema"),
+  copy("Carnaval", "de 1985", "Salvador"),
+  copy("Verão", "de 1988", "Búzios"),
+  copy("Férias", "de 1986", "Maresias"),
+  copy("Verão", "de 1984", "Fortaleza"),
+  copy("Férias", "de 1987", "Recife"),
+];
+const COPY = [...PHRASES, ...PLACES];
+
+/** Os cartoes de praia pedem um lugar; os outros, a frase que termina na palavra. */
+const getCopies = (layout: EightiesLayout) =>
+  layout === "triangle" || layout === "night" ? PLACES : PHRASES;
+
+export const pickEightiesCopy = (turn: number, layout: EightiesLayout) => {
+  const copies = getCopies(layout);
+  return copies[turn % copies.length];
+};
 
 /** Texto escrito pela pessoa: a sobra da sugestao antiga sai junto. */
 export function replaceBig(current: EightiesTexts, big: string): EightiesTexts {
@@ -122,16 +144,33 @@ export function replaceBig(current: EightiesTexts, big: string): EightiesTexts {
   return { big, opener: drop("opener"), link: drop("link") };
 }
 
-/** Os tubos de neon somem em palavra comprida: ali a letra e cheia. */
-export const getFittingEightiesFonts = (
-  big: string,
+/** Nos cartoes de praia o nome e assinado; nos outros ele e um bloco. */
+export const getFittingEightiesFont = (layout: EightiesLayout): EightiesFont =>
+  layout === "triangle" || layout === "night" ? "script" : "racing";
+
+/** Troca de composicao no painel: texto e letra acompanham, se nao estao fixos. */
+export function followLayout(
+  design: EightiesDesign,
   layout: EightiesLayout,
-): EightiesFont[] =>
-  layout === "sign"
-    ? [big.length <= 7 ? "tubes" : "racing"]
-    : layout === "brush"
-      ? ["marker"]
-      : ["racing"];
+  seed: number,
+): Partial<EightiesDesign> {
+  const isOurs = COPY.some(
+    (item) =>
+      item.big === design.big &&
+      item.opener === design.opener &&
+      item.link === design.link,
+  );
+  const isFitting = getCopies(layout).some((item) => item.big === design.big);
+  return {
+    layout,
+    ...(design.pinned.includes("font")
+      ? {}
+      : { font: getFittingEightiesFont(layout) }),
+    ...(design.pinned.includes("text") || !isOurs || isFitting
+      ? {}
+      : pickEightiesCopy(seed, layout)),
+  };
+}
 
 export function pickEightiesDesign(
   seed: number,
@@ -144,14 +183,14 @@ export function pickEightiesDesign(
     items[Math.floor(roll * items.length)];
   const keep = (key: EightiesPinKey) => current?.pinned.includes(key) ?? false;
 
-  const texts =
-    current && keep("text")
-      ? current
-      : pickEightiesCopy(Math.floor(rolls[0] * COPY.length));
   const layout =
     current && keep("layout")
       ? current.layout
       : pick(EIGHTIES_LAYOUTS, rolls[1]).id;
+  const texts =
+    current && keep("text")
+      ? current
+      : pickEightiesCopy(Math.floor(rolls[0] * 9973), layout);
   return {
     opener: texts.opener,
     link: texts.link,
@@ -167,7 +206,7 @@ export function pickEightiesDesign(
     font:
       current && keep("font")
         ? current.font
-        : getFittingEightiesFonts(texts.big, layout)[0],
+        : getFittingEightiesFont(layout),
     wear: current?.wear ?? 0,
     pinned: current?.pinned ?? [],
     offsets: {},

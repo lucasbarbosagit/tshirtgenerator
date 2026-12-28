@@ -17,7 +17,7 @@ import {
   EIGHTIES_PIN_KEYS,
   EIGHTIES_TEXT_LIMITS,
   getEightiesPalette,
-  getFittingEightiesFonts,
+  getFittingEightiesFont,
   pickEightiesCopy,
   pickEightiesDesign,
   replaceBig,
@@ -36,16 +36,21 @@ const COLOR_WORDS: Vocabulary = [
   ["beach", /\b(coral|turquesa|salmao)\b/],
 ];
 
+// Composicoes que sairam: a arte salva abre na que ficou mais perto.
+const OLD_LAYOUTS: Record<string, EightiesLayout> = {
+  sign: "triangle",
+  brush: "collage",
+};
+
 const LAYOUT_WORDS: Vocabulary<EightiesLayout> = [
-  ["sign", /\b(letreiros?|tubos?|triangulos?)\b/],
-  ["brush", /\b(pincel|pinceladas?|(so|somente|apenas) (o |um )?(texto|letras?|frases?))\b/],
+  ["night", /\b(carros?|carrao|automove(l|is)|esportivos?|neon|noites?|noturn[oa]s?)\b/],
+  ["triangle", /\b(triangulos?|praias?|tropical|surfe?|litoral)\b/],
   ["horizon", /\b(horizonte|grade|sol)\b/],
   ["collage", /\b(colagem|confetes?)\b/],
 ];
 
 const SKYLINE_WORDS: Vocabulary<SkylineId> = [
-  ["car", /\b(carros?|carrao|corrida|automove(l|is))\b/],
-  ["palms", /\b(palmeiras?|coqueiros?|praias?|tropical)\b/],
+  ["palms", /\b(palmeiras?|coqueiros?)\b/],
   ["city", /\b(cidades?|predios?|urban[oa]s?)\b/],
   ["mountains", /\b(montanhas?|serras?|picos?)\b/],
 ];
@@ -85,7 +90,11 @@ export const eightiesStyle: StyleModule<EightiesDesign> = {
     opener: text(raw.opener, base.opener, EIGHTIES_TEXT_LIMITS.opener),
     link: text(raw.link, base.link, EIGHTIES_TEXT_LIMITS.link),
     big: text(raw.big, base.big, EIGHTIES_TEXT_LIMITS.big),
-    layout: oneOf(raw.layout, ids(EIGHTIES_LAYOUTS), base.layout),
+    layout: oneOf(
+      OLD_LAYOUTS[String(raw.layout)] ?? raw.layout,
+      ids(EIGHTIES_LAYOUTS),
+      base.layout,
+    ),
     skyline: oneOf(raw.skyline, ids(SKYLINES), base.skyline),
     photoId: revivePhotoId(raw.photoId),
     palette: reviveColor(raw.palette, EIGHTIES_PALETTES, base.palette),
@@ -110,8 +119,9 @@ export const eightiesStyle: StyleModule<EightiesDesign> = {
     phraseField: "opener",
     read: (request) => {
       const skyline = find(request, SKYLINE_WORDS);
+      const asked = find(request, LAYOUT_WORDS);
       // Quem citou um desenho quer ve-lo em todas as opcoes.
-      const layout = skyline ? "horizon" : find(request, LAYOUT_WORDS);
+      const layout = skyline && asked !== "night" ? "horizon" : asked;
       return {
         choices: onlyAsked({ layout, skyline }),
         pins: [...(layout ? ["layout"] : []), ...(skyline ? ["skyline"] : [])],
@@ -119,15 +129,15 @@ export const eightiesStyle: StyleModule<EightiesDesign> = {
           labelOf(SKYLINES, skyline),
           skyline ? null : labelOf(EIGHTIES_LAYOUTS, layout),
         ],
-        isSubjectKnown: skyline !== null,
+        isSubjectKnown: skyline !== null || layout === "night",
       };
     },
     compose: (base, wish, { seed, turn, at, standOut }) => {
       const { title, phrase, color, choices, pins } = wish;
+      const layout = choices.layout ?? at(EIGHTIES_LAYOUTS).id;
       const texts = title
         ? { big: title, opener: phrase ?? "", link: "" }
-        : pickEightiesCopy(turn);
-      const layout = choices.layout ?? at(EIGHTIES_LAYOUTS).id;
+        : pickEightiesCopy(turn, layout);
       return {
         ...pickEightiesDesign(seed, base),
         ...texts,
@@ -136,7 +146,7 @@ export const eightiesStyle: StyleModule<EightiesDesign> = {
           choices.skyline ??
           SKYLINES[Math.floor(turn / EIGHTIES_LAYOUTS.length) % SKYLINES.length]
             .id,
-        font: getFittingEightiesFonts(texts.big, layout)[0],
+        font: getFittingEightiesFont(layout),
         palette: color ?? at(standOut(EIGHTIES_PALETTES)).id,
         pinned: revivePins(pins, EIGHTIES_PIN_KEYS),
       };

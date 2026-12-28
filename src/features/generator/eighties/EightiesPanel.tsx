@@ -10,7 +10,9 @@ import {
   EIGHTIES_FONTS,
   EIGHTIES_LAYOUTS,
   EIGHTIES_PALETTES,
+  followLayout,
   SKYLINES,
+  type EightiesLayout,
   type EightiesPinKey,
 } from "./design";
 
@@ -37,6 +39,9 @@ export function EightiesArt({
     />
   );
 
+  const follow = (layout: EightiesLayout) =>
+    followLayout(design, layout, generator.state.seed);
+
   return (
     <>
       <Section title="Visual">
@@ -45,7 +50,8 @@ export function EightiesArt({
           options={EIGHTIES_LAYOUTS}
           value={design.layout}
           action={pin("layout", "composição")}
-          onChange={(layout) => patch({ layout }, { pin: "layout" })}
+          follow={follow}
+          onChange={(layout) => patch(follow(layout), { pin: "layout" })}
         />
         <FontPicker
           label="Letra da palavra grande"
@@ -62,7 +68,7 @@ export function EightiesArt({
           onChange={(palette, tag) => patch({ palette }, { pin: "palette", tag })}
         />
       </Section>
-      {design.layout === "horizon" && (
+      {(design.layout === "horizon" || design.layout === "night") && (
         <Section title="Horizonte">
           <OptionGroup
             label="Desenho"
@@ -71,12 +77,16 @@ export function EightiesArt({
             action={pin("skyline", "desenho")}
             onChange={(skyline) => patch({ skyline }, { pin: "skyline" })}
           />
-          <PhotoPicker
-            photoId={design.photoId}
-            onMessage={onMessage}
-            onChange={(photoId) => patch({ photoId })}
-          />
-          <p className="hint">A foto entra no lugar do sol.</p>
+          {design.layout === "horizon" && (
+            <>
+              <PhotoPicker
+                photoId={design.photoId}
+                onMessage={onMessage}
+                onChange={(photoId) => patch({ photoId })}
+              />
+              <p className="hint">A foto entra no lugar do sol.</p>
+            </>
+          )}
         </Section>
       )}
       <Section title="Acabamento">

@@ -50,9 +50,9 @@ export const HOME_STYLES: HomeStyle[] = [
   {
     id: "eighties",
     name: "Anos 80",
-    about: "Neon, cromado e pôr do sol",
+    about: "Carro neon, coqueiros, cromado e pôr do sol",
     prompt: "retrô anos 80",
-    example: { prompt: "Retrô anos 80 colorido, escrito “80” e “Saudade dos”, colagem", seed: 40000 },
+    example: { prompt: "Retrô anos 80 colorido com carro, escrito “Copacabana” e “Verão de 1986”", seed: 40000 },
   },
   {
     id: "bootleg",

@@ -1,6 +1,7 @@
 import { mixColors } from "../customColor";
 import { type SkylineId } from "./design";
-import { car, palmTree, type DrawingInks } from "./drawings";
+import { coconutPalm, palmTones } from "./coast";
+import { type DrawingInks } from "./drawings";
 
 // O horizonte tem sempre dois planos: o de tras, chapado e mais claro, como
 // coberto pela luz do sol, e o da frente, escuro e com detalhes.
@@ -182,6 +183,10 @@ function farHills(y: number, color: string) {
   return `<path d="${shape([[LEFT, y], ...tops.map(([x, h]): Point => [x, y - h]), [RIGHT, y]])}" fill="${color}"/>`;
 }
 
+/** So os morros ao longe, quando os coqueiros ja estao na frente. */
+export const drawHills = (y: number, { shade, hot }: SkylineInks) =>
+  farHills(y, mixColors(shade, hot, 0.72));
+
 export function drawSkyline(
   id: SkylineId,
   y: number,
@@ -200,15 +205,15 @@ export function drawSkyline(
         peak(128, y, 48, 42, inks) +
         peak(270, y, 56, 46, inks)
       );
-    case "car":
-      return farCity(y, haze, random) + car(y, inks);
-    case "palms":
+    case "palms": {
+      const tones = palmTones(inks.cool, inks.hot, inks.shade);
       return (
         farHills(y, haze) +
-        palmTree(58, y + 4, 176, 22, inks.shade, inks.hot) +
-        palmTree(306, y + 4, 98, 10, inks.shade, inks.hot) +
-        palmTree(346, y + 4, 142, -20, inks.shade, inks.hot)
+        coconutPalm(70, y + 4, 176, 26, tones, random) +
+        coconutPalm(300, y + 4, 104, 10, tones, random) +
+        coconutPalm(344, y + 4, 150, -22, tones, random)
       );
+    }
   }
 }
 

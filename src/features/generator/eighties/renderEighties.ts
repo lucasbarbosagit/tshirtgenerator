@@ -13,13 +13,20 @@ import {
   type EightiesPalette,
 } from "./design";
 import {
-  brushStroke,
   gridFloor,
-  palmTree,
   shard,
   zigzag,
 } from "./drawings";
-import { drawSky, drawSkyline, sparkle } from "./skyline";
+import { drawHills, drawSky, drawSkyline, sparkle } from "./skyline";
+import {
+  coconutPalm,
+  gulls,
+  palmTones,
+  SPORT_RATIO,
+  sportCar,
+  waterLights,
+  wetRoad,
+} from "./coast";
 
 // Regras do estilo: uma palavra gigante manda; a de pincel sobe inclinada por
 // cima dela e a linha pequena costura as duas. Tudo com a mesma sombra solida.
@@ -32,6 +39,8 @@ interface Kit {
   big: string;
   /** Pincel e linha pequena juntos, como digitados: a cursiva pede minusculas. */
   lead: string;
+  /** Cor do nome assinado. */
+  ink: string;
   brand: string;
   inks: EightiesPalette;
   font: LetterId;
@@ -51,6 +60,8 @@ interface Word {
   path: string;
   width: number;
   height: number;
+  /** Quanto as pernas (g, p, j) descem abaixo da linha. */
+  drop: number;
 }
 
 /**
@@ -73,6 +84,7 @@ function setWord(
     path: drawText(setting, 0, -setting.top * scaleY, scaleX, scaleY),
     width: inkWidth(setting) * scaleX,
     height: ink * scaleY,
+    drop: Math.max(0, setting.bottom * scaleY),
   };
 }
 
@@ -83,7 +95,8 @@ function solid(
   shade: string,
   { depth = 9, outline = 5 } = {},
 ) {
-  const steps = Math.max(2, Math.round(depth / 2));
+  // Passos curtos: no tamanho de impressao os degraus apareceriam.
+  const steps = Math.max(2, Math.round(depth / 0.7));
   let side = "";
   for (let i = steps; i >= 0; i -= 1) {
     const shift = (depth * i) / steps;
@@ -225,7 +238,6 @@ const shadeOn = (k: Kit) =>
 function horizon(k: Kit) {
   const { hot, cool, fade, shade } = k.inks;
   const inks = { hot, cool, shade, glow: "#ffe14d" };
-  const isCar = k.design.skyline === "car";
   const horizonY = 262;
   const [cy, r] = [156, 132];
   const disc = { x: CENTER - r, y: cy - r, w: r * 2, h: r * 2 };
@@ -262,14 +274,12 @@ function horizon(k: Kit) {
   k.add(
     "skyline",
     "Horizonte",
-    isCar
-      ? { x: 14, y: horizonY - 80, w: 372, h: 126 }
-      : { x: 14, y: horizonY - 124, w: 372, h: 128 },
+    { x: 14, y: horizonY - 124, w: 372, h: 128 },
     drawSkyline(k.design.skyline, horizonY, inks, k.random),
   );
 
-  const big = setWord(k.big, k.font, 358, isCar ? 74 : 104, { stretch: 1.5 });
-  const bigY = (isCar ? 398 : 362) - big.height / 2;
+  const big = setWord(k.big, k.font, 358, 104, { stretch: 1.5 });
+  const bigY = 362 - big.height / 2;
   const edge = `<path d="${big.path}" fill="none" stroke="${fade[0]}" stroke-width="1.6"/>`;
   addWord(
     k,
@@ -286,84 +296,162 @@ function horizon(k: Kit) {
   addBrand(k);
 }
 
-/** Letreiro de neon: triangulo de tubos, coqueiros e o nome atravessado. */
-function sign(k: Kit) {
+/** Nome assinado por cima do desenho, com a linha que o completa. */
+function addSignature(k: Kit, middle: number, height: number) {
+  const tilt = -8;
+  const { cool, hot } = k.inks;
+  const shade = shadeOn(k);
+  const big = setWord(k.big, k.font, 370, height, { stretch: 1.12 });
+  const y = middle - big.height / 2;
+  addWord(k, "big", big, y, solid(big, k.ink, shade, { depth: 11, outline: 10 }), {
+    tilt,
+    x: CENTER - 4 - big.width / 2,
+  });
+  const line = [k.opener, k.link].filter(Boolean).join(" ");
+  if (!line) return;
+  // "Verao de 1986" fecha embaixo; "Saudade dos anos" precisa vir antes.
+  const isClosing = !k.link || /\d/.test(k.link);
+  const word = setWord(line, "grotesk", 214, 14, { tracking: 170 });
+  // A linha sobe para junto do nome quando nenhuma perna passa por ali.
+  const hasTail = /[gjpqyçf]/.test(k.big.slice(Math.ceil(k.big.length * 0.25)));
+  const rise = (Math.sin((-tilt * Math.PI) / 180) * big.width) / 2;
+  const lineY = isClosing
+    ? y + big.height - (hasTail ? 0 : big.drop) + 17 - rise * 0.35
+    : y - rise * 0.2 - word.height - 16;
+  const x = CENTER - word.width / 2 + (isClosing ? 34 : -34);
+  const [w, h] = [word.width, word.height];
+  // Tarja reta: o contorno das letras soltas ficaria todo ondulado.
+  const plate = `<path d="M-9 -8H${f(w + 14)}L${f(w + 9)} ${f(h + 8)}H-14z" fill="${shade}"/>`;
+  k.add(
+    "opener",
+    "Linha pequena",
+    { x: x - 6, y: lineY - 8, w: word.width + 12, h: word.height + 22 },
+    `<g transform="translate(${f(x)},${f(lineY)}) rotate(${tilt},${f(word.width / 2)},0)">${plate}<path d="${word.path}" fill="${cool}"/>${
+      isClosing
+        ? `<path d="M-14 ${f(h + 13)}L${f(w + 9)} ${f(h + 10)}L${f(w * 0.3)} ${f(h + 16)}z" fill="${hot}"/>`
+        : ""
+    }</g>`,
+    ["opener", "link"],
+  );
+}
+
+/** Triangulo de ponta para baixo com o por do sol; coqueiros saem por cima. */
+function triangle(k: Kit) {
   const { hot, cool, fade, shade } = k.inks;
-  const tubes = [hot, fade[2], cool]
-    .map((color, i) => {
-      const inset = i * 15;
-      return `<path d="M200 ${f(18 + inset * 1.9)}L${f(374 - inset * 1.72)} ${f(340 - inset)}H${f(26 + inset * 1.72)}z" fill="${i === 0 ? shade : "none"}" stroke="${color}" stroke-width="6" stroke-linejoin="round"/>`;
-    })
-    .join("");
+  const [top, tip, half] = [112, 434, 172];
+  const outline = (grow: number) =>
+    `M${f(CENTER - half - grow * 1.9)} ${f(top - grow)}H${f(CENTER + half + grow * 1.9)}L${CENTER} ${f(tip + grow * 2.1)}z`;
+  const isMirrored = k.random() < 0.5;
+  const side = isMirrored ? -1 : 1;
+  const sea = 292;
+  const [sunX, sunY, sunR] = [CENTER + side * 34, 232, 88];
+
   k.add(
     "shapes",
     "Triângulo",
-    { x: 23, y: 15, w: 354, h: 328 },
-    tubes,
+    { x: 4, y: top - 12, w: 392, h: 352 },
+    `<path d="${outline(0)}" transform="translate(${-side * 13},11)" fill="none" stroke="${cool}" stroke-width="4"/>` +
+      `<path d="${outline(5)}" fill="${shade}"/><path d="${outline(0)}" fill="url(#e80Dusk)"/>`,
   );
+  const inside = `<defs><clipPath id="e80Tri"><path d="${outline(0)}"/></clipPath></defs>`;
+  const clouds = [
+    [30, 138, 96], [58, 146, 60], [286, 156, 92], [262, 164, 60], [44, 196, 70], [300, 206, 60],
+  ]
+    .map(([x, y, w]) => `M${x} ${y}h${w}`)
+    .join("");
+  k.add(
+    "sun",
+    "Pôr do sol",
+    { x: 28, y: top, w: 344, h: tip - top },
+    `${inside}<g clip-path="url(#e80Tri)">${stripedSun(sunX, sunY, sunR, "url(#e80Sun)", "e80Bars")}` +
+      `<path d="${clouds}" stroke="#fff2d8" stroke-width="3" stroke-linecap="round" fill="none"/>` +
+      `<rect x="0" y="${sea}" width="400" height="160" fill="${shade}"/>` +
+      waterLights({ x: 60, y: sea, w: 280, h: 140 }, [hot, cool, fade[2]], k.random) +
+      `</g>`,
+  );
+  const tones = palmTones(cool, fade[2], shade);
+  const px = (x: number) => CENTER + side * (x - CENTER);
   k.add(
     "palms",
-    "Palmeiras",
-    { x: 118, y: 120, w: 164, h: 150 },
-    palmTree(186, 268, 142, -16, shade, fade[1]) +
-      palmTree(214, 268, 104, 20, shade, fade[1]),
+    "Coqueiros",
+    { x: 30, y: 6, w: 340, h: 310 },
+    `<path d="M${f(px(78))} 306Q${f(px(110))} 276 ${f(px(170))} 284T${f(px(262))} 306z" fill="${shade}"/>` +
+      coconutPalm(px(152), 298, 158, side * 62, tones, k.random) +
+      coconutPalm(px(140), 300, 212, side * -18, tones, k.random) +
+      gulls([[px(292), 84, 11], [px(318), 70, 8], [px(270), 66, 6]], hot),
   );
-  const big = setWord(k.big, k.font, 376, 104, { stretch: 1.25, tracking: 12 });
-  const bigY = 346 - big.height / 2;
-  const plate = `<path d="${big.path}" fill="${shadeOn(k)}" stroke="${shadeOn(k)}" stroke-width="15" stroke-linejoin="round"/>`;
-  addWord(k, "big", big, bigY, `${plate}<path d="${big.path}" fill="${k.fade}"/>`, {
-    tilt: 0,
-  });
-  addLead(k, bigY, 60);
-  addBrand(k, Math.max(412, bigY + big.height + 26));
+  addSignature(k, 300, 132);
+  addBrand(k);
 }
 
-/** So letra: duas linhas de pincel sobre pinceladas coloridas. */
-function brush(k: Kit) {
-  const { hot, cool, fade } = k.inks;
-  const opener = k.opener ? setWord(k.opener, "marker", 350, 120, { stretch: 1.35 }) : null;
-  const big = setWord(k.big, k.font, 336, 160, { stretch: 1.7 });
-  const link = k.link
-    ? setWord(k.link, "grotesk", 210, 17, { tracking: 120 })
-    : null;
-  const gap = link ? 46 : 20;
-  const total = (opener ? opener.height + gap : 0) + big.height;
-  const top = Math.max(44, 232 - total / 2);
-  const bigY = top + total - big.height;
-  const strokes = [
-    [44, bigY - 12, 344, fade[2]],
-    [8, bigY + big.height * 0.36, 380, cool],
-    [16, bigY + big.height * 0.74 + 8, 340, hot],
-  ] as const;
+/** Orla a noite: sol, predios, coqueiros e o esportivo com o nome na frente. */
+function night(k: Kit) {
+  const { hot, cool, fade, shade } = k.inks;
+  const inks = { hot, cool, shade, glow: "#ffe14d" };
+  const horizonY = 218;
+  const [sunY, sunR] = [134, 122];
+  const side = k.random() < 0.5 ? -1 : 1;
   k.add(
-    "shapes",
-    "Pinceladas",
-    { x: 12, y: bigY - 14, w: 378, h: big.height + 40 },
-    `<g transform="rotate(${TILT},200,${f(bigY + big.height / 2)})">${strokes
-      .map(([x, y, length, color]) =>
-        brushStroke(x, y, length, big.height * 0.28 + 4, color, k.random),
-      )
-      .join("")}</g>`,
+    "sun",
+    "Sol",
+    { x: CENTER - sunR, y: sunY - sunR, w: sunR * 2, h: horizonY - sunY + sunR },
+    `<defs><clipPath id="e80Sky"><rect x="0" y="0" width="400" height="${horizonY}"/></clipPath></defs><g clip-path="url(#e80Sky)">${stripedSun(CENTER, sunY, sunR, "url(#e80Sun)", "e80Bars")}</g>`,
   );
-  if (opener) {
-    addWord(k, "opener", opener, top, solid(opener, hot, shadeOn(k), { depth: 8 }));
-  }
-  if (link) {
-    const y = bigY - 31;
-    addWord(k, "link", link, y, solid(link, cool, shadeOn(k), { depth: 2, outline: 7 }), {
-      x: CENTER - link.width / 2 + 20,
-    });
-  }
-  const light = k.isLight ? "#ffffff" : "#fff6e6";
-  addWord(k, "big", big, bigY, solid(big, light, shadeOn(k), { depth: 11, outline: 9 }));
-  addBrand(k, Math.min(462, top + total + 46));
+  k.add(
+    "skyline",
+    "Horizonte",
+    { x: 14, y: horizonY - 124, w: 372, h: 126 },
+    k.design.skyline === "palms"
+      ? drawHills(horizonY, inks)
+      : drawSkyline(k.design.skyline, horizonY, inks, k.random),
+  );
+  k.add(
+    "floor",
+    "Água",
+    { x: 10, y: horizonY, w: 380, h: 140 },
+    `<path d="M14 ${horizonY}H386" stroke="${cool}" stroke-width="2.4"/>` +
+      waterLights({ x: 12, y: horizonY + 2, w: 376, h: 112 }, [hot, cool, fade[2]], k.random),
+  );
+  const w = 296;
+  const car = { x: CENTER - w / 2, y: 331 - w / SPORT_RATIO, w, h: w / SPORT_RATIO };
+  k.add(
+    "road",
+    "Asfalto",
+    { x: 12, y: 302, w: 376, h: 48 },
+    wetRoad(CENTER, 325, 188, shade, [hot, cool]),
+  );
+  const tones = palmTones(cool, fade[2], shade);
+  k.add(
+    "palms",
+    "Coqueiros",
+    { x: 4, y: 16, w: 392, h: 308 },
+    coconutPalm(CENTER - side * 160, 321, 218, side * 52, tones, k.random, 78) +
+      coconutPalm(CENTER + side * 164, 319, 156, side * -34, tones, k.random, 60),
+  );
+  const lamp = { x: car.x + w * 0.305, y: car.y + car.h * 0.69 };
+  k.add(
+    "car",
+    "Carro",
+    car,
+    `<g${side < 0 ? ' transform="translate(400,0) scale(-1,1)"' : ""}>${sportCar(car, { paint: "url(#e80Paint)", gloss: mixColors(hot, "#ffffff", 0.78), shade })}${sparkle(lamp.x, lamp.y, 22, "#ffffff")}${sparkle(car.x + 9, car.y + car.h * 0.53, 13, "#ffffff")}</g>`,
+  );
+  addSignature(k, 362, 112);
+  addBrand(k, 467);
 }
+
+/** A cursiva nao se liga em maiusculas: "RIO" vira "Rio". */
+const toSignature = (text: string, font: LetterId) =>
+  font !== "script"
+    ? text.toUpperCase()
+    : text.length > 2 && text === text.toUpperCase()
+      ? text.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (letter) => letter.toUpperCase())
+      : text;
 
 const COMPOSERS: Record<EightiesLayout, (kit: Kit) => void> = {
   collage,
   horizon,
-  sign,
-  brush,
+  triangle,
+  night,
 };
 
 const gradient = (id: string, stops: [number, string][]) =>
@@ -396,13 +484,22 @@ export function renderEighties(
     [0.53, inks.shade],
     [0.66, inks.hot],
     [1, "#ffe9b0"],
+  ])}${gradient("e80Dusk", [
+    [0, mixColors(inks.hot, inks.shade, 0.3)],
+    [0.3, fade[0]],
+    [0.6, fade[1]],
+  ])}${gradient("e80Paint", [
+    [0.1, inks.hot],
+    [0.5, inks.hot],
+    [1, inks.cool],
   ])}</defs>`;
 
   COMPOSERS[design.layout]({
     opener: design.opener.trim().toUpperCase(),
     link: design.link.trim().toUpperCase(),
     lead: [design.opener.trim(), design.link.trim()].filter(Boolean).join(" "),
-    big: design.big.trim().toUpperCase() || "80",
+    big: toSignature(design.big.trim() || "80", design.font),
+    ink: inks.hot,
     brand: brand.trim().toUpperCase(),
     inks,
     font: design.font,

@@ -62,7 +62,7 @@ Two eras behind one button.
 
 ![Retro designs from the 70s on shirts](docs/retro.jpg)
 
-**80s** — brush lettering, one giant word in a gradient, neon triangles, chrome titles and a sun over a grid, with mountains, palm trees, a skyline or a car on the horizon.
+**80s** — Brazilian beaches signed in brush script over a sunset triangle with palm trees, or over a neon sports car by the sea at night; plus chrome titles above a grid and giant gradient words.
 
 ![Retro designs from the 80s on shirts](docs/eighties.jpg)
 
@@ -193,6 +193,7 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Streetwear praying hands: Albrecht Dürer, [*Praying Hands*](https://commons.wikimedia.org/wiki/File:Albrecht_D%C3%BCrer_-_Praying_Hands,_1508_-_Google_Art_Project_(cropped_4x5).jpg) (1508), public domain
 - Streetwear moth: [*Acherontia atropos*](https://commons.wikimedia.org/wiki/File:Acherontia_-_Print_-_Iconographia_Zoologica_-_Special_Collections_University_of_Amsterdam_-_UBAINV0274_062_01_0002.tif), Iconographia Zoologica, University of Amsterdam, public domain
 - Streetwear peony: [tree peony](https://commons.wikimedia.org/wiki/File:Tree_Peony-Favourite_Flowers_Garden_Greenhouse-1-0003-1.png) from *Favourite Flowers of Garden and Greenhouse*, public domain
+- 80s sports car: [photo by a Wikimedia Commons contributor](https://commons.wikimedia.org/wiki/File:Tuned_Mazda_SAVANNA_RX-7_GT-R_(E-FC3S)_front.jpg), public domain (CC0), redrawn in flat inks
 - Streetwear roses: Henry Joseph Redouté, [*The Roses: China or Bengal Rose*](https://commons.wikimedia.org/wiki/File:Henry_Joseph_Redout%C3%A9_-_The_Roses-_China_or_Bengal_Rose_-_1943.138_-_Cleveland_Museum_of_Art.tif), public domain (CC0) from The Cleveland Museum of Art
 - Retro cars, redrawn from public domain (CC0) photos: [muscle car](https://commons.wikimedia.org/wiki/File:1969_AMC_Javelin_SST_in_blue_with_black_top_and_390_V8_4-speed_at_2017_AMO_meet_1of5.jpg) and [beetle](https://commons.wikimedia.org/wiki/File:A_Volkswagen_Beetle.jpg)
 - Gothic weeping angel: photo of the [Haserot Angel](https://commons.wikimedia.org/wiki/File:HaserotAngelJune.jpg) by Herman Matzen (1924) in Lake View Cemetery, Cleveland, public domain (CC0)
