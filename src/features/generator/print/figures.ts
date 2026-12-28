@@ -13,8 +13,13 @@ export const FIGURE_FILES = {
   hands: "/figures/hands.webp",
   moth: "/figures/moth.webp",
   peony: "/figures/peony.webp",
+  roses: "/figures/roses.webp",
 };
 export type FigureFile = keyof typeof FIGURE_FILES;
+
+/** Botao solto da mesma prancha, para passar por cima das letras. */
+export const getFigureBud = (id: string) =>
+  id === "roses" ? { href: "/figures/rose-bud.webp", ratio: 189 / 361 } : undefined;
 
 /**
  * Partes da gravura que levam a cor da arte (auréola, espada), em uma mascara

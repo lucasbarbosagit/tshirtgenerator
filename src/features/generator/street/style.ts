@@ -16,7 +16,7 @@ import {
   FIGURE_ROTATION,
   FIGURES,
   getFigureSource,
-  getFitting,
+  getFittingPalettes,
   getFittingStreetLayouts,
   getStreetPalette,
   getStreetTheme,
@@ -54,7 +54,8 @@ export const FIGURE_WORDS: Vocabulary<FigureId> = [
   ["scribe", /\b(anj[oa]s?|querubi(m|ns))\b/],
   ["hands", /\b(maos?|oracao|orando|rezando|orar|rezar)\b/],
   ["moth", /\b(mariposas?|borboletas?|insetos?)\b/],
-  ["peony", /\b(peonias?|flor(es)?|floral|florid[oa]s?|rosas? colorid[oa]s?)\b/],
+  ["roses", /\b(rosas|roseiras?|(uma|com|de) rosa|rosas? colorid[oa]s?)\b/],
+  ["peony", /\b(peonias?|flor(es)?|floral|florid[oa]s?)\b/],
   ["youth", /\b(estatuas?|esculturas?|bustos?|marmore|greg[oa]s?|roman[oa]s?)\b/],
   ["skull", /\b(caveiras?|cranios?|esqueletos?)\b/],
   ["eye", /\b(olhos?|olhar)\b/],
@@ -63,9 +64,10 @@ export const FIGURE_WORDS: Vocabulary<FigureId> = [
 
 const LAYOUT_WORDS: Vocabulary<StreetLayout> = [
   ["nape", /\b(nuca|discret[oa]s?|pequen[oa]s?|minimalistas?)\b/],
-  ["emblem", /\b(emblemas?|brasao|brasoes|moldura|vitral|catedral)\b/],
+  ["emblem", /\b(emblemas?|brasao|brasoes|moldura|vitral|catedral|selo|circulo|redond[oa])\b/],
   ["echo", /\b(eco|repetid[oa]s?|repetindo)\b/],
   ["portal", /\b(portal|portico|ferradura)\b/],
+  ["split", /\b(dividid[oa]|em cima e embaixo)\b/],
   ["sides", /\b(laterais|lateral|(na |em )?vertical|em pe)\b/],
   ["arch", /\b(arco|arquead[oa]|curv[oa]d?[oa]?)\b/],
   ["stack", /\b((so|somente|apenas) (o |um )?(texto|letras?|frases?|titulo))\b/],
@@ -175,7 +177,7 @@ export const streetStyle: StyleModule<StreetDesign> = {
       const texts = title
         ? { hook: title, cursive: phrase ?? "", passage: "" }
         : pickStreetCopy(figure, tone, turn);
-      const suited = getFitting(figure);
+      const suited = getFittingPalettes(figure);
       const fitting = getFittingStreetLayouts(texts.hook, figure);
       // Quem citou uma figura quer ve-la em todas as opcoes.
       const layouts = choices.figure ? fitting.filter(hasFigure) : fitting;
@@ -186,11 +188,11 @@ export const streetStyle: StyleModule<StreetDesign> = {
         tone,
         figure,
         layout,
-        frame: at(suited.frames),
+        frame: "gothic",
         font: at(getFontPool(getStreetTheme({ layout, figure, tone, photoId: null }))),
         palette:
           color ??
-          at(standOut(STREET_PALETTES.filter(({ id }) => suited.palettes.includes(id)))).id,
+          at(standOut(STREET_PALETTES.filter(({ id }) => suited.includes(id)))).id,
         pinned: revivePins(pins, STREET_PIN_KEYS),
       };
     },

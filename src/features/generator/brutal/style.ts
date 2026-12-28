@@ -36,6 +36,7 @@ import {
   type BrutalDesign,
   type CompositionId,
 } from "./design";
+import { SCREENS } from "./computer";
 import { renderBrutal } from "./renderBrutal";
 import { BRUTAL_FONTS } from "./type";
 
@@ -125,6 +126,8 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
       ),
       composition: oneOf(raw.composition, ids(COMPOSITIONS), base.composition),
       image: oneOf(raw.image, IMAGE_IDS, base.image),
+      // Arte salva antes das caras mostrava a imagem.
+      screen: oneOf(raw.screen, ids(SCREENS), raw.image ? "image" : base.screen),
       photoId: revivePhotoId(raw.photoId),
       backdrop: oneOf(raw.backdrop, BACKDROPS, "auto"),
       photoEdit: revivePhotoId(raw.photoEdit),
@@ -197,9 +200,10 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
         composition: at(COMPOSITIONS).id,
         palette: color ?? at(standOut(PALETTES)).id,
         ...choices,
+        ...(choices.image ? { screen: "image" } : {}),
         pinned: revivePins(pins, PIN_KEYS),
       };
-      return title ? design : { ...design, ...pickCopy(design.image, seed) };
+      return title ? design : { ...design, ...pickCopy(design, seed) };
     },
   },
 };

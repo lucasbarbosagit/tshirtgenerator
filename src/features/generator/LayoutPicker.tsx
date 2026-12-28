@@ -11,23 +11,24 @@ interface LayoutPickerProps<T extends string> {
   state: GeneratorState;
   /** Campo do design que guarda a composicao. */
   field?: "layout" | "composition";
+  /** O que muda junto com a composicao; sem ela, so o campo. */
+  follow?: (id: T) => object;
 }
 
 function LayoutThumb({
   state,
-  field,
-  id,
+  change,
 }: {
   state: GeneratorState;
-  field: string;
-  id: string;
+  /** O que a escolha muda, em JSON: o mesmo texto evita redesenhar a toa. */
+  change: string;
 }) {
   const preview = useMemo(
     (): GeneratorState => ({
       ...state,
-      [state.style]: { ...state[state.style], [field]: id },
+      [state.style]: { ...state[state.style], ...(JSON.parse(change) as object) },
     }),
-    [state, field, id],
+    [state, change],
   );
   return <ArtThumb state={preview} width={186} isPassive />;
 }
@@ -41,6 +42,7 @@ export function LayoutPicker<T extends string>({
   action,
   state,
   field = "layout",
+  follow = (id) => ({ [field]: id }),
 }: LayoutPickerProps<T>) {
   return (
     <div className="field" role="group" aria-label={label}>
@@ -57,7 +59,7 @@ export function LayoutPicker<T extends string>({
             aria-pressed={option.id === value}
             onClick={() => onChange(option.id)}
           >
-            <LayoutThumb state={state} field={field} id={option.id} />
+            <LayoutThumb state={state} change={JSON.stringify(follow(option.id))} />
             {option.label}
           </button>
         ))}

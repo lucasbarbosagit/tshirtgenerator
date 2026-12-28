@@ -7,6 +7,7 @@ O que falta fazer no Estampaí. Item pronto sai da lista; o histórico fica no g
 Um sistema para criar camisetas únicas e personalizadas a partir de estilos com curadoria: o Lucas observa o mercado, escolhe os estilos mais usados e o sistema já entrega tudo formatado.
 
 - Toda geração tem que ser **usável numa camiseta real** e **diferente** da anterior. Se uma combinação não passa nisso, ela sai.
+- Nada de moldura ou ornamento desenhado em código no lugar de ilustração: fica simples demais (arcos, raios e rosácea saíram em 28/12). Vão no meio da arte também é defeito.
 - A estética vem de regras de design: hierarquia, formas, contraste, espaço negativo.
 - Mostra ideias para quem não sabe o que existe.
 - Vantagens sobre gerar com IA: não gasta tokens, as referências já estão escolhidas, tudo sai em camadas e dá para mudar uma parte sem mexer no resto.
@@ -24,8 +25,9 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 - [ ] Look: escolher entre modelo masculino e feminino, quando as fotos chegarem.
 - [ ] Letras que faltam na coleção, vistas nas referências do gótico: gótica afiada e tribal simétrica. Melhorar a de espinhos em contorno.
 - [ ] Clima da arte: frase, figura e letra têm que combinar. A tabela de letras (`FITS` em `letters/titleFonts.ts`) já vale para streetwear, gótico e Só texto, e frase engraçada nunca sai em letra gótica. Falta estender para os outros estilos e para cores.
-- [ ] Streetwear: separar melhor do gótico. Já entraram peônia, mariposa e mãos em oração; anjo com livro, busto e caveira ainda se repetem.
-- [ ] Das referências de streetwear (27/12): letra misturada na mesma frase ("Born *to break the* Rules"), título deformado em onda, emblemas pequenos com globo e coordenadas, e a flor passando por cima das letras do arco.
+- [ ] Streetwear: separar melhor do gótico. Já entraram rosas, peônia, mariposa e mãos em oração; anjo com livro, busto e caveira ainda se repetem.
+- [ ] Das referências de streetwear (27/12): título deformado em onda e emblemas pequenos com globo e coordenadas. Já entraram: título dividido, selo redondo, letra misturada (no computador) e botões por cima das letras do arco.
+- [ ] Mais figuras coloridas de gravura antiga (pássaros, cobra, outras flores): as flores foram o que o Lucas mais gostou. Evitar figura branca, que some na camiseta branca.
 - [ ] Levar a densidade nova (eco, anel, malha, selos) para os outros estilos.
 - [ ] Interface: ferramentas mais simples. No celular a camiseta já fica fixa; falta testar em aparelho de verdade.
 - [ ] Layouts novos dentro de cada estilo, sem perder a cara dele, começando pelo Neo-brutalismo. Primeiro com regras e embaralhando; com IA só mais para frente.

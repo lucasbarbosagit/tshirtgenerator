@@ -1,4 +1,4 @@
-import { getFigureAccent, getFigureArch, paintMask } from "../print/figures";
+import { getFigureAccent, getFigureArch, getFigureBud, paintMask } from "../print/figures";
 import { getLooseImage } from "../print/imagery";
 import { collectParts, type AddPart } from "../art";
 import {
@@ -16,7 +16,6 @@ import { drawOrbit, drawPair } from "../print/graphics";
 import { stripedSun } from "../print/landscape";
 import { drawText, inkWidth, setText, type Setting } from "../letters/setText";
 import { setTitleText, type TitleFont } from "../letters/titleFonts";
-import { drawFrame } from "./frames";
 import { letterWear } from "./letterWear";
 import {
   getFigureSource,
@@ -284,8 +283,15 @@ function figureLayout(k: Kit) {
   // Titulo baixo nao tem altura para perder.
   const overlap = lastHeight < 70 ? 0.06 : 0.24;
   const figureTop = top + title.height - lastHeight * overlap;
-  const floor = BOTTOM - FOOT;
-  const figure = setFigure(k, { x: 40, y: figureTop, w: 320, h: floor - 8 - figureTop });
+  let floor = BOTTOM - FOOT;
+  let area = { x: 40, y: figureTop, w: 320, h: floor - 8 - figureTop };
+  if (k.map && isWide(k)) {
+    // Encosta no titulo e o rodape sobe atras dela, sem vao no meio da arte.
+    const h = Math.min(floor - 30 - figureTop, (WIDTH * k.map.height) / k.map.width);
+    area = { x: 12, y: figureTop, w: WIDTH, h };
+    floor = Math.min(floor, figureTop + h + 44);
+  }
+  const figure = setFigure(k, area);
   const cursive = setCursiveAbove(k, floor - 5, 330, 58);
   k.add(
     "hook",
@@ -305,7 +311,7 @@ function figureLayout(k: Kit) {
 }
 
 function stack(k: Kit) {
-  const title = setTitle(k, 370, 4);
+  const title = setTitle(k, 345, 4);
   const top = Math.max(8, (BOTTOM - FOOT - title.height) / 2 - 10);
   // A cursiva cruza a emenda entre as linhas, onde menos atrapalha a leitura.
   const middle = Math.max(1, Math.floor(title.rows.length / 2));
@@ -419,7 +425,7 @@ function portal(k: Kit) {
   const length = ink * scale + extra * slots;
   const leg = Math.max(0, (length - turn) / 2);
   const top = 10;
-  const centerY = top + setting.cap * scale + radius;
+  const centerY = top + Math.max(setting.cap, -setting.top) * scale + radius;
 
   /** Ponto do trilho e a direcao em que o texto anda ali. */
   const track = (s: number) => {
@@ -453,7 +459,7 @@ function portal(k: Kit) {
   const foot = centerY + leg;
 
   const lineTop = 392;
-  const wide = k.map ? k.map.width / k.map.height > 1.25 : false;
+  const wide = isWide(k);
   const area = wide
     ? { x: CENTER - 126, y: centerY - 80, w: 252, h: 170 }
     : { x: CENTER - 108, y: centerY - 88, w: 216, h: lineTop - 14 - (centerY - 88) };
@@ -468,6 +474,17 @@ function portal(k: Kit) {
     cutBy(figure, null),
   );
   if (figure) k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main));
+  const bud = k.design.photoId ? undefined : getFigureBud(k.design.figure);
+  if (bud) {
+    // Dois botoes por cima das letras, em alturas diferentes.
+    const draw = (x: number, y: number, h: number, turn: number) => {
+      const w = h * bud.ratio;
+      return `<image href="${bud.href}" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" transform="rotate(${turn} ${x} ${y})"/>`;
+    };
+    const [left, right] = [CENTER - radius - 24, CENTER + radius + 8];
+    k.add("budLeft", "Botão, esquerda", { x: left - 26, y: foot - 78, w: 52, h: 78 }, draw(left, foot - 40, 74, -24));
+    k.add("budRight", "Botão, direita", { x: right - 28, y: centerY - 104, w: 56, h: 84 }, draw(right, centerY - 62, 80, 28));
+  }
   if (wide) {
     k.add(
       "sparkle",
@@ -519,11 +536,18 @@ function sides(k: Kit) {
     `<path transform="translate(${CENTER + (turn > 0 ? inner : -inner)},${middle}) rotate(${turn})" d="${flat}" fill="${k.inks.main}"/>`;
   // Encosta nas letras sem esconder a palavra.
   const width = inner * 2 + 4;
-  const figure = setFigure(k, { x: CENTER - width / 2, y: top, w: width, h: floor - 12 - top });
+  const wide = isWide(k);
+  const figure = setFigure(
+    k,
+    wide && k.map
+      ? // Baixa demais para a altura das letras: fica no centro, sobre o sol.
+        { x: CENTER - width / 2, y: middle - 100, w: width, h: Math.min(200, (width * k.map.height) / k.map.width) }
+      : { x: CENTER - width / 2, y: top, w: width, h: floor - 12 - top },
+  );
   const cursive = setCursiveAbove(k, floor - 4, 320, 60);
   const radius = Math.min(112, inner - 4);
   // O sol aparece por cima da cabeca, como uma aureola.
-  const sunY = figure ? Math.max(top + radius, figure.rect.y + radius * 0.3) : middle;
+  const sunY = figure && !wide ? Math.max(top + radius, figure.rect.y + radius * 0.3) : middle - 20;
   k.add(
     "sun",
     "Sol",
@@ -571,17 +595,36 @@ function setArc(k: Kit, top: number, maxCap: number, bend: number) {
   return { path, h, rise, box: { x: CENTER - w / 2, y: top, w, h: h + rise } };
 }
 
+/** Figura de asas abertas, bem mais larga que alta. */
+const isWide = (k: Kit) => k.map !== null && k.map.width / k.map.height > 1.25;
+
 function arch(k: Kit) {
-  const { path, h, box } = setArc(k, 8, 96, 62);
-  const floor = BOTTOM - FOOT;
+  const wide = isWide(k);
+  // Arco mais aberto quando a figura e larga: as asas esconderiam as pontas.
+  const { path, h, rise, box } = setArc(k, 8, 96, wide ? 30 : 62);
+  const bottom = BOTTOM - FOOT;
   const figureTop = 8 + h + 12;
-  const figure = setFigure(k, { x: 80, y: figureTop, w: 240, h: floor - 40 - figureTop });
-  const cursive = setCursiveAbove(k, floor - 8, 300, 52);
+  // Figura larga encosta no titulo e o rodape sobe atras dela: sem isso
+  // sobraria um vao no meio da arte.
+  const figure =
+    wide && k.map
+      ? setFigure(k, {
+          x: 12,
+          y: 8 + h + 4,
+          w: WIDTH,
+          h: Math.min(bottom - 40 - h, (WIDTH * k.map.height) / k.map.width),
+        })
+      : setFigure(k, { x: 80, y: figureTop, w: 240, h: bottom - 40 - figureTop });
+  const floor =
+    wide && figure
+      ? Math.min(bottom, Math.max(figure.rect.y + figure.rect.h + 44, 8 + h + rise + 90))
+      : bottom;
+  const cursive = setCursiveAbove(k, floor - 8, wide ? 340 : 300, wide ? 62 : 52);
   k.add(
     "hook",
     "Título",
     box,
-    fill(path, k.inks.main),
+    fill(path, wide ? k.inks.accent : k.inks.main),
     ["hook"],
     cutBy(figure, null),
   );
@@ -595,51 +638,173 @@ function arch(k: Kit) {
 }
 
 /**
- * Cartaz de devocao: titulo em arco, moldura, figura grande e um letreiro
- * embaixo, com a segunda linha em letra de forma no lugar da cursiva.
+ * Metade do titulo em cima e metade embaixo, com a figura no meio por cima das
+ * duas. A cursiva fecha a frase embaixo: no meio, quebraria a leitura.
  */
-function emblem(k: Kit) {
-  const { path, h, rise, box } = setArc(k, 8, 74, 44);
-  const floor = BOTTOM - FOOT;
-  const line = k.design.cursive.trim().toUpperCase();
-  const setting = setText(line || "—", LETTERS.serif, 20);
-  const scale = Math.min(330 / inkWidth(setting), 22 / setting.cap);
-  const lineH = line ? setting.cap * scale : 0;
-  const lineTop = floor - 6 - lineH;
-  const figureFloor = lineTop - 10;
-  // As pontas do titulo descem: figura larga desce um pouco junto.
-  const figureTop = 8 + h + 8 + rise * 0.3;
-  const figure = setFigure(k, {
-    x: 22,
-    y: figureTop,
-    w: 356,
-    h: figureFloor - figureTop,
-  });
-  const frame = {
-    x: 60,
-    y: figureTop - 2,
-    w: 280,
-    h: figureFloor - figureTop - 4,
-  };
-  k.add("frame", "Moldura", frame, drawFrame(k.design.frame, frame, k.inks.main), undefined, cutBy(figure, null));
-  k.add("hook", "Título", box, fill(path, k.inks.main), ["hook"], cutBy(figure, null));
-  if (figure) {
-    k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main));
+function split(k: Kit) {
+  const words = k.design.hook.trim().split(/\s+/).filter(Boolean);
+  // A quebra que deixa as duas metades mais parecidas.
+  let half = 1;
+  const size = (from: number, to?: number) => words.slice(from, to).join(" ").length;
+  for (let i = 2; i < words.length; i += 1) {
+    if (Math.abs(size(0, i) - size(i)) < Math.abs(size(0, half) - size(half))) half = i;
   }
+  // Uma palavra so aparece nas duas pontas.
+  const texts =
+    words.length > 1
+      ? [words.slice(0, half).join(" "), words.slice(half).join(" ")]
+      : [words[0] ?? "—", words[0] ?? "—"];
+  const top = 8;
+  const floor = BOTTOM - FOOT;
+  const wide = isWide(k);
+  const maxCap = wide ? 104 : 88;
+  const lines = texts.map((text) => {
+    const setting = setHook(k, text);
+    const scale = Math.min(WIDTH / inkWidth(setting), maxCap / setting.cap);
+    const tall = Math.min(maxCap / setting.cap, scale * 1.7);
+    return {
+      w: inkWidth(setting) * scale,
+      h: (setting.bottom - setting.top) * tall,
+      draw: (y: number) =>
+        drawText(setting, CENTER - (inkWidth(setting) * scale) / 2, y - setting.top * tall, scale, tall),
+    };
+  });
+  const [first, second] = lines;
+  const cursive = setCursiveAbove(k, floor - 6, 320, 46);
+  const lowerTop = floor - 14 - second.h - (cursive ? cursive.box.h * 0.6 : 0);
+  // A figura cobre so a beira das letras, que continuam legiveis.
+  const upperEdge = top + first.h * 0.74;
+  const lowerEdge = lowerTop + second.h * (wide ? 0.1 : 0.26);
+  const figure = setFigure(k, { x: 14, y: upperEdge, w: 372, h: lowerEdge - upperEdge });
+  if (figure && wide) {
+    // Sem altura para preencher, ela fica no meio do vao.
+    const shift = (lowerEdge - upperEdge - figure.rect.h) / 2;
+    figure.rect.y -= Math.max(0, shift);
+  }
+  const placed = figure && wide ? setFigure(k, figure.rect) : figure;
+  k.add(
+    "hook",
+    "Título",
+    { x: CENTER - Math.max(first.w, second.w) / 2, y: top, w: Math.max(first.w, second.w), h: lowerTop + second.h - top },
+    fill(first.draw(top) + second.draw(lowerTop), k.inks.accent),
+    ["hook"],
+    cutBy(placed, cursive),
+  );
+  if (placed) {
+    k.add("figure", "Figura", placed.rect, placed.markup(k.inks.main), undefined, cutBy(null, cursive));
+  }
+  if (cursive) {
+    k.add("cursive", "Letra cursiva", cursive.box, cursive.markup(k.inks.main), ["cursive"]);
+  }
+  addMarks(k, floor + 16);
+  addPassage(k, floor + 2, 232);
+}
+
+/** Texto sobre um circulo; no arco de baixo ele se le da esquerda para a direita. */
+function setRing(
+  setting: Setting,
+  { cy, radius, scale, extra, isBelow }: { cy: number; radius: number; scale: number; extra: number; isBelow: boolean },
+) {
+  const chars = [...setting.text];
+  const slots = Math.max(1, chars.length - 1);
+  const length = inkWidth(setting) * scale + extra * slots;
+  let index = -1;
+  return setting.glyphs
+    .map((glyph) => {
+      index = chars.indexOf(glyph.char, index + 1);
+      const numbers = glyph.path.match(/-?\d+/g)?.map(Number) ?? [];
+      const xs = numbers.filter((_, i) => i % 2 === 0);
+      const middle = (Math.min(...xs) + Math.max(...xs)) / 2;
+      // O letreiro de espinhos e uma peca so: ali cada ponto segue a curva.
+      const isWhole = setting.glyphs.length === 1;
+      const start = (glyph.x - setting.left) * scale + Math.max(0, index) * extra - length / 2;
+      return glyph.path.replace(/(-?\d+) (-?\d+)/g, (_, px: string, py: string) => {
+        const x = Number(px);
+        const angle = (start + (isWhole ? x : middle) * scale) / radius;
+        const dx = isWhole ? 0 : (x - middle) * scale;
+        const rise = -Number(py) * scale;
+        const reach = isBelow ? radius - rise : radius + rise;
+        const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+        return isBelow
+          ? `${(CENTER + sin * reach + dx * cos).toFixed(2)} ${(cy + cos * reach - dx * sin).toFixed(2)}`
+          : `${(CENTER + sin * reach + dx * cos).toFixed(2)} ${(cy - cos * reach + dx * sin).toFixed(2)}`;
+      });
+    })
+    .join("");
+}
+
+/** Selo: titulo e segunda linha dao a volta na figura, na frente de um disco. */
+function emblem(k: Kit) {
+  const outer = 188;
+  const setting = setHook(k, k.design.hook.trim() || "—");
+  // O titulo ocupa pouco mais de meia volta, de um lado ao outro.
+  const cap = 46;
+  const radius = outer - cap;
+  const maxTurn = Math.PI * 1.08 * radius;
+  const scale = Math.min(cap / setting.cap, maxTurn / inkWidth(setting));
+  const slots = Math.max(1, [...setting.text].length - 1);
+  const extra = Math.max(
+    0,
+    Math.min(setting.cap * scale * 0.3, (Math.PI * 0.95 * radius - inkWidth(setting) * scale) / slots),
+  );
+  // Acento passa da altura das letras.
+  const cy = 8 + outer + Math.max(0, -setting.top - setting.cap) * scale;
+  const line = k.design.cursive.trim().toUpperCase();
+  const small = setText(line || "—", LETTERS.serif, 40);
+  const smallCap = 20;
+  const lower = radius + smallCap + 6;
+  const smallScale = Math.min(smallCap / small.cap, (Math.PI * 0.62 * lower) / inkWidth(small));
+
+  const disc = 114;
+  const wide = isWide(k);
+  // A figura passa do disco: em pe, sai por cima; de asas abertas, pelos lados.
+  const figure = setFigure(
+    k,
+    wide
+      ? { x: CENTER - 136, y: cy - 88, w: 272, h: 176 }
+      : { x: CENTER - disc, y: cy - 134, w: disc * 2, h: 134 + disc },
+  );
+  // Busto e foto terminam em corte reto: ali a base segue a curva do disco.
+  if (figure && (k.design.photoId || getFigureKind(k.design.figure) === "statue")) {
+    const clip = `<clipPath id="seal-clip"><path d="M${CENTER - disc} 0H${CENTER + disc}V${cy}A${disc} ${disc} 0 0 1 ${CENTER - disc} ${cy}z"/></clipPath>`;
+    const { markup, halo } = figure;
+    figure.markup = (color) => `<defs>${clip}</defs><g clip-path="url(#seal-clip)">${markup(color)}</g>`;
+    figure.halo = `<g clip-path="url(#seal-clip)">${halo}</g>`;
+  }
+  k.add(
+    "sun",
+    "Disco",
+    { x: CENTER - disc, y: cy - disc, w: disc * 2, h: disc * 2 },
+    `<circle cx="${CENTER}" cy="${cy}" r="${disc}" fill="${k.inks.accent}"/>`,
+    undefined,
+    cutBy(figure, null),
+  );
+  k.add(
+    "hook",
+    "Título",
+    { x: CENTER - outer, y: 8, w: outer * 2, h: outer + 20 },
+    fill(setRing(setting, { cy, radius, scale, extra, isBelow: false }), k.inks.main),
+    ["hook"],
+    cutBy(figure, null),
+  );
+  if (figure) k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main));
   if (line) {
-    const w = inkWidth(setting) * scale;
     k.add(
       "cursive",
       "Segunda linha",
-      { x: CENTER - w / 2 - 3, y: lineTop - 3, w: w + 6, h: lineH + 6 },
-      fill(
-        drawText(setting, CENTER - w / 2, lineTop + lineH, scale),
-        k.inks.accent,
-      ),
+      { x: CENTER - 140, y: cy + 70, w: 280, h: lower - 66 },
+      fill(setRing(small, { cy, radius: lower, scale: smallScale, extra: 0, isBelow: true }), k.inks.main),
       ["cursive"],
     );
   }
-  addPassage(k, floor + 4);
+  const middle = radius + 16;
+  k.add(
+    "sparkle",
+    "Brilhos",
+    { x: CENTER - middle - 14, y: cy + 48, w: (middle + 14) * 2, h: 28 },
+    drawPair("sparkle", CENTER, cy + 62, middle - 8, 12, k.inks.accent),
+  );
+  addPassage(k, cy + lower + 24, 240);
 }
 
 /**
@@ -702,19 +867,19 @@ function engraving(k: Kit) {
   const floor = lineTop - 8;
   const figureTop = arch ? floor - (floor - top) / (1 - arch.y) : top;
   const figure = setFigure(k, { x: 18, y: figureTop, w: 364, h: floor - figureTop });
-  let frame = { x: 45, y: figureTop - 2, w: 310, h: floor - figureTop - 4 };
-  let drawing: string;
   if (arch && figure) {
     const { x, y, w, h } = figure.rect;
-    frame = { x: x + arch.x * w, y: y + arch.y * h, w: arch.w * w, h: arch.h * h };
-    drawing =
+    const frame = { x: x + arch.x * w, y: y + arch.y * h, w: arch.w * w, h: arch.h * h };
+    k.add(
+      "frame",
+      "Moldura",
+      frame,
       paintMask("arch-lines", arch.lines, frame, k.inks.main) +
-      paintMask("arch-accent", arch.accent, frame, k.inks.accent);
-  } else {
-    // Traco liso e fino sumiria ao lado da gravura.
-    drawing = `<g mask="url(#letter-wear)">${drawFrame(k.design.frame, frame, k.inks.accent)}</g>`;
+        paintMask("arch-accent", arch.accent, frame, k.inks.accent),
+      undefined,
+      cutBy(figure, null),
+    );
   }
-  k.add("frame", "Moldura", frame, drawing, undefined, cutBy(figure, null));
   if (figure) {
     k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main));
   }
@@ -801,6 +966,7 @@ const COMPOSERS: Record<StreetLayout, (kit: Kit) => void> = {
   portal,
   sides,
   stack,
+  split,
   arch,
   emblem,
   nape,

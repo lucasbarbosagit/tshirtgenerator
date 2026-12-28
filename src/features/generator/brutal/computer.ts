@@ -1,5 +1,40 @@
 import { type Rect } from "../print/tone";
 
+/** O que aparece na tela do computador. */
+export const SCREENS = [
+  { id: "tired", label: "Cansado" },
+  { id: "crashed", label: "Travado" },
+  { id: "asleep", label: "Dormindo" },
+  { id: "sad", label: "Triste" },
+  { id: "loading", label: "Carregando" },
+  { id: "error", label: "Erro" },
+  { id: "image", label: "Imagem" },
+] as const;
+export type ScreenId = (typeof SCREENS)[number]["id"];
+export type FaceId = Exclude<ScreenId, "image">;
+
+// Caras em traco, em uma tela de 134 x 98.
+const cross = (x: number, y: number, r: number) =>
+  `M${x - r} ${y - r}l${r * 2} ${r * 2}M${x + r} ${y - r}l${-r * 2} ${r * 2}`;
+const zed = (x: number, y: number, size: number) =>
+  `M${x} ${y}h${size}l${-size} ${size}h${size}`;
+const FACES: Record<FaceId, string> = {
+  // Palpebra pesada, olheira e boca torta.
+  tired:
+    "M28 38H54M80 38H106M31 38C31 54 51 54 51 38M83 38C83 54 103 54 103 38M32 60Q41 65 50 60M84 60Q93 65 102 60M54 78Q61 72 67 77T81 75",
+  crashed: `${cross(41, 38, 10)}${cross(93, 38, 10)}M46 72q5.200 -8 10.500 0t10.500 0t10.500 0t10.500 0`,
+  asleep: `M26 46Q38 58 50 46M70 46Q82 58 94 46M53 74a7 6 0 1 0 14 0a7 6 0 1 0 -14 0${zed(88, 26, 9)}${zed(104, 11, 13)}`,
+  sad: "M41 32V46M93 32V46M44 80Q67 58 90 80M99 54q-7 10 0 13q7 -3 0 -13",
+  loading: "M22 56H112V74H22zM30 65H80",
+  error: "M18 14H116V84H18zM18 29H116M104 18l7 7M111 18l-7 7M46 40L62 68H30zM46 50V58M46 63V63.500M74 48H104M74 60H96",
+};
+
+export function drawFace(id: FaceId, { x, y, w, h }: Rect, color: string) {
+  const scale = Math.min(w / 134, h / 98);
+  const bar = id === "loading" ? `<path d="M30 65H80" stroke-width="9" stroke-linecap="butt"/><path d="M52 26a15 15 0 1 1 15 15" stroke-width="5"/>` : "";
+  return `<g transform="translate(${(x + (w - 134 * scale) / 2).toFixed(1)},${(y + (h - 98 * scale) / 2).toFixed(1)}) scale(${scale.toFixed(3)})" fill="none" stroke="${color}" stroke-width="4.200" stroke-linecap="round" stroke-linejoin="round"><path d="${FACES[id]}"/>${bar}</g>`;
+}
+
 /** Tinta clara e tinta escura (ou tecido) usadas no desenho. */
 interface Inks {
   light: string;
@@ -58,6 +93,8 @@ export function drawComputer(cx: number, floor: number, scale: number, { light, 
     face("82 6L46 24V136L82 150", dark) +
     `<path d="${speckle}" stroke="${light}" stroke-width="1.8" stroke-linecap="round" fill="none"/>` +
     `<path d="${slots(53, 92, 4, 22, 6)}" stroke="${light}" stroke-width="3" fill="none"/>` +
+    // Contorno escuro: solta o monitor do que estiver atras.
+    box(82, 0, 174, 154, dark, 8) +
     box(82, 4, 170, 146, light, 5) +
     box(93, 14, 148, 112, dark, 6) +
     box(94, 135, 26, 5, dark) +

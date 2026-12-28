@@ -11,12 +11,13 @@ import { type ImageId } from "../print/imagery";
 import { type Treatment } from "../print/tone";
 import { type Fabric } from "../shirtColors";
 import { type PartEdit } from "../types";
-import { STREET_FRAMES, type StreetFrame } from "./frames";
+import { type StreetFrame } from "./frames";
 
 export const STREET_LAYOUTS = [
   { id: "figure", label: "Figura" },
   { id: "echo", label: "Eco" },
   { id: "portal", label: "Portal" },
+  { id: "split", label: "Dividido" },
   { id: "sides", label: "Laterais" },
   { id: "stack", label: "Título" },
   { id: "arch", label: "Arco" },
@@ -48,6 +49,7 @@ export const FIGURES = [
   { id: "youth", label: "Busto", kind: "statue" },
   { id: "michael", label: "São Miguel", kind: "engraving" },
   { id: "raphael", label: "São Rafael", kind: "engraving" },
+  { id: "roses", label: "Rosas", kind: "color" },
   { id: "peony", label: "Peônia", kind: "color" },
   { id: "moth", label: "Mariposa", kind: "symbol" },
   { id: "hands", label: "Mãos em oração", kind: "symbol" },
@@ -66,7 +68,7 @@ export type FigureId = (typeof FIGURES)[number]["id"];
 
 /** As melhores figuras do estilo aparecem mais. */
 export const FIGURE_ROTATION: readonly FigureId[] = [
-  "peony",
+  "roses",
   "michael",
   "hands",
   "youth",
@@ -80,6 +82,7 @@ export const FIGURE_ROTATION: readonly FigureId[] = [
   "moth",
   "youth",
   "raphael",
+  "roses",
   "scribe",
   "eye",
 ];
@@ -171,6 +174,10 @@ const copy = (hook: string, cursive: string, passage: string): StreetTexts => ({
 // quem le a camiseta pode procurar e achar.
 const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
   serious: {
+    roses: [
+      copy("Rosa indica", "Redouté, 1817", "Prancha de Les Roses, com as rosas do jardim da imperatriz Josefina."),
+      copy("Toda rosa tem", "o seu espinho", "Rosa chinensis. Trazida da China para a Europa no século XVIII."),
+    ],
     hands: [
       copy("Mãos à obra", "Dürer, 1508", "Estudo para um altar que se perdeu em um incêndio. Pincel sobre papel azul."),
       copy("Oremus", "oremos", "O convite à oração na missa em latim."),
@@ -215,6 +222,10 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     ],
   },
   faith: {
+    roses: [
+      copy("Rosa de Sarom", "Cânticos 2:1", "Eu sou a rosa de Sarom, o lírio dos vales."),
+      copy("O deserto florescerá", "Isaías 35:1", "E o ermo exultará e florescerá como a rosa."),
+    ],
     hands: [
       copy("Pai nosso", "Mateus 6:9", "Pai nosso, que estás nos céus, santificado seja o teu nome."),
       copy("Orai sem cessar", "em tudo dai graças", "1 Tessalonicenses 5:17-18"),
@@ -262,6 +273,10 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     ],
   },
   english: {
+    roses: [
+      copy("Every rose", "has its thorn", "Rosa chinensis. Engraved after Redouté, Paris, 1817."),
+      copy("By any other name", "Romeo and Juliet", "That which we call a rose would smell as sweet. Act II, scene II"),
+    ],
     hands: [
       copy("Pray", "without ceasing", "1 Thessalonians 5:17"),
       copy("Say grace", "Dürer, 1508", "Brush and ink on blue paper. Study for an altar lost in a fire."),
@@ -306,6 +321,10 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     ],
   },
   humor: {
+    roses: [
+      copy("Pedi desculpa", "com flores", "Ainda não sei o que eu fiz."),
+      copy("Cuidado, espinho", "antes do café", "Aproxime-se devagar, de preferência com pão."),
+    ],
     hands: [
       copy("Vai dar certo", "tomara", "Se não der, a gente diz que era teste."),
       copy("Só mais cinco", "minutinhos", "Oração de quem acorda às seis."),
@@ -407,36 +426,31 @@ export function getFittingStreetLayouts(
   const text = hook.trim();
   // A gravura e a estrela da arte: so onde ela sai grande e com moldura.
   if (getFigureKind(figure) === "engraving") return ["emblem"];
+  const words = text.split(/\s+/).length;
   return [
     "figure",
-    ...(text.length <= 14 ? (["echo", "echo", "sides"] as const) : []),
+    ...(text.length <= 14 ? (["echo", "echo"] as const) : []),
+    // Entre os dois titulos em pe so cabe figura alta.
+    ...(text.length <= 14 && figure !== "moth" && figure !== "eye" ? (["sides"] as const) : []),
     // Pouca letra nao da a volta no arco.
     ...(text.length >= 10 && text.length <= 24 ? (["portal", "portal"] as const) : []),
-    ...(/\s/.test(text) ? (["stack"] as const) : []),
-    ...(text.length <= 16 ? (["arch", "emblem"] as const) : []),
+    // O galho comprido das rosas deixaria os lados vazios.
+    ...(words > 1 && words < 5 && figure !== "roses" ? (["split", "split"] as const) : []),
+    ...(words > 1 ? (["stack"] as const) : []),
+    ...(text.length <= 16 ? (["arch"] as const) : []),
+    ...(text.length >= 6 && text.length <= 18 ? (["emblem", "emblem"] as const) : []),
     "nape",
   ];
 }
 
-interface Fitting {
-  frames: readonly StreetFrame[];
-  palettes: readonly string[];
-}
+const ANY_PALETTES: readonly string[] = STREET_PALETTES.map(({ id }) => id);
 
-const ANY_FITTING: Fitting = {
-  frames: STREET_FRAMES.map(({ id }) => id),
-  palettes: STREET_PALETTES.map(({ id }) => id),
-};
+/** Gravura pede letra pesada de epoca e cor sobria. */
+const ENGRAVING_PALETTES: readonly string[] = ["gold", "gold", "red", "mono"];
 
-/** Gravura pede letra pesada de epoca, cor sobria e o arco dela. */
-const ENGRAVING_FITTING: Fitting = {
-  frames: ["gothic", "gothic", "gothic", "rays"],
-  palettes: ["gold", "gold", "red", "mono"],
-};
-
-/** O que o sorteio pode usar com essa figura; quem repete sai mais. */
-export const getFitting = (figure: FigureId): Fitting =>
-  getFigureKind(figure) === "engraving" ? ENGRAVING_FITTING : ANY_FITTING;
+/** Cores que o sorteio pode usar com essa figura; quem repete sai mais. */
+export const getFittingPalettes = (figure: FigureId) =>
+  getFigureKind(figure) === "engraving" ? ENGRAVING_PALETTES : ANY_PALETTES;
 
 /** Assunto da arte, que decide quais letras combinam com ela. */
 export function getStreetTheme({
@@ -457,7 +471,7 @@ export function pickStreetDesign(
 ): StreetDesign {
   const random = createRandom(seed + 61);
   // Todos os sorteios acontecem sempre, para fixar um item nao mudar os outros.
-  const rolls = Array.from({ length: 6 }, () => random());
+  const rolls = Array.from({ length: 5 }, () => random());
   const pick = <T>(items: readonly T[], roll: number) =>
     items[Math.floor(roll * items.length)];
   const keep = (key: StreetPinKey) => current?.pinned.includes(key) ?? false;
@@ -469,7 +483,6 @@ export function pickStreetDesign(
     current && keep("text")
       ? current
       : pickStreetCopy(figure, tone, Math.floor(rolls[1] * 1000));
-  const fitting = getFitting(figure);
   // A composicao da nuca nao tem figura: sai menos.
   const layouts = getFittingStreetLayouts(texts.hook, figure);
   const layout =
@@ -491,12 +504,11 @@ export function pickStreetDesign(
         ? current.font
         : pick(getFontPool(getStreetTheme({ layout, photoId, figure, tone })), rolls[3]),
     script: current?.script ?? "script",
-    frame:
-      current && keep("frame") ? current.frame : pick(fitting.frames, rolls[5]),
+    frame: current && keep("frame") ? current.frame : "gothic",
     palette:
       current && keep("palette")
         ? current.palette
-        : pick(fitting.palettes, rolls[4]),
+        : pick(getFittingPalettes(figure), rolls[4]),
     wear: current?.wear ?? 0,
     pinned: current?.pinned ?? [],
     offsets: {},

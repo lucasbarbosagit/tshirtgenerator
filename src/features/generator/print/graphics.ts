@@ -22,17 +22,18 @@ export function drawOrbit(
   return { back: half(1, 2.4), front: half(0, 8), box };
 }
 
-/** Malha ondulada, como um tecido visto de cima. */
+/** Malha solta, como um pano ao vento: dobra tambem nas bordas. */
 export function warpedGrid({ x, y, w, h }: Rect, color: string, step = 24, width = 1) {
   const cols = Math.round(w / step);
   const rows = Math.round(h / step);
+  const [bendX, bendY] = [w * 0.055, h * 0.05];
   const at = (u: number, v: number) => {
-    const px = x + u * w + Math.sin(v * 6.2 + u * 2) * step * 0.55 * Math.sin(Math.PI * u);
-    const py = y + v * h + Math.sin(u * 7 + v * 2.4) * step * 0.6 * Math.sin(Math.PI * v);
+    const px = x + bendX + u * (w - bendX * 2) + Math.sin(v * 5.4 + u * 1.7 + 0.6) * bendX;
+    const py = y + bendY + v * (h - bendY * 2) + Math.sin(u * 6.6 + v * 2.2) * bendY;
     return `${n(px)} ${n(py)}`;
   };
   const line = (point: (t: number) => string) =>
-    `M${Array.from({ length: 29 }, (_, i) => point(i / 28)).join("L")}`;
+    `M${Array.from({ length: 33 }, (_, i) => point(i / 32)).join("L")}`;
   let path = "";
   for (let i = 0; i <= cols; i += 1) path += line((t) => at(i / cols, t));
   for (let i = 0; i <= rows; i += 1) path += line((t) => at(t, i / rows));

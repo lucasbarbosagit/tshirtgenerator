@@ -3,8 +3,9 @@ import { findPalette } from "../customColor";
 import { type PartEdit } from "../types";
 import { IMAGE_IDS, type ImageId } from "../print/imagery";
 import { type IconId } from "../print/icons";
-import { SCREENS, type Treatment } from "../print/tone";
+import { SCREENS as DOT_SCREENS, type Treatment } from "../print/tone";
 import { type BootPhoto } from "../bootleg/design";
+import { SCREENS, type FaceId, type ScreenId } from "./computer";
 import { BRUTAL_FONTS, type BrutalFont } from "./type";
 
 export const COMPOSITIONS = [
@@ -94,6 +95,8 @@ export interface BrutalDesign {
   icons: (IconId | "none")[];
   composition: CompositionId;
   image: ImageId;
+  /** Cara do computador, ou a imagem dentro da tela dele. */
+  screen: ScreenId;
   /** Foto enviada; quando existe, substitui a imagem do gerador. */
   photoId: string | null;
   backdrop: Backdrop;
@@ -158,21 +161,86 @@ const COPY: Record<ImageId, Copy[]> = {
   ],
 };
 
-/** Texto que combina com a imagem; a mesma seed da sempre o mesmo. */
-export function pickCopy(image: ImageId, seed: number): Copy {
-  const options = COPY[image];
+// O computador reclama: a ultima palavra de cada frase sai em letra pesada, e
+// uma virgula escolhe outro ponto de quebra (ver `splitVoice`).
+const FACE_COPY: Record<FaceId, Copy[]> = {
+  tired: [
+    { title: "Cansado e desatualizado", phrase: "Não vou responder, nem tente" },
+    { title: "Hoje só amanhã", phrase: "Volto depois do café" },
+  ],
+  crashed: [
+    { title: "O sistema travou", phrase: "Já tentou, desligar e ligar?" },
+    { title: "Não era pra clicar", phrase: "Agora chama o suporte" },
+  ],
+  asleep: [
+    { title: "Em modo de espera", phrase: "Não mexa no mouse" },
+    { title: "Só mais cinco minutos", phrase: "Desligando em breve" },
+  ],
+  sad: [
+    { title: "Ficou sem internet", phrase: "Vai ler um livro" },
+    { title: "Você não salvou", phrase: "Era a versão final" },
+  ],
+  loading: [
+    { title: "Faltam dois minutos", phrase: "Desde as nove da manhã" },
+    { title: "Aguarde na linha", phrase: "Sua paciência é importante" },
+  ],
+  error: [
+    { title: "Erro inesperado", phrase: "Tente de novo na segunda" },
+    { title: "Isso nunca aconteceu", phrase: "Aconteceu ontem também" },
+  ],
+};
+const FACE_IDS = SCREENS.flatMap(({ id }) => (id === "image" ? [] : [id]));
+
+export const pickFace = (seed: number): FaceId =>
+  FACE_IDS[Math.floor(seed / 7) % FACE_IDS.length];
+
+/** O computador fala por si, a nao ser que mostre uma imagem. */
+export const hasFace = ({
+  composition,
+  screen,
+  photoId,
+}: Pick<BrutalDesign, "composition" | "screen" | "photoId">) =>
+  composition === "tela" && screen !== "image" && photoId === null;
+
+type Subjects = Pick<BrutalDesign, "composition" | "screen" | "photoId" | "image">;
+
+/** Texto que combina com a arte; a mesma seed da sempre o mesmo. */
+export function pickCopy(subject: Subjects, seed: number): Copy {
+  const options =
+    subject.screen !== "image" && hasFace(subject)
+      ? FACE_COPY[subject.screen]
+      : COPY[subject.image];
   return options[seed % options.length];
 }
 
+/** Parte da frase em letra cursiva e parte em letra pesada. */
+export function splitVoice(text: string): [string, string] {
+  const comma = text.indexOf(",");
+  if (comma > 0 && comma < text.length - 1) {
+    return [text.slice(0, comma).trim(), text.slice(comma + 1).trim()];
+  }
+  const words = text.trim().split(/\s+/);
+  // Palavra curta demais nao segura a linha sozinha.
+  const count = words.length > 2 && words[words.length - 1].length < 4 ? 2 : 1;
+  return [words.slice(0, -count).join(" "), words.slice(-count).join(" ")];
+}
+
 /** Troca so os textos que ainda sao sugestao; o que a pessoa escreveu fica. */
-export function followImage(
-  current: Copy,
-  image: ImageId,
+export function followArt(
+  current: BrutalDesign,
+  change: Partial<Subjects>,
   seed: number,
-): Copy {
-  const next = pickCopy(image, seed);
-  const all = Object.values(COPY).flat();
+): Partial<BrutalDesign> {
+  const subject = { ...current, ...change };
+  const isSame =
+    hasFace(subject) === hasFace(current) &&
+    subject.image === current.image &&
+    subject.screen === current.screen;
+  if (isSame) return change;
+  const next = pickCopy(subject, seed);
+  const all = [...Object.values(COPY), ...Object.values(FACE_COPY)].flat();
   return {
+    ...change,
     title: all.some((copy) => copy.title === current.title)
       ? next.title
       : current.title,
@@ -200,6 +268,8 @@ export const TEXT_LIMITS = {
 };
 
 const LONG_TITLE = 11;
+/** Letra larga da a forca que o computador pede. */
+const COMPUTER_FONT: BrutalFont = "archivo";
 
 /** Escolhe uma combinacao coerente; a mesma seed da sempre o mesmo resultado. */
 export function pickDesign(seed: number, current?: BrutalDesign): BrutalDesign {
@@ -210,17 +280,23 @@ export function pickDesign(seed: number, current?: BrutalDesign): BrutalDesign {
   const keep = (key: PinKey) => current !== undefined && pinned.includes(key);
 
   // Todos os sorteios acontecem sempre, para fixar um item nao mudar os outros.
-  const composition = pick(COMPOSITIONS).id;
+  const randomComposition = pick(COMPOSITIONS).id;
   const randomImage = pick(IMAGE_IDS);
   const palette = pick(PALETTES).id;
   const anyFont = pick(BRUTAL_FONTS);
-  const treatment = pick([...SCREENS, "dots"] as const);
+  const treatment = pick([...DOT_SCREENS, "dots"] as const);
 
   const image = keep("image") && current ? current.image : randomImage;
-  const copy = pickCopy(image, seed);
+  const composition =
+    keep("composition") && current ? current.composition : randomComposition;
+  const photoId = current?.photoId ?? null;
+  // Quem fixou a imagem quer ve-la na tela tambem.
+  const screen = keep("image") && current ? current.screen : pickFace(seed);
+  const copy = pickCopy({ composition, screen, photoId, image }, seed);
   const title = keep("text") && current ? current.title : copy.title;
   // Fontes largas esmagam titulos longos: ai vale a condensada.
-  const font = title.length > LONG_TITLE && random() < 0.7 ? "anton" : anyFont;
+  const fitting = title.length > LONG_TITLE && random() < 0.7 ? "anton" : anyFont;
+  const font = composition === "tela" ? COMPUTER_FONT : fitting;
 
   return {
     title,
@@ -229,9 +305,10 @@ export function pickDesign(seed: number, current?: BrutalDesign): BrutalDesign {
     seal: current?.seal ?? DEFAULT_TEXTS.seal,
     labels: current?.labels ?? DEFAULT_TEXTS.labels,
     icons: current?.icons ?? DEFAULT_ICONS,
-    composition: keep("composition") && current ? current.composition : composition,
+    composition,
     image,
-    photoId: current?.photoId ?? null,
+    screen,
+    photoId,
     photoEdit: current?.photoEdit ?? null,
     backdrop: current?.backdrop ?? "auto",
     subject: current?.subject ?? "auto",

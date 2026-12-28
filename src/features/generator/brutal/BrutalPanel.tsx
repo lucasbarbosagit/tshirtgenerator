@@ -16,8 +16,9 @@ import { WEAR_OPTIONS } from "../wearOptions";
 import {
   COMPOSITIONS,
   PALETTES,
-  followImage,
+  followArt,
   getCutPhoto,
+  hasFace,
   needsCutout,
   type Backdrop,
   type BrutalDesign,
@@ -25,6 +26,8 @@ import {
   type PinKey,
   type Subject,
 } from "./design";
+import { SCREENS } from "./computer";
+import { toOptions } from "../toOptions";
 import { type ImageId } from "../print/imagery";
 import { TextFields } from "../TextFields";
 import { type BrutalFont } from "./type";
@@ -37,6 +40,8 @@ const IMAGES: { value: ImageId; label: string }[] = [
   { value: "chain", label: "Corrente" },
   { value: "peaks", label: "Montanha" },
 ];
+
+const SCREEN_OPTIONS = toOptions(SCREENS);
 
 const FONT_OPTIONS: { value: BrutalFont; label: string }[] = [
   { value: "anton", label: "Condensada" },
@@ -149,20 +154,35 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
     />
   );
 
+  // O texto sugerido acompanha o computador; o escrito pela pessoa fica.
+  const followComposition = (composition: CompositionId) =>
+    followArt(design, { composition }, state.seed);
+
   return (
     <>
       <Section title="Imagem">
-        {!design.photoId && (
+        {design.composition === "tela" && !design.photoId && (
+          <OptionGroup
+            label="Na tela do computador"
+            options={SCREEN_OPTIONS}
+            value={design.screen}
+            action={pin("image", "imagem")}
+            onChange={(screen) =>
+              patch(followArt(design, { screen }, state.seed), { pin: "image" })
+            }
+          />
+        )}
+        {!design.photoId && !hasFace(design) && (
           <OptionGroup
             label="Do gerador"
             columns={3}
             options={IMAGES}
             value={design.image}
-            action={pin("image", "imagem")}
+            action={design.composition === "tela" ? undefined : pin("image", "imagem")}
             onChange={(image) =>
               // O texto sugerido acompanha o desenho; o escrito fica.
               patch(
-                { image, ...followImage(design, image, state.seed) },
+                followArt(design, { image, screen: "image" }, state.seed),
                 { pin: "image" },
               )
             }
@@ -230,8 +250,9 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
           options={COMPOSITIONS}
           value={design.composition}
           action={pin("composition", "composição")}
+          follow={followComposition}
           onChange={(composition) =>
-            patch({ composition }, { pin: "composition" })
+            patch(followComposition(composition), { pin: "composition" })
           }
         />
         <Swatches
@@ -307,7 +328,12 @@ export function BrutalText({ generator }: { generator: GeneratorController }) {
           fields={
             design.composition === "alerta"
               ? ["brand", "icons", "labels"]
-              : ["brand", "note", "seal", ...ICON_FIELDS[design.composition]]
+              : [
+                  "brand",
+                  "note",
+                  ...(design.composition === "tela" ? [] : ["seal"]),
+                  ...ICON_FIELDS[design.composition],
+                ]
           }
         />
       </MoreOptions>

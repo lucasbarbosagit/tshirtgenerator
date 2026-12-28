@@ -111,7 +111,7 @@ export function StreetArt({
             value={design.photoId ? null : design.figure}
             onChange={chooseFigure}
           />
-          {design.layout === "emblem" && (
+          {design.layout === "emblem" && kind === "engraving" && !design.photoId && (
             <OptionGroup
               label="Moldura"
               options={FRAME_OPTIONS}

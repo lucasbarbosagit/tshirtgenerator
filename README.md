@@ -32,13 +32,13 @@ AI still has a place as a source of artwork: the two archangels, for example, we
 
 ### Neo-brutalism
 
-Seven compositions with heavy typography, halftone images and solid color blocks, including an old computer that shows the chosen image, or your own photo, on its screen.
+Seven compositions with heavy typography, halftone images and solid color blocks. In one of them an old computer complains in half script, half heavy letters, with a face on its screen; it can also show one of the images or your own photo.
 
 ![Neo-brutalism designs on shirts](docs/neo-brutalism.jpg)
 
 ### Streetwear
 
-Made for the back of the shirt: a tall serif or blackletter title, a statue, an angel or another figure, a script line across it and a small paragraph below. Eight layouts, from a full back print to a small mark between the shoulders: letters in an arch around the figure, a title that echoes in outlines behind it, or titles standing on both sides of a sun. *Emblem* sets the figure in a gothic arch, rays or a rose window; engraved figures take the accent color of the design. Suggested phrases come in four tones: serious, faith, English and funny.
+Made for the back of the shirt: a tall serif or blackletter title, a statue, an angel or another figure, a script line across it and a small paragraph below. Nine layouts, from a full back print to a small mark between the shoulders: letters in an arch around a flower, a title that echoes in outlines, a title split above and below the figure, or a round seal with the text all the way around. Archangel engravings come with their own gothic arch and take the accent color of the design. Suggested phrases come in four tones: serious, faith, English and funny.
 
 ![Streetwear designs on oversized, washed, raglan and colored shirts](docs/streetwear.jpg)
 
@@ -193,6 +193,7 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Streetwear praying hands: Albrecht Dürer, [*Praying Hands*](https://commons.wikimedia.org/wiki/File:Albrecht_D%C3%BCrer_-_Praying_Hands,_1508_-_Google_Art_Project_(cropped_4x5).jpg) (1508), public domain
 - Streetwear moth: [*Acherontia atropos*](https://commons.wikimedia.org/wiki/File:Acherontia_-_Print_-_Iconographia_Zoologica_-_Special_Collections_University_of_Amsterdam_-_UBAINV0274_062_01_0002.tif), Iconographia Zoologica, University of Amsterdam, public domain
 - Streetwear peony: [tree peony](https://commons.wikimedia.org/wiki/File:Tree_Peony-Favourite_Flowers_Garden_Greenhouse-1-0003-1.png) from *Favourite Flowers of Garden and Greenhouse*, public domain
+- Streetwear roses: Henry Joseph Redouté, [*The Roses: China or Bengal Rose*](https://commons.wikimedia.org/wiki/File:Henry_Joseph_Redout%C3%A9_-_The_Roses-_China_or_Bengal_Rose_-_1943.138_-_Cleveland_Museum_of_Art.tif), public domain (CC0) from The Cleveland Museum of Art
 - Retro cars, redrawn from public domain (CC0) photos: [muscle car](https://commons.wikimedia.org/wiki/File:1969_AMC_Javelin_SST_in_blue_with_black_top_and_390_V8_4-speed_at_2017_AMO_meet_1of5.jpg) and [beetle](https://commons.wikimedia.org/wiki/File:A_Volkswagen_Beetle.jpg)
 - Gothic weeping angel: photo of the [Haserot Angel](https://commons.wikimedia.org/wiki/File:HaserotAngelJune.jpg) by Herman Matzen (1924) in Lake View Cemetery, Cleveland, public domain (CC0)
 - Gothic tomb angel: photo of the [Monteverde Angel](https://commons.wikimedia.org/wiki/File:Staglieno_30072015_15_Monteverde_Oneto_Angel.jpg) by Giulio Monteverde (1882) in Staglieno Cemetery, Genoa, public domain (CC0)

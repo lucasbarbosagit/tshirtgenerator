@@ -2,6 +2,7 @@ import { collectParts, type AddPart, type StyleArt } from "../art";
 import { type Fabric } from "../shirtColors";
 import {
   getPalette,
+  splitVoice,
   type BrutalDesign,
   type CompositionId,
   type Palette,
@@ -9,11 +10,11 @@ import {
 import { type CutoutImage } from "../bootleg/renderBootleg";
 import { getContrast } from "../customColor";
 import { drawIcon } from "../print/icons";
-import { warpedGrid } from "../print/graphics";
+import { drawPair, warpedGrid } from "../print/graphics";
 import { getImage, getLooseImage } from "../print/imagery";
 import { LETTERS } from "../letters";
 import { drawText, inkWidth, setText } from "../letters/setText";
-import { drawComputer } from "./computer";
+import { drawComputer, drawFace, type FaceId } from "./computer";
 import {
   barcode,
   block,
@@ -59,8 +60,11 @@ export interface BrutalInput {
 interface Kit {
   title: string;
   phrase: string;
-  /** A frase como a pessoa escreveu, para a letra manuscrita. */
+  /** Titulo e frase como a pessoa escreveu, para a letra manuscrita. */
+  titleText: string;
   script: string;
+  /** Cara do computador; sem ela, a tela mostra a imagem. */
+  face: FaceId | null;
   brand: string;
   note: string;
   seal: string;
@@ -258,83 +262,139 @@ function grade(k: Kit) {
   k.add("brand", "Assinatura", { x: 286, y: 442, w: 90, h: 22 }, lineOfHeight(k.brand, 376, 462, 17, 90, k.type(c.light), "end"), ["brand"]);
 }
 
-/** Computador antigo com a imagem na tela, sobre uma malha torta. */
+/**
+ * Computador antigo que fala: cursiva e letra pesada em cima e embaixo, malha
+ * solta atras de tudo e a cara dele na tela.
+ */
 function tela(k: Kit) {
   const { colors: c } = k;
-  const titleRect = { x: 24, y: 40, w: 352, h: 84 };
-  const title = fitText(k.title, 2, titleRect, k.type(c.light), { maxTall: 1.5, maxFlat: 0.5 });
-  const top = titleRect.y + title.height + 14;
-  const floor = 388;
+  const ink = k.isPale ? c.light : c.accent;
+  const [soft, loud] = splitVoice(k.titleText);
+  const [softEnd, loudEnd] = splitVoice(k.script);
 
-  const grid = { x: 26, y: top - 6, w: 348, h: floor + 10 - top };
-  k.add("grid", "Malha", grid, warpedGrid(grid, c.light, 26, 0.9));
+  /** Letra pesada com a cursiva montada na borda de cima. */
+  const voice = (small: string, big: string, y: number, maxH: number, cap: number) => {
+    const w = 352;
+    const block = fitBlock([big.toUpperCase()], { x: 0, y: 0, w, h: maxH }, k.type(c.light), { maxTall: 1.35, maxFlat: 0.55 });
+    const bigX = 200 - block.width / 2;
+    let markup = "";
+    let halo = "";
+    let bigY = y;
+    let left = bigX;
+    let right = bigX + block.width;
+    if (small) {
+      const setting = setText(small, LETTERS.script);
+      const size = Math.min(236 / inkWidth(setting), cap / setting.cap);
+      const smallW = inkWidth(setting) * size;
+      const smallH = (setting.bottom - setting.top) * size;
+      const x = 200 - smallW / 2;
+      const path = drawText(setting, x, y - setting.top * size, size);
+      markup = `<path d="${path}" fill="${ink}"/>`;
+      halo = `<path d="${path}" fill="#000" stroke="#000" stroke-width="7" stroke-linejoin="round"/>`;
+      bigY = y + smallH * 0.8;
+      left = Math.min(left, x);
+      right = Math.max(right, x + smallW);
+    }
+    const draw = (fill: string, stroke?: string) =>
+      `<g transform="translate(${bigX.toFixed(1)},${bigY.toFixed(1)})">${
+        fitBlock([big.toUpperCase()], { x: 0, y: 0, w, h: maxH }, k.type(fill, stroke ? { stroke, strokeWidth: 10 } : {}), { maxTall: 1.35, maxFlat: 0.55 }).markup
+      }</g>`;
+    return {
+      box: { x: left, y, w: right - left, h: bigY + block.height - y },
+      bottom: bigY + block.height,
+      small: markup,
+      halo,
+      big: draw(c.light),
+      clear: draw("#000", "#000") + halo,
+    };
+  };
 
-  // A maquina tem proporcao fixa e cresce ate encher o espaco.
-  const scale = Math.min((floor - top) / 250, 1.12);
-  const machine = drawComputer(200, floor, scale, { light: c.light, dark: c.dark });
-  const burstR = 84 * scale;
-  const burst = { x: machine.box.x + 226 * scale, y: Math.max(top, machine.box.y - 12 * scale) };
+  const head = voice(soft, loud, 14, 66, 30);
+  // O rodape e montado de baixo para cima.
+  const lines = k.note ? balanceNote(k.note, 330, 8) : [];
+  const badgeY = 455;
+  const noteTop = badgeY - 8 - lines.length * 11.5;
+  const probe = k.script ? voice(softEnd, loudEnd, 0, 40, 22) : null;
+  const foot = probe && voice(softEnd, loudEnd, noteTop - 8 - probe.bottom, 40, 22);
+  const top = head.bottom + 14;
+  const floor = (foot ? foot.box.y : noteTop) - 8;
+
+  const scale = Math.min((floor - top) / 250, 1.16);
+  const machine = drawComputer(194, floor, scale, { light: c.light, dark: c.dark });
+  const grid = { x: 22, y: head.bottom - 16, w: 356, h: (foot ? foot.box.y + 26 : floor + 2) - head.bottom + 16 };
+  k.add("grid", "Malha", grid, warpedGrid(grid, c.light, 21, 0.75), undefined, {
+    cutBy: [
+      { id: "title", halo: head.clear },
+      ...(foot ? [{ id: "phrase", halo: foot.clear }] : []),
+    ],
+  });
+  const burst = { x: machine.box.x + 236 * scale, y: machine.box.y + 66 * scale };
+  const burstR = Math.min(88 * scale, 396 - burst.x);
   k.add(
     "burst",
     "Explosão",
-    { x: burst.x - burstR, y: burst.y, w: burstR * 2, h: burstR * 2 },
-    k.icon(0, burst.x, burst.y + burstR, burstR, c.accent),
+    { x: burst.x - burstR, y: burst.y - burstR, w: burstR * 2, h: burstR * 2 },
+    k.icon(0, burst.x, burst.y, burstR, ink),
     ["icons.0"],
   );
   k.add("computer", "Computador", machine.box, machine.markup);
+  const { screen } = machine;
   k.add(
     "image",
-    "Imagem na tela",
-    machine.screen,
-    block(machine.screen.x, machine.screen.y, machine.screen.w, machine.screen.h, c.accent) +
-      k.imageOnAccent(machine.screen, { pitch: 2 }),
+    k.face ? "Cara" : "Imagem na tela",
+    screen,
+    k.face
+      ? drawFace(k.face, screen, c.light)
+      : block(screen.x, screen.y, screen.w, screen.h, c.accent) + k.imageOnAccent(screen, { pitch: 2 }),
   );
-  k.add("title", "Título", { ...titleRect, h: title.height }, title.markup, ["title"]);
-
-  const oval = (text: string, cx: number) => {
-    const w = Math.max(64, microWidth(text, 8.5) + 24);
-    return {
-      box: { x: cx < 200 ? 24 : 376 - w, y: 14, w, h: 19 },
-      draw: (x: number) =>
-        `<rect x="${x + 1}" y="15" width="${w - 2}" height="17" rx="8.5" fill="none" stroke="${c.light}" stroke-width="1.8"/>` +
-        micro(text, x + w / 2, 26.6, 8.5, c.light, "middle"),
-    };
-  };
-  const code = oval(`Nº ${k.code}`, 0);
-  k.add("code", "Número", code.box, code.draw(code.box.x));
-  const name = k.brand || k.seal;
-  if (name) {
-    const badge = oval(name, 400);
-    k.add("brand", "Assinatura", badge.box, badge.draw(badge.box.x), k.brand ? ["brand"] : ["seal", "brand"]);
-  }
-
-  // Frase manuscrita: o contraste com a letra pesada e a graca da arte.
-  const phrase = k.script;
-  if (phrase) {
-    const setting = setText(phrase, LETTERS.script);
-    const size = Math.min(340 / inkWidth(setting), 21 / setting.cap);
-    const w = inkWidth(setting) * size;
-    const h = (setting.bottom - setting.top) * size;
-    const y = 402;
-    k.addPhrase(
-      { x: 200 - w / 2, y, w, h },
-      `<path d="${drawText(setting, 200 - w / 2, y - setting.top * size, size)}" fill="${k.isPale ? c.light : c.accent}"/>`,
-    );
-  }
-  // Duas linhas parecidas, sem palavra sozinha na segunda.
-  let lines = wrapMicro(k.note, 300, 7.5).slice(0, 2);
-  for (let w = 290; w > 120; w -= 10) {
-    const next = wrapMicro(k.note, w, 7.5);
-    if (next.length > lines.length) break;
-    lines = next;
+  const sideY = (top + floor) / 2 + 24;
+  k.add(
+    "sparkles",
+    "Brilhos",
+    { x: 10, y: sideY - 11, w: 380, h: 22 },
+    drawPair("burst", 200, sideY, 178, 11, c.light),
+  );
+  k.add("title", "Título", head.box, cutOut("title-gap", head.big, head.halo) + head.small, ["title"]);
+  if (foot) {
+    k.addPhrase(foot.box, cutOut("phrase-gap", foot.big, foot.halo) + foot.small);
   }
   k.add(
     "note",
     "Texto pequeno",
-    { x: 50, y: 446, w: 300, h: 22 },
-    lines.map((line, i) => micro(line, 200, 454 + i * 10.5, 7.5, c.light, "middle")).join(""),
+    { x: 30, y: noteTop - 2, w: 340, h: lines.length * 11.5 + 2 },
+    lines.map((line, i) => micro(line, 200, noteTop + 7 + i * 11.5, 8, c.light, "middle")).join(""),
     ["note"],
   );
+
+  const oval = (text: string, x: number, y: number) => {
+    const w = Math.max(66, microWidth(text, 8.5) + 26);
+    const left = x < 200 ? x : x > 200 ? x - w : x - w / 2;
+    return {
+      box: { x: left, y, w, h: 21 },
+      markup:
+        `<rect x="${(left + 1).toFixed(1)}" y="${y + 1}" width="${(w - 2).toFixed(1)}" height="19" rx="${(w / 2 - 1).toFixed(1)}" ry="9.500" fill="none" stroke="${c.light}" stroke-width="1.6"/>` +
+        micro(text, left + w / 2, y + 13.4, 8.5, c.light, "middle"),
+    };
+  };
+  const badge = oval(`${k.brand ? `${k.brand} ` : ""}Nº ${k.code}`, 200, badgeY);
+  k.add("brand", "Assinatura", badge.box, badge.markup, ["brand"]);
+}
+
+/** Recorta das letras pesadas o contorno da cursiva que passa por cima. */
+const cutOut = (id: string, markup: string, halo: string) =>
+  halo
+    ? `<defs><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="480"><rect width="400" height="480" fill="#fff"/>${halo}</mask></defs><g mask="url(#${id})">${markup}</g>`
+    : markup;
+
+/** Linhas parecidas, sem palavra sozinha na ultima. */
+function balanceNote(text: string, width: number, size: number) {
+  let lines = wrapMicro(text, width, size).slice(0, 2);
+  for (let w = width - 10; w > 120; w -= 10) {
+    const next = wrapMicro(text, w, size);
+    if (next.length > lines.length) break;
+    lines = next;
+  }
+  return lines;
 }
 
 function eco(k: Kit) {
@@ -613,7 +673,9 @@ export function renderBrutal({
   const kit: Kit = {
     title: design.title.trim().toUpperCase() || "SEM TÍTULO",
     phrase: design.phrase.trim().toUpperCase(),
+    titleText: design.title.trim() || "Sem título",
     script: design.phrase.trim(),
+    face: photo || design.screen === "image" ? null : design.screen,
     brand: brand.trim().toUpperCase(),
     note: design.note.trim(),
     seal: design.seal.trim().toUpperCase(),
