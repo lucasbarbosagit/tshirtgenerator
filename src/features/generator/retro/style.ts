@@ -12,6 +12,7 @@ import {
 import { type StyleModule } from "../styleModule";
 import { find, labelOf, onlyAsked, type Vocabulary } from "../vocabulary";
 import {
+  getRetroLayouts,
   getRetroPalette,
   pickRetroCopy,
   pickRetroDesign,
@@ -36,6 +37,8 @@ const COLOR_WORDS: Vocabulary = [
 ];
 
 export const SCENE_WORDS: Vocabulary<SceneId> = [
+  ["beetle", /\b(fusca|fusquinha|besouro)\b/],
+  ["muscle", /\b(carros?|carrao|automove(l|is)|motor|v8|muscle)\b/],
   ["waves", /\b(mar|ondas?|surfe?|surfista|praias?)\b/],
   ["palms", /\b(palmeiras?|coqueiros?|ilhas?|tropical|havai)\b/],
   ["mountains", /\b(montanhas?|serras?|picos?|trilhas?)\b/],
@@ -45,6 +48,7 @@ export const SCENE_WORDS: Vocabulary<SceneId> = [
 ];
 
 const LAYOUT_WORDS: Vocabulary<RetroLayout> = [
+  ["cruise", /\b(classic[oa]s?|vintage)\b/],
   ["badge", /\b(emblema|escudo|redond[oa]|selo)\b/],
   ["rainbow", /\b(faixas?|listras?|arco[- ]iris)\b/],
   ["card", /\b(cartao|posters?|cartaz|postal)\b/],
@@ -131,7 +135,7 @@ export const retroStyle: StyleModule<RetroDesign> = {
         : base;
       const design: RetroDesign = {
         ...start,
-        layout: at(RETRO_LAYOUTS).id,
+        layout: at(getRetroLayouts(choices.scene ?? start.scene)),
         palette: color ?? at(RETRO_PALETTES).id,
         ...choices,
         pinned: revivePins(pins, RETRO_PIN_KEYS),

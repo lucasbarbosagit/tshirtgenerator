@@ -9,7 +9,11 @@ import {
 import { type CutoutImage } from "../bootleg/renderBootleg";
 import { getContrast } from "../customColor";
 import { drawIcon } from "../print/icons";
+import { warpedGrid } from "../print/graphics";
 import { getImage, getLooseImage } from "../print/imagery";
+import { LETTERS } from "../letters";
+import { drawText, inkWidth, setText } from "../letters/setText";
+import { drawComputer } from "./computer";
 import {
   barcode,
   block,
@@ -35,6 +39,7 @@ import {
   micro,
   microBlock,
   microWidth,
+  wrapMicro,
   type TypeStyle,
 } from "./type";
 
@@ -54,6 +59,8 @@ export interface BrutalInput {
 interface Kit {
   title: string;
   phrase: string;
+  /** A frase como a pessoa escreveu, para a letra manuscrita. */
+  script: string;
   brand: string;
   note: string;
   seal: string;
@@ -249,6 +256,85 @@ function grade(k: Kit) {
   k.add("seal", "Selo", { x: 114, y: 455, w: 80, h: 9 }, micro(k.seal, 114, 462, 8, c.light), ["seal"]);
   k.add("marks", "Cruzetas", { x: 207, y: 448, w: 62, h: 10 }, plusRow(212, 453, 5, 13, c.accent));
   k.add("brand", "Assinatura", { x: 286, y: 442, w: 90, h: 22 }, lineOfHeight(k.brand, 376, 462, 17, 90, k.type(c.light), "end"), ["brand"]);
+}
+
+/** Computador antigo com a imagem na tela, sobre uma malha torta. */
+function tela(k: Kit) {
+  const { colors: c } = k;
+  const titleRect = { x: 24, y: 40, w: 352, h: 84 };
+  const title = fitText(k.title, 2, titleRect, k.type(c.light), { maxTall: 1.5, maxFlat: 0.5 });
+  const top = titleRect.y + title.height + 14;
+  const floor = 388;
+
+  const grid = { x: 26, y: top - 6, w: 348, h: floor + 10 - top };
+  k.add("grid", "Malha", grid, warpedGrid(grid, c.light, 26, 0.9));
+
+  // A maquina tem proporcao fixa e cresce ate encher o espaco.
+  const scale = Math.min((floor - top) / 250, 1.12);
+  const machine = drawComputer(200, floor, scale, { light: c.light, dark: c.dark });
+  const burstR = 84 * scale;
+  const burst = { x: machine.box.x + 226 * scale, y: Math.max(top, machine.box.y - 12 * scale) };
+  k.add(
+    "burst",
+    "Explosão",
+    { x: burst.x - burstR, y: burst.y, w: burstR * 2, h: burstR * 2 },
+    k.icon(0, burst.x, burst.y + burstR, burstR, c.accent),
+    ["icons.0"],
+  );
+  k.add("computer", "Computador", machine.box, machine.markup);
+  k.add(
+    "image",
+    "Imagem na tela",
+    machine.screen,
+    block(machine.screen.x, machine.screen.y, machine.screen.w, machine.screen.h, c.accent) +
+      k.imageOnAccent(machine.screen, { pitch: 2 }),
+  );
+  k.add("title", "Título", { ...titleRect, h: title.height }, title.markup, ["title"]);
+
+  const oval = (text: string, cx: number) => {
+    const w = Math.max(64, microWidth(text, 8.5) + 24);
+    return {
+      box: { x: cx < 200 ? 24 : 376 - w, y: 14, w, h: 19 },
+      draw: (x: number) =>
+        `<rect x="${x + 1}" y="15" width="${w - 2}" height="17" rx="8.5" fill="none" stroke="${c.light}" stroke-width="1.8"/>` +
+        micro(text, x + w / 2, 26.6, 8.5, c.light, "middle"),
+    };
+  };
+  const code = oval(`Nº ${k.code}`, 0);
+  k.add("code", "Número", code.box, code.draw(code.box.x));
+  const name = k.brand || k.seal;
+  if (name) {
+    const badge = oval(name, 400);
+    k.add("brand", "Assinatura", badge.box, badge.draw(badge.box.x), k.brand ? ["brand"] : ["seal", "brand"]);
+  }
+
+  // Frase manuscrita: o contraste com a letra pesada e a graca da arte.
+  const phrase = k.script;
+  if (phrase) {
+    const setting = setText(phrase, LETTERS.script);
+    const size = Math.min(340 / inkWidth(setting), 21 / setting.cap);
+    const w = inkWidth(setting) * size;
+    const h = (setting.bottom - setting.top) * size;
+    const y = 402;
+    k.addPhrase(
+      { x: 200 - w / 2, y, w, h },
+      `<path d="${drawText(setting, 200 - w / 2, y - setting.top * size, size)}" fill="${k.isPale ? c.light : c.accent}"/>`,
+    );
+  }
+  // Duas linhas parecidas, sem palavra sozinha na segunda.
+  let lines = wrapMicro(k.note, 300, 7.5).slice(0, 2);
+  for (let w = 290; w > 120; w -= 10) {
+    const next = wrapMicro(k.note, w, 7.5);
+    if (next.length > lines.length) break;
+    lines = next;
+  }
+  k.add(
+    "note",
+    "Texto pequeno",
+    { x: 50, y: 446, w: 300, h: 22 },
+    lines.map((line, i) => micro(line, 200, 454 + i * 10.5, 7.5, c.light, "middle")).join(""),
+    ["note"],
+  );
 }
 
 function eco(k: Kit) {
@@ -469,6 +555,7 @@ const COMPOSERS: Record<CompositionId, (kit: Kit) => void> = {
   monolito,
   poster,
   grade,
+  tela,
   eco,
   torre,
   alerta,
@@ -526,6 +613,7 @@ export function renderBrutal({
   const kit: Kit = {
     title: design.title.trim().toUpperCase() || "SEM TÍTULO",
     phrase: design.phrase.trim().toUpperCase(),
+    script: design.phrase.trim(),
     brand: brand.trim().toUpperCase(),
     note: design.note.trim(),
     seal: design.seal.trim().toUpperCase(),

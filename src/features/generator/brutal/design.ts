@@ -11,6 +11,7 @@ export const COMPOSITIONS = [
   { id: "monolito", label: "Monólito" },
   { id: "poster", label: "Pôster" },
   { id: "grade", label: "Grade" },
+  { id: "tela", label: "Computador" },
   { id: "eco", label: "Eco" },
   { id: "torre", label: "Vertical" },
   { id: "alerta", label: "Alerta" },

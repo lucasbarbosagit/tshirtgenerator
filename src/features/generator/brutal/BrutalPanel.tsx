@@ -268,6 +268,7 @@ const ICON_FIELDS: Record<CompositionId, string[]> = {
   monolito: ["icons.0"],
   poster: ["icons.0"],
   grade: ["icons.0", "icons.1"],
+  tela: ["icons.0"],
   eco: [],
   torre: ["icons.0"],
   alerta: ["icons"],

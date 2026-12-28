@@ -22,7 +22,7 @@ export const HOME_STYLES: HomeStyle[] = [
   {
     id: "street",
     name: "Streetwear",
-    about: "Anjos, estátuas e título grande nas costas",
+    about: "Anjos, flores e estátuas com título grande nas costas",
     prompt: "streetwear",
     example: { prompt: "Streetwear com São Miguel vermelho, camiseta oversized lavada", seed: 20376 },
   },
@@ -43,9 +43,9 @@ export const HOME_STYLES: HomeStyle[] = [
   {
     id: "retro",
     name: "Anos 70",
-    about: "Sol listrado, praia, estrada e deserto",
+    about: "Carro antigo, sol listrado, praia e estrada",
     prompt: "retrô anos 70",
-    example: { prompt: "Retrô anos 70 com ondas, camiseta branca", seed: 72 },
+    example: { prompt: "Retrô anos 70 com fusca, camiseta preta", seed: 72 },
   },
   {
     id: "eighties",

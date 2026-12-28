@@ -1,7 +1,8 @@
 import { createRandom } from "../random";
 import { palm, stripedSun } from "../print/landscape";
+import { paintMask } from "../print/figures";
 import { type Rect } from "../print/tone";
-import { type SceneId } from "./design";
+import { VEHICLES, type SceneId } from "./design";
 
 type Tones = [string, string, string, string, string];
 type Point = [number, number];
@@ -97,6 +98,27 @@ function dotShade(
     .join("")}</g>`;
 }
 
+/** Carro parado em `floor`, com `width` de largura. */
+export function drawVehicle(
+  scene: SceneId,
+  cx: number,
+  floor: number,
+  width: number,
+  tones: Tones,
+  id: string,
+) {
+  const vehicle = VEHICLES[scene];
+  if (!vehicle) return null;
+  const h = width / vehicle.ratio;
+  const rect = { x: cx - width / 2, y: floor - h, w: width, h };
+  return {
+    rect,
+    markup:
+      paintMask(`${id}-shape`, vehicle.shape, rect, "#17110f") +
+      paintMask(`${id}-light`, vehicle.light, rect, tones[0]),
+  };
+}
+
 /** Paisagem com sombreado; quem chama faz o recorte. */
 export function drawScene(
   scene: SceneId,
@@ -106,9 +128,18 @@ export function drawScene(
   id: string,
   pitch = 3.4,
 ): string {
+  const car = drawVehicle(
+    scene,
+    box.x + box.w / 2,
+    box.y + box.h * (box.h > box.w * 1.1 ? 0.8 : 0.84),
+    box.w * 0.86,
+    tones,
+    `${id}car`,
+  );
   return (
     drawFlatScene(scene, box, tones, seed, id, pitch) +
-    dotShade(box, tones[4], 0.8, 1.04, pitch)
+    dotShade(box, tones[4], 0.8, 1.04, pitch) +
+    (car?.markup ?? "")
   );
 }
 
@@ -154,6 +185,8 @@ function drawFlatScene(
       });
       return sky + disc(0, 0.46, 0.3) + sea;
     }
+    case "muscle":
+    case "beetle":
     case "palms":
       return (
         sky +

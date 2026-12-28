@@ -12,10 +12,11 @@ import {
   type RetroDesign,
   type RetroLayout,
   type RetroPalette,
+  type SceneId,
 } from "./design";
 import { type Fabric } from "../shirtColors";
-import { stripedSun } from "../print/landscape";
-import { drawScene } from "./scenes";
+import { palm, stripedSun } from "../print/landscape";
+import { drawVehicle, drawScene } from "./scenes";
 
 export interface RetroInput {
   design: RetroDesign;
@@ -38,6 +39,8 @@ interface Kit {
   font: OutlineFontId;
   script: OutlineFontId;
   seed: number;
+  /** Foto enviada fica no lugar da paisagem e do carro. */
+  scene: SceneId | null;
   /** Paisagem ou foto, recortada na forma indicada. */
   picture: (id: string, box: Rect, clip: string) => string;
   add: AddPart;
@@ -163,6 +166,77 @@ function sunset(k: Kit) {
   k.add("headline", "Título", title.box, title.markup, ["headline"]);
   addScript(k, 420, 42, 330);
   addFootnote(k, 450);
+}
+
+/**
+ * A estampa de loja de carro antigo: titulo em arco, sol em faixas com
+ * coqueiros, o carro saindo dele e a frase manuscrita embaixo.
+ */
+function cruise(k: Kit) {
+  const cx = 200;
+  const cy = 232;
+  const r = 138;
+  const horizon = cy + 74;
+  const [cream, warm, sun, relief] = k.tones;
+  const isCar = k.scene === "muscle" || k.scene === "beetle";
+  const half = Math.sqrt(r ** 2 - (horizon - cy) ** 2);
+  const dome = `M${f(cx - half)} ${horizon}A${r} ${r} 0 1 1 ${f(cx + half)} ${horizon}z`;
+  const box = { x: cx - r, y: cy - r, w: r * 2, h: horizon - cy + r };
+  let scenery: string;
+  if (isCar) {
+    // Ceu em faixas chapadas, do quente ao frio, com frestas que crescem.
+    const bands = [sun, sun, warm, warm, cream, relief, relief];
+    const step = box.h / bands.length;
+    const stripes = bands
+      .map((color, i) => {
+        const gap = 1.2 + i * 0.7;
+        return `<rect x="${f(box.x)}" y="${f(box.y + i * step)}" width="${f(box.w)}" height="${f(step - gap)}" fill="${color}"/>`;
+      })
+      .join("");
+    const shade = k.outline;
+    scenery =
+      `<defs><clipPath id="cruiseClip"><path d="${dome}"/></clipPath></defs><g clip-path="url(#cruiseClip)">${stripes}` +
+      palm(cx - 104, horizon + 4, 118, -6, shade) +
+      palm(cx - 74, horizon + 4, 82, 12, shade) +
+      palm(cx + 102, horizon + 4, 128, 4, shade) +
+      palm(cx + 76, horizon + 4, 78, -10, shade) +
+      "</g>";
+  } else {
+    scenery = k.picture("cruise", box, `<path d="${dome}"/>`);
+  }
+  k.add("scene", "Pôr do sol", box, scenery);
+
+  // Riscos de velocidade no lugar do chao.
+  const streaks = [
+    [-164, 0, 112],
+    [70, 0, 100],
+    [-182, 9, 70],
+    [96, 9, 82],
+    [-128, 18, 256],
+    [-86, 26, 150],
+  ]
+    .map(
+      ([dx, dy, w], i) =>
+        `<rect x="${cx + dx}" y="${horizon + 8 + dy}" width="${w}" height="${i === 4 ? 4 : 3}" rx="2" fill="${i % 2 === 0 ? relief : sun}"/>`,
+    )
+    .join("");
+  k.add("streaks", "Riscos", { x: cx - 182, y: horizon + 8, w: 364, h: 30 }, streaks);
+
+  const car = k.scene
+    ? drawVehicle(k.scene, cx, horizon + 40, k.scene === "beetle" ? 316 : 300, k.tones, "cruise-car")
+    : null;
+  if (car) k.add("car", "Carro", car.rect, car.markup);
+
+  const title = headline(k, { x: 26, y: 12, w: 340, h: 74 }, 24, { steps: 1 });
+  k.add("headline", "Título", title.box, title.markup, ["headline"]);
+  addScript(k, 400, 40, 320);
+  addFootnote(k, 430);
+  k.add(
+    "stars",
+    "Estrelas",
+    { x: cx - 40, y: 450, w: 80, h: 20 },
+    star(cx, 460, 8, sun) + star(cx - 24, 460, 5.5, warm) + star(cx + 24, 460, 5.5, warm),
+  );
 }
 
 function badge(k: Kit) {
@@ -308,6 +382,7 @@ function stack(k: Kit) {
 }
 
 const COMPOSERS: Record<RetroLayout, (kit: Kit) => void> = {
+  cruise,
   sunset,
   badge,
   rainbow,
@@ -342,6 +417,7 @@ export function renderRetro({
     font: design.font,
     script: design.script,
     seed,
+    scene: photo ? null : design.scene,
     picture: (id, box, clip) => {
       const clipId = `retroClip${id}`;
       const content = photo

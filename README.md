@@ -190,6 +190,10 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Letter outlines: Anton, Bowlby One, Lobster, Shrikhand, Righteous, Alfa Slab One, Pirata One, Graduate and Cinzel (SIL OFL 1.1), Yellowtail (Apache 2.0)
 - Streetwear statue, public domain (CC0) from The Metropolitan Museum of Art: [Marble head of a youth](https://www.metmuseum.org/art/collection/search/248895)
 - Streetwear angel, public domain (CC0): the [Phipps-Loomis angel](https://commons.wikimedia.org/wiki/File:Phipps-Loomis_Angel,_Allegheny_Cemetery,_02.jpg) in Allegheny Cemetery
+- Streetwear praying hands: Albrecht Dürer, [*Praying Hands*](https://commons.wikimedia.org/wiki/File:Albrecht_D%C3%BCrer_-_Praying_Hands,_1508_-_Google_Art_Project_(cropped_4x5).jpg) (1508), public domain
+- Streetwear moth: [*Acherontia atropos*](https://commons.wikimedia.org/wiki/File:Acherontia_-_Print_-_Iconographia_Zoologica_-_Special_Collections_University_of_Amsterdam_-_UBAINV0274_062_01_0002.tif), Iconographia Zoologica, University of Amsterdam, public domain
+- Streetwear peony: [tree peony](https://commons.wikimedia.org/wiki/File:Tree_Peony-Favourite_Flowers_Garden_Greenhouse-1-0003-1.png) from *Favourite Flowers of Garden and Greenhouse*, public domain
+- Retro cars, redrawn from public domain (CC0) photos: [muscle car](https://commons.wikimedia.org/wiki/File:1969_AMC_Javelin_SST_in_blue_with_black_top_and_390_V8_4-speed_at_2017_AMO_meet_1of5.jpg) and [beetle](https://commons.wikimedia.org/wiki/File:A_Volkswagen_Beetle.jpg)
 - Gothic weeping angel: photo of the [Haserot Angel](https://commons.wikimedia.org/wiki/File:HaserotAngelJune.jpg) by Herman Matzen (1924) in Lake View Cemetery, Cleveland, public domain (CC0)
 - Gothic tomb angel: photo of the [Monteverde Angel](https://commons.wikimedia.org/wiki/File:Staglieno_30072015_15_Monteverde_Oneto_Angel.jpg) by Giulio Monteverde (1882) in Staglieno Cemetery, Genoa, public domain (CC0)
 - 80s outlines: Knewave, Racing Sans One and Monoton (SIL OFL 1.1)

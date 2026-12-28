@@ -11,6 +11,9 @@ import {
 import { LETTERS } from "../letters";
 import { type Fabric } from "../shirtColors";
 import { breakings, wrap } from "../letters/lineBreaks";
+import { drawIcon } from "../print/icons";
+import { drawOrbit, drawPair } from "../print/graphics";
+import { stripedSun } from "../print/landscape";
 import { drawText, inkWidth, setText, type Setting } from "../letters/setText";
 import { setTitleText, type TitleFont } from "../letters/titleFonts";
 import { drawFrame } from "./frames";
@@ -19,6 +22,7 @@ import {
   getFigureSource,
   getFigureKind,
   getStreetPalette,
+  isPrintReady,
   type StreetDesign,
   type StreetInks,
   type StreetLayout,
@@ -50,6 +54,8 @@ interface Kit {
   draft: boolean;
   /** Desenho pronto em tracos, impresso como veio. */
   isEngraving: boolean;
+  /** Imagem que ja vem pronta, sem reticula. */
+  isReady: boolean;
 }
 
 const fill = (path: string, color: string) =>
@@ -210,7 +216,7 @@ function setFigure(k: Kit, area: Rect) {
     markup: (color: string) =>
       screenPrint(map, rect, {
         color,
-        treatment: k.isEngraving ? "none" : k.design.treatment,
+        treatment: k.isReady ? "none" : k.design.treatment,
         isDraft: k.draft,
         ink: k.fabric === "light" ? "dark" : "light",
         pitch: k.draft ? 3.2 : 2.2,
@@ -325,6 +331,223 @@ function stack(k: Kit) {
     k.add("cursive", "Letra cursiva", cursive.box, cursive.markup(k.inks.accent), ["cursive"]);
   }
   addPassage(k, top + title.height + 18);
+}
+
+/** Titulo em uma linha, com altura e largura controladas. */
+function setLine(k: Kit, width: number, maxCap: number, maxTall: number) {
+  const setting = setHook(k, k.design.hook.trim() || "—");
+  const scale = Math.min(width / inkWidth(setting), maxCap / setting.cap);
+  const tall = Math.min(maxCap / setting.cap, scale * maxTall);
+  return {
+    setting,
+    scale,
+    tall,
+    w: inkWidth(setting) * scale,
+    h: (setting.bottom - setting.top) * tall,
+  };
+}
+
+/**
+ * Titulo repetido em contorno ate sumir atras da figura, com um anel que passa
+ * por tras e pela frente dela.
+ */
+function echo(k: Kit) {
+  const line = setLine(k, WIDTH, 124, 1.6);
+  const top = 8;
+  const floor = BOTTOM - FOOT;
+  const gap = 9;
+  const count = Math.max(2, Math.min(5, Math.floor((330 + gap) / (line.h + gap))));
+  const row = (i: number) =>
+    drawText(
+      line.setting,
+      CENTER - line.w / 2,
+      top + i * (line.h + gap) - line.setting.top * line.tall,
+      line.scale,
+      line.tall,
+    );
+  // A primeira linha fica livre: e ela que se le.
+  const figureTop = top + line.h * (count > 2 ? 0.8 : 0.7);
+  const figure = setFigure(k, { x: 26, y: figureTop, w: 348, h: floor - 10 - figureTop });
+  const cursive = setCursiveAbove(k, floor - 4, 300, 54);
+  const middle = figure ? figure.rect.y + figure.rect.h * 0.6 : 280;
+  const orbit = drawOrbit({ cx: CENTER, cy: middle, rx: 184, ry: 42, tilt: -11 }, k.inks.main);
+  k.add(
+    "hook",
+    "Título",
+    { x: CENTER - line.w / 2, y: top, w: line.w, h: count * (line.h + gap) - gap },
+    fill(row(0), k.inks.accent) +
+      Array.from({ length: count - 1 }, (_, i) =>
+        `<path d="${row(i + 1)}" fill="none" stroke="${k.inks.accent}" stroke-width="1.3" stroke-linejoin="round"/>`,
+      ).join(""),
+    ["hook"],
+    cutBy(figure, cursive),
+  );
+  if (figure) {
+    k.add("orbit", "Anel, atrás", orbit.box, orbit.back, undefined, cutBy(figure, cursive));
+    k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main), undefined, cutBy(null, cursive));
+    k.add("orbitFront", "Anel, na frente", orbit.box, orbit.front, undefined, cutBy(null, cursive));
+  }
+  if (cursive) {
+    k.add("cursive", "Letra cursiva", cursive.box, cursive.markup(k.inks.accent), ["cursive"]);
+  }
+  addMarks(k, floor + 16);
+  addPassage(k, floor + 2, 232);
+}
+
+/** Globo e brilho nas pontas do rodape. */
+function addMarks(k: Kit, y: number) {
+  k.add("globe", "Globo", { x: 20, y: y - 14, w: 28, h: 28 }, drawIcon("globe", 34, y, 14, k.inks.main));
+  k.add("sparkle", "Brilho", { x: 352, y: y - 14, w: 28, h: 28 }, drawIcon("sparkle", 366, y, 14, k.inks.accent));
+}
+
+/**
+ * Titulo que sobe por um lado, da a volta e desce pelo outro, com a figura
+ * dentro. Cada letra gira inteira, sem entortar.
+ */
+function portal(k: Kit) {
+  const radius = 126;
+  const turn = Math.PI * radius;
+  const setting = setHook(k, k.design.hook.trim() || "—");
+  const { glyphs, left } = setting;
+  const ink = inkWidth(setting);
+  const maxLeg = 168;
+  const scale = Math.min(50 / setting.cap, (turn + maxLeg * 2) / ink);
+  // Titulo curto abre o espaco entre as letras para fechar a volta.
+  const slots = Math.max(1, [...setting.text].length - 1);
+  const wanted = turn + 2 * 110;
+  const extra = Math.max(0, Math.min(setting.cap * scale * 0.6, (wanted - ink * scale) / slots));
+  const length = ink * scale + extra * slots;
+  const leg = Math.max(0, (length - turn) / 2);
+  const top = 10;
+  const centerY = top + setting.cap * scale + radius;
+
+  /** Ponto do trilho e a direcao em que o texto anda ali. */
+  const track = (s: number) => {
+    const t = s - (length - turn) / 2;
+    if (t < 0) return { x: CENTER - radius, y: centerY - t, angle: -Math.PI / 2 };
+    if (t > turn) return { x: CENTER + radius, y: centerY + t - turn, angle: Math.PI / 2 };
+    const a = t / radius - Math.PI / 2;
+    return { x: CENTER + Math.sin(a) * radius, y: centerY - Math.cos(a) * radius, angle: a };
+  };
+  const chars = [...setting.text];
+  let index = -1;
+  const path = glyphs
+    .map((glyph) => {
+      index = chars.indexOf(glyph.char, index + 1);
+      const numbers = glyph.path.match(/-?\d+/g)?.map(Number) ?? [];
+      const xs = numbers.filter((_, i) => i % 2 === 0);
+      const middle = (Math.min(...xs) + Math.max(...xs)) / 2;
+      // O letreiro de espinhos e uma peca so: ali cada ponto segue a curva.
+      const isWhole = glyphs.length === 1;
+      const start = (glyph.x - left) * scale + Math.max(0, index) * extra;
+      return glyph.path.replace(/(-?\d+) (-?\d+)/g, (_, px: string, py: string) => {
+        const x = Number(px);
+        const { x: tx, y: ty, angle } = track(start + (isWhole ? x : middle) * scale);
+        const dx = isWhole ? 0 : (x - middle) * scale;
+        const dy = Number(py) * scale;
+        const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+        return `${(tx + dx * cos - dy * sin).toFixed(2)} ${(ty + dx * sin + dy * cos).toFixed(2)}`;
+      });
+    })
+    .join("");
+  const foot = centerY + leg;
+
+  const lineTop = 392;
+  const wide = k.map ? k.map.width / k.map.height > 1.25 : false;
+  const area = wide
+    ? { x: CENTER - 126, y: centerY - 80, w: 252, h: 170 }
+    : { x: CENTER - 108, y: centerY - 88, w: 216, h: lineTop - 14 - (centerY - 88) };
+  const figure = setFigure(k, area);
+  const outer = radius + setting.cap * scale;
+  k.add(
+    "hook",
+    "Título",
+    { x: CENTER - outer, y: top, w: outer * 2, h: foot - top },
+    fill(path, k.inks.main),
+    ["hook"],
+    cutBy(figure, null),
+  );
+  if (figure) k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main));
+  if (wide) {
+    k.add(
+      "sparkle",
+      "Brilhos",
+      { x: CENTER - 58, y: 330, w: 116, h: 30 },
+      drawIcon("sparkle", CENTER, 345, 15, k.inks.accent) +
+        drawPair("sparkle", CENTER, 345, 44, 8, k.inks.accent),
+    );
+  }
+  addLine(k, lineTop, 230);
+  addPassage(k, lineTop + 30, 210, 7);
+}
+
+/** Segunda linha em letra de forma, entre dois brilhos. */
+function addLine(k: Kit, top: number, width: number) {
+  const text = k.design.cursive.trim().toUpperCase();
+  if (!text) return;
+  const setting = setText(text, LETTERS.serif, 20);
+  const scale = Math.min(width / inkWidth(setting), 17 / setting.cap);
+  const w = inkWidth(setting) * scale;
+  const h = setting.cap * scale;
+  k.add(
+    "cursive",
+    "Segunda linha",
+    { x: CENTER - w / 2 - 30, y: top - 3, w: w + 60, h: h + 6 },
+    fill(drawText(setting, CENTER - w / 2, top + h, scale), k.inks.main) +
+      drawPair("sparkle", CENTER, top + h / 2, w / 2 + 20, 8, k.inks.accent),
+    ["cursive"],
+  );
+}
+
+/** Titulo em pe dos dois lados e a figura no meio, na frente de um sol. */
+function sides(k: Kit) {
+  const top = 10;
+  const floor = BOTTOM - FOOT;
+  const length = floor - 22 - top;
+  const line = setLine(k, length, 74, 1.7);
+  const flat = drawText(
+    line.setting,
+    -line.w / 2,
+    -line.setting.bottom * line.tall,
+    line.scale,
+    line.tall,
+  );
+  const middle = top + length / 2;
+  // A base das letras fica para dentro nos dois lados.
+  const inner = CENTER - 14 - line.h;
+  const side = (turn: number) =>
+    `<path transform="translate(${CENTER + (turn > 0 ? inner : -inner)},${middle}) rotate(${turn})" d="${flat}" fill="${k.inks.main}"/>`;
+  // Encosta nas letras sem esconder a palavra.
+  const width = inner * 2 + 4;
+  const figure = setFigure(k, { x: CENTER - width / 2, y: top, w: width, h: floor - 12 - top });
+  const cursive = setCursiveAbove(k, floor - 4, 320, 60);
+  const radius = Math.min(112, inner - 4);
+  // O sol aparece por cima da cabeca, como uma aureola.
+  const sunY = figure ? Math.max(top + radius, figure.rect.y + radius * 0.3) : middle;
+  k.add(
+    "sun",
+    "Sol",
+    { x: CENTER - radius, y: sunY - radius, w: radius * 2, h: radius * 2 },
+    stripedSun(CENTER, sunY, radius, k.inks.accent, "sides-sun"),
+    undefined,
+    cutBy(figure, cursive),
+  );
+  k.add(
+    "hook",
+    "Título",
+    { x: 14, y: middle - line.w / 2, w: 372, h: line.w },
+    side(-90) + side(90),
+    ["hook"],
+    cutBy(figure, cursive),
+  );
+  if (figure) {
+    k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main), undefined, cutBy(null, cursive));
+  }
+  if (cursive) {
+    k.add("cursive", "Letra cursiva", cursive.box, cursive.markup(k.inks.accent), ["cursive"]);
+  }
+  addMarks(k, floor + 16);
+  addPassage(k, floor + 2, 232);
 }
 
 /** Titulo em arco: as pontas descem e as letras seguem em pe. */
@@ -574,6 +797,9 @@ function nape(k: Kit) {
 
 const COMPOSERS: Record<StreetLayout, (kit: Kit) => void> = {
   figure: figureLayout,
+  echo,
+  portal,
+  sides,
   stack,
   arch,
   emblem,
@@ -608,6 +834,7 @@ export function renderStreet({
     code: [brand.trim(), `Nº ${code}`],
     draft,
     isEngraving,
+    isReady: design.photoId === null && isPrintReady(design.figure),
     add,
   });
 

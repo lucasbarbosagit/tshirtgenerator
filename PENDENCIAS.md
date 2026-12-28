@@ -16,14 +16,17 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 - [ ] **Look feminino**: frente e costas, nas mesmas camisetas (preta, branca, lavada, oversized lavada). A mesma modelo, pose e fundo em todas; só a camiseta muda.
 - [ ] **Look oversized preta e oversized branca**, frente e costas, com a mesma pose e o mesmo fundo das atuais. Hoje aparece a normal com um aviso.
 - [ ] **Outros arcanjos**: duas versões alinhadas de cada, a completa sem título e a só com o personagem, no maior tamanho possível.
-- [ ] **Referências para os Anos 80**.
+- [ ] **Referências para os Anos 80** (a primeira, do carro com pôr do sol, já virou composição em Anos 70).
+- [ ] **Garotas estilo anime gótico**: personagens feitas por IA, em traço preto e branco, fundo liso, sem texto, com aparência adulta. O gerador faz letra, asas e cor.
 
 ## Para fazer
 
 - [ ] Look: escolher entre modelo masculino e feminino, quando as fotos chegarem.
 - [ ] Letras que faltam na coleção, vistas nas referências do gótico: gótica afiada e tribal simétrica. Melhorar a de espinhos em contorno.
 - [ ] Clima da arte: frase, figura e letra têm que combinar. A tabela de letras (`FITS` em `letters/titleFonts.ts`) já vale para streetwear, gótico e Só texto, e frase engraçada nunca sai em letra gótica. Falta estender para os outros estilos e para cores.
-- [ ] Streetwear: separar melhor do gótico. As figuras e letras se repetem nos dois.
+- [ ] Streetwear: separar melhor do gótico. Já entraram peônia, mariposa e mãos em oração; anjo com livro, busto e caveira ainda se repetem.
+- [ ] Das referências de streetwear (27/12): letra misturada na mesma frase ("Born *to break the* Rules"), título deformado em onda, emblemas pequenos com globo e coordenadas, e a flor passando por cima das letras do arco.
+- [ ] Levar a densidade nova (eco, anel, malha, selos) para os outros estilos.
 - [ ] Interface: ferramentas mais simples. No celular a camiseta já fica fixa; falta testar em aparelho de verdade.
 - [ ] Layouts novos dentro de cada estilo, sem perder a cara dele, começando pelo Neo-brutalismo. Primeiro com regras e embaralhando; com IA só mais para frente.
 - [ ] Refinar estilo por estilo, começando pelo Neo-brutalismo (Eco, Vertical e Alerta são os mais fracos).
@@ -34,6 +37,7 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 
 - [ ] Imprimir uma peça de teste, principalmente dos arcanjos: a imagem de origem é pequena.
 - [ ] Escolher a gráfica e usar o limite dela em "Área máxima de impressão".
+- [ ] Carros: tirei placa e logotipos, mas o formato do Fusca é reconhecível e a Volkswagen protege a marca. Conferir antes de vender e não escrever "Fusca" na estampa.
 - [ ] Conferir as citações usadas nas estampas.
 - [ ] Conferir se os termos da IA permitem uso comercial das imagens geradas.
 

@@ -2,7 +2,7 @@ import { type Rect } from "./tone";
 
 // Figuras em arquivo, usadas pelo streetwear e pelo gotico.
 
-/** Fotos de esculturas em dominio publico (creditos no README) e gravuras. */
+/** Esculturas, gravuras e pinturas em dominio publico (creditos no README). */
 export const FIGURE_FILES = {
   michael: "/figures/michael.webp",
   raphael: "/figures/raphael.webp",
@@ -10,6 +10,9 @@ export const FIGURE_FILES = {
   scribe: "/figures/angel-scribe.webp",
   weeper: "/figures/angel-weeper.webp",
   mourner: "/figures/angel-mourner.webp",
+  hands: "/figures/hands.webp",
+  moth: "/figures/moth.webp",
+  peony: "/figures/peony.webp",
 };
 export type FigureFile = keyof typeof FIGURE_FILES;
 

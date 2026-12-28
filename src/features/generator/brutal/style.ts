@@ -57,6 +57,7 @@ export const COMPOSITION_WORDS: Vocabulary<CompositionId> = [
   ["monolito", /\bmonolito\b/],
   ["poster", /\b(posters?|cartaz|cartazes|revista)\b/],
   ["grade", /\b(grade|mosaico|quadros?)\b/],
+  ["tela", /\b(computador(es)?|pc|monitor(es)?|tela|internet)\b/],
   ["eco", /\b(eco|repetid[oa]s?|repetindo)\b/],
   ["torre", /\bvertical\b/],
   ["alerta", /\b(alertas?|avisos?|perigo)\b/],

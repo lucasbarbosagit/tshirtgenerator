@@ -15,6 +15,9 @@ import { STREET_FRAMES, type StreetFrame } from "./frames";
 
 export const STREET_LAYOUTS = [
   { id: "figure", label: "Figura" },
+  { id: "echo", label: "Eco" },
+  { id: "portal", label: "Portal" },
+  { id: "sides", label: "Laterais" },
   { id: "stack", label: "Título" },
   { id: "arch", label: "Arco" },
   { id: "emblem", label: "Emblema" },
@@ -45,6 +48,9 @@ export const FIGURES = [
   { id: "youth", label: "Busto", kind: "statue" },
   { id: "michael", label: "São Miguel", kind: "engraving" },
   { id: "raphael", label: "São Rafael", kind: "engraving" },
+  { id: "peony", label: "Peônia", kind: "color" },
+  { id: "moth", label: "Mariposa", kind: "symbol" },
+  { id: "hands", label: "Mãos em oração", kind: "symbol" },
   { id: "skull", label: "Caveira", kind: "symbol" },
   { id: "eye", label: "Olho", kind: "symbol" },
   { id: "flower", label: "Flor", kind: "symbol" },
@@ -53,23 +59,29 @@ export const FIGURE_KINDS = [
   { id: "statue", label: "Estátua" },
   { id: "engraving", label: "Gravura" },
   { id: "symbol", label: "Símbolo" },
+  { id: "color", label: "Colorida" },
 ] as const;
 export type FigureKind = (typeof FIGURE_KINDS)[number]["id"];
 export type FigureId = (typeof FIGURES)[number]["id"];
 
 /** As melhores figuras do estilo aparecem mais. */
 export const FIGURE_ROTATION: readonly FigureId[] = [
-  "scribe",
+  "peony",
   "michael",
-  "raphael",
+  "hands",
   "youth",
+  "moth",
+  "raphael",
+  "scribe",
+  "peony",
   "skull",
+  "hands",
   "michael",
+  "moth",
+  "youth",
   "raphael",
   "scribe",
   "eye",
-  "youth",
-  "flower",
 ];
 
 export const getFigureSource = (
@@ -81,6 +93,12 @@ export const getFigureSource = (
 
 export const getFigureKind = (id: FigureId): FigureKind =>
   FIGURES.find((figure) => figure.id === id)?.kind ?? "statue";
+
+/** Gravura e pintura ja vem prontas: reticula por cima estragaria. */
+export const isPrintReady = (id: FigureId) => {
+  const kind = getFigureKind(id);
+  return kind === "engraving" || kind === "color";
+};
 
 export interface StreetInks {
   main: string;
@@ -153,6 +171,18 @@ const copy = (hook: string, cursive: string, passage: string): StreetTexts => ({
 // quem le a camiseta pode procurar e achar.
 const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
   serious: {
+    hands: [
+      copy("Mãos à obra", "Dürer, 1508", "Estudo para um altar que se perdeu em um incêndio. Pincel sobre papel azul."),
+      copy("Oremus", "oremos", "O convite à oração na missa em latim."),
+    ],
+    moth: [
+      copy("Átropos", "corta o fio", "Das três Moiras, é a que corta o fio da vida. Deu nome à mariposa-caveira."),
+      copy("Noturna", "Acherontia atropos", "A mariposa-caveira solta um guincho quando se assusta. Descrita por Lineu em 1758."),
+    ],
+    peony: [
+      copy("Primavera", "Antonio Vivaldi", "Concerto para violino em mi maior. Publicado em 1725."),
+      copy("Rei das flores", "Paeonia suffruticosa", "É como a peônia é chamada na China."),
+    ],
     youth: [
       copy("Veni vidi vici", "vim, vi e venci", "Júlio César, depois da batalha de Zela. 47 a.C."),
       copy("Ars longa", "vita brevis", "A arte é longa, a vida é breve. Hipócrates, Aforismos, I"),
@@ -185,6 +215,19 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     ],
   },
   faith: {
+    hands: [
+      copy("Pai nosso", "Mateus 6:9", "Pai nosso, que estás nos céus, santificado seja o teu nome."),
+      copy("Orai sem cessar", "em tudo dai graças", "1 Tessalonicenses 5:17-18"),
+      copy("Buscai", "e encontrareis", "Batei, e abrir-se-vos-á. Mateus 7:7"),
+    ],
+    moth: [
+      copy("Haja luz", "Gênesis 1:3", "E disse Deus: Haja luz; e houve luz."),
+      copy("Tesouro no céu", "Mateus 6:20", "Onde nem a traça nem a ferrugem consomem, e onde os ladrões não minam nem roubam."),
+    ],
+    peony: [
+      copy("Tudo tem seu tempo", "Eclesiastes 3:1", "E há tempo para todo o propósito debaixo do céu."),
+      copy("Floresceu", "Cânticos 2:12", "Aparecem as flores na terra, o tempo de cantar chega."),
+    ],
     youth: [
       copy("Sobre a rocha", "e não caiu", "E não caiu, porque estava edificada sobre a rocha. Mateus 7:25"),
       copy("Coração novo", "não de pedra", "Tirarei o coração de pedra e vos darei um coração de carne. Ezequiel 36:26"),
@@ -219,6 +262,18 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     ],
   },
   english: {
+    hands: [
+      copy("Pray", "without ceasing", "1 Thessalonians 5:17"),
+      copy("Say grace", "Dürer, 1508", "Brush and ink on blue paper. Study for an altar lost in a fire."),
+    ],
+    moth: [
+      copy("Nocturnal", "like a moth to a flame", "Acherontia atropos. On the wing from dusk till dawn."),
+      copy("Atropos", "cuts the thread", "Of the three Fates, the one who ends the thread of life."),
+    ],
+    peony: [
+      copy("Full bloom", "two weeks a year", "Paeonia suffruticosa. Flowers in late spring."),
+      copy("Wild garden", "London, 1870", "After the book by William Robinson."),
+    ],
     youth: [
       copy("Rome wasn’t", "built in a day", "Rome was not built in one day. John Heywood, Proverbs, 1546"),
       copy("Fortune", "favors the bold", "Audentes fortuna iuvat. Virgil, Aeneid, Book X"),
@@ -251,6 +306,18 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     ],
   },
   humor: {
+    hands: [
+      copy("Vai dar certo", "tomara", "Se não der, a gente diz que era teste."),
+      copy("Só mais cinco", "minutinhos", "Oração de quem acorda às seis."),
+    ],
+    moth: [
+      copy("Quem apagou", "a luz?", "Só mais uma volta na lâmpada e eu vou embora."),
+      copy("Roupa velha", "foi a traça", "Furo de ventilação, modelo exclusivo."),
+    ],
+    peony: [
+      copy("Flor de pessoa", "quando dorme", "Depois do café, melhora."),
+      copy("Não me toque", "pode regar", "Duas vezes por semana, de preferência cedo."),
+    ],
     youth: [
       copy("Pedra dura", "tanto bate", "Água mole em pedra dura, tanto bate até que fura."),
       copy("Cara de pau", "mas de mármore", "Mármore branco, século II. Continua devendo."),
@@ -330,7 +397,7 @@ export function replaceHook(current: StreetTexts, hook: string): StreetTexts {
 }
 
 export const hasFigure = (layout: StreetLayout) =>
-  layout === "figure" || layout === "arch" || layout === "emblem";
+  layout !== "stack" && layout !== "nape";
 
 /** Composicoes que ficam boas com esse titulo e essa figura. */
 export function getFittingStreetLayouts(
@@ -342,6 +409,9 @@ export function getFittingStreetLayouts(
   if (getFigureKind(figure) === "engraving") return ["emblem"];
   return [
     "figure",
+    ...(text.length <= 14 ? (["echo", "echo", "sides"] as const) : []),
+    // Pouca letra nao da a volta no arco.
+    ...(text.length >= 10 && text.length <= 24 ? (["portal", "portal"] as const) : []),
     ...(/\s/.test(text) ? (["stack"] as const) : []),
     ...(text.length <= 16 ? (["arch", "emblem"] as const) : []),
     "nape",
@@ -376,7 +446,9 @@ export function getStreetTheme({
   tone,
 }: Pick<StreetDesign, "layout" | "photoId" | "figure" | "tone">): Theme {
   if (tone === "humor") return "everyday";
-  return photoId || !hasFigure(layout) ? "text" : getFigureKind(figure);
+  if (photoId || !hasFigure(layout)) return "text";
+  const kind = getFigureKind(figure);
+  return kind === "color" ? "symbol" : kind;
 }
 
 export function pickStreetDesign(

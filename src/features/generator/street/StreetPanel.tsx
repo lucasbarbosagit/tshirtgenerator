@@ -14,6 +14,7 @@ import {
   getFigureKind,
   getStreetTheme,
   hasFigure,
+  isPrintReady,
   followFigure,
   STREET_LAYOUTS,
   STREET_PALETTES,
@@ -41,7 +42,7 @@ export function StreetArt({
   const { design, patch, togglePin } = generator.getStyle("street");
   const fabric = getFabric(state);
   const kind = getFigureKind(design.figure);
-  const isEngraving = kind === "engraving" && !design.photoId;
+  const isReady = isPrintReady(design.figure) && !design.photoId;
   const chooseFigure = (figure: FigureId) =>
     patch(followFigure(design, figure, state.seed), { pin: "figure" });
   const pin = (key: StreetPinKey, name: string) => (
@@ -93,13 +94,15 @@ export function StreetArt({
         <Section title="Figura">
           <OptionGroup
             label="Tipo"
-            columns={3}
+            columns={2}
             options={KIND_OPTIONS}
             value={design.photoId ? null : kind}
             action={pin("figure", "figura")}
             onChange={(next) => {
               const first = FIGURES.find((figure) => figure.kind === next);
               if (first && (next !== kind || design.photoId)) chooseFigure(first.id);
+              // Clicar no tipo atual tambem conta como escolha.
+              else patch({}, { pin: "figure" });
             }}
           />
           <OptionGroup
@@ -122,8 +125,8 @@ export function StreetArt({
             onChange={(photoId) => patch({ photoId })}
             onMessage={onMessage}
           />
-          {/* A gravura ja e feita de tracos: pontos por cima borrariam. */}
-          {!isEngraving && (
+          {/* Gravura e pintura ja vem prontas: pontos por cima borrariam. */}
+          {!isReady && (
             <OptionGroup
               label="Impressão"
               options={TREATMENT_OPTIONS}

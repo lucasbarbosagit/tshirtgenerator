@@ -52,15 +52,21 @@ export const FIGURE_WORDS: Vocabulary<FigureId> = [
   ["raphael", /\b(sao |anjo |arcanjo )?rafael\b/],
   ["michael", /\b(arcanjos?|(sao |anjo )?miguel|gravuras?)\b/],
   ["scribe", /\b(anj[oa]s?|querubi(m|ns))\b/],
+  ["hands", /\b(maos?|oracao|orando|rezando|orar|rezar)\b/],
+  ["moth", /\b(mariposas?|borboletas?|insetos?)\b/],
+  ["peony", /\b(peonias?|flor(es)?|floral|florid[oa]s?|rosas? colorid[oa]s?)\b/],
   ["youth", /\b(estatuas?|esculturas?|bustos?|marmore|greg[oa]s?|roman[oa]s?)\b/],
   ["skull", /\b(caveiras?|cranios?|esqueletos?)\b/],
   ["eye", /\b(olhos?|olhar)\b/],
-  ["flower", /\b(flor(es)?|dalias?|floral)\b/],
+  ["flower", /\bdalias?\b/],
 ];
 
 const LAYOUT_WORDS: Vocabulary<StreetLayout> = [
   ["nape", /\b(nuca|discret[oa]s?|pequen[oa]s?|minimalistas?)\b/],
   ["emblem", /\b(emblemas?|brasao|brasoes|moldura|vitral|catedral)\b/],
+  ["echo", /\b(eco|repetid[oa]s?|repetindo)\b/],
+  ["portal", /\b(portal|portico|ferradura)\b/],
+  ["sides", /\b(laterais|lateral|(na |em )?vertical|em pe)\b/],
   ["arch", /\b(arco|arquead[oa]|curv[oa]d?[oa]?)\b/],
   ["stack", /\b((so|somente|apenas) (o |um )?(texto|letras?|frases?|titulo))\b/],
 ];

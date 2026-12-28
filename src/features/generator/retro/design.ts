@@ -4,6 +4,7 @@ import { type OutlineFontId } from "../letters/outlineFonts";
 import { type PartEdit } from "../types";
 
 export const RETRO_LAYOUTS = [
+  { id: "cruise", label: "Estampa clássica" },
   { id: "sunset", label: "Pôr do sol" },
   { id: "badge", label: "Emblema" },
   { id: "rainbow", label: "Faixas" },
@@ -13,6 +14,8 @@ export const RETRO_LAYOUTS = [
 export type RetroLayout = (typeof RETRO_LAYOUTS)[number]["id"];
 
 export const SCENES = [
+  { id: "muscle", label: "Carro esportivo" },
+  { id: "beetle", label: "Besouro" },
   { id: "waves", label: "Mar" },
   { id: "palms", label: "Palmeiras" },
   { id: "mountains", label: "Montanhas" },
@@ -21,6 +24,42 @@ export const SCENES = [
   { id: "forest", label: "Floresta" },
 ] as const;
 export type SceneId = (typeof SCENES)[number]["id"];
+
+/** Carros em preto e uma cor: a forma inteira e, por cima, a parte clara. */
+export const VEHICLES: Partial<
+  Record<SceneId, { shape: string; light: string; ratio: number }>
+> = {
+  muscle: {
+    shape: "/figures/muscle-shape.webp",
+    light: "/figures/muscle.webp",
+    ratio: 1919 / 1157,
+  },
+  beetle: {
+    shape: "/figures/beetle-shape.webp",
+    light: "/figures/beetle.webp",
+    ratio: 1740 / 700,
+  },
+};
+
+/** Os carros sao os mais fortes do estilo: saem mais. */
+const SCENE_ROTATION: readonly SceneId[] = [
+  "muscle",
+  "waves",
+  "beetle",
+  "palms",
+  "muscle",
+  "mountains",
+  "desert",
+  "beetle",
+  "road",
+  "forest",
+];
+
+/** Composicoes que o sorteio usa com essa cena. */
+export const getRetroLayouts = (scene: SceneId): readonly RetroLayout[] =>
+  VEHICLES[scene]
+    ? ["cruise", "cruise", "cruise", "sunset"]
+    : RETRO_LAYOUTS.map(({ id }) => id).filter((id) => id !== "cruise");
 
 export const RETRO_FONTS: { id: OutlineFontId; label: string }[] = [
   { id: "groovy", label: "Groovy" },
@@ -92,6 +131,17 @@ interface RetroCopy {
 
 // Lembrancas de lugares que existem, com dado de verdade na linha pequena.
 const COPY: Record<SceneId, RetroCopy[]> = {
+  muscle: [
+    { headline: "Rio-Santos", tagline: "Curva, túnel e mar", footnote: "BR-101" },
+    { headline: "Quilômetro zero", tagline: "Tanque cheio, sem pressa", footnote: "Marco da Praça da Sé" },
+    { headline: "Garagem", tagline: "Motor V8, câmbio manual", footnote: "Modelo 1969" },
+    { headline: "Interlagos", tagline: "Domingo de corrida", footnote: "São Paulo, desde 1940" },
+  ],
+  beetle: [
+    { headline: "Besouro", tagline: "Motor atrás, mala na frente", footnote: "Refrigerado a ar" },
+    { headline: "Fim de semana", tagline: "Quatro pessoas e um isopor", footnote: "Litoral norte" },
+    { headline: "Via Anchieta", tagline: "Descendo a serra em segunda", footnote: "São Paulo a Santos" },
+  ],
   waves: [
     { headline: "Ubatuba", tagline: "Litoral norte paulista", footnote: "São Paulo" },
     { headline: "Itacaré", tagline: "Sul da Bahia", footnote: "Costa do cacau" },
@@ -157,7 +207,7 @@ export function pickRetroDesign(
   const random = createRandom(seed + 311);
   const pick = <T>(items: readonly T[]) =>
     items[Math.floor(random() * items.length)];
-  const randomScene = pick(SCENES).id;
+  const randomScene = pick(SCENE_ROTATION);
   const pinned = current?.pinned ?? [];
   const keep = (key: RetroPinKey) => pinned.includes(key);
   const keepsText = current !== undefined && keep("text");
@@ -169,7 +219,7 @@ export function pickRetroDesign(
     tagline: keepsText ? current.tagline : copy.tagline,
     footnote: keepsText ? current.footnote : copy.footnote,
     layout:
-      current && keep("layout") ? current.layout : pick(RETRO_LAYOUTS).id,
+      current && keep("layout") ? current.layout : pick(getRetroLayouts(scene)),
     scene,
     photoId: current?.photoId ?? null,
     palette:
