@@ -79,15 +79,19 @@ interface Kit {
     rect: Rect,
     color: string,
     ink: "light" | "dark",
-    options?: { extraZoom?: number; shape?: CutShape; pitch?: number },
+    options?: { extraZoom?: number; shiftY?: number; shape?: CutShape; pitch?: number },
   ) => string;
   cutout: (rect: Rect, color: string, shape?: CutShape) => string;
   /** Foto com fundo, que ocupa o quadro inteiro. */
   isPhoto: boolean;
   /** Foto da pessoa, ja sem fundo. */
   isCutout: boolean;
+  /** Enquadramento da imagem em quadro deitado: a montanha sobe e fecha. */
+  closeUp: { extraZoom?: number; shiftY?: number };
   /** Desenho deitado, que pede a largura toda. */
   isWide: boolean;
+  /** Desenho fino, que precisa de fundo. */
+  isThin: boolean;
   /** Variacao sorteada pela seed: 0 ou 1. */
   flip: boolean;
   /** Cor clara demais para ficar solta no tecido branco. */
@@ -112,15 +116,15 @@ function monolito(k: Kit) {
 
   const top = titleRect.y + title.height + 12;
   const imageRect = { x: 18, y: top, w: 364, h: 402 - top };
-  const onColor = k.flip;
+  // Desenho fino solto no tecido fica fraco: a corrente pede o bloco de cor.
+  const onColor = k.flip || k.isThin;
   k.add(
     "image",
     "Imagem",
     imageRect,
     onColor
-      ? k.accentBlock(imageRect) +
-          k.imageOnAccent(imageRect)
-      : k.image(imageRect, c.light, "light"),
+      ? k.accentBlock(imageRect) + k.imageOnAccent(imageRect, k.closeUp)
+      : k.image(imageRect, c.light, "light", k.closeUp),
   );
 
   const bar = { x: 18, y: 374, w: 262, h: 38 };
@@ -242,7 +246,7 @@ function grade(k: Kit) {
     `<defs><clipPath id="${clipId}">${clip}</clipPath></defs>` +
       `<g clip-path="url(#${clipId})">${
         k.isPhoto ? "" : block(area.x, area.y, area.w, area.h, c.light)
-      }${k.isPhoto ? k.image(area, c.light, "light") : k.image(area, c.dark, "dark")}</g>`,
+      }${k.isPhoto ? k.image(area, c.light, "light") : k.image(area, c.dark, "dark", k.closeUp)}</g>`,
   );
   tiles.forEach(({ x, y, first }, i) =>
     k.add(
@@ -455,14 +459,14 @@ function eco(k: Kit) {
 function torre(k: Kit) {
   const { colors: c } = k;
   const column = { x: 18, y: 16, w: 118, h: 448 };
-  // Palavras muito curtas se repetem para ocupar a altura toda.
-  const repeats = Math.max(1, Math.ceil(7 / k.title.length));
+  // Palavra curta entra uma vez so, gigante: a letra larga preenche a altura.
+  const isShort = k.title.length <= 6;
   const title = fitText(
-    Array(repeats).fill(k.title).join(" "),
-    repeats > 1 ? 1 : 2,
+    k.title,
+    isShort ? 1 : 2,
     { x: 0, y: 0, w: column.h, h: column.w },
-    k.type(c.light),
-    { gap: 6, maxTall: 1.5, maxFlat: 0.5 },
+    k.type(c.light, isShort ? { font: "archivo" } : {}),
+    { gap: 6, maxTall: 1.5, maxFlat: isShort ? 0.4 : 0.5 },
   );
   k.add(
     "title",
@@ -703,7 +707,7 @@ export function renderBrutal({
         crop: {
           zoom: design.imageZoom * (options.extraZoom ?? 1),
           x: design.imageX,
-          y: design.imageY,
+          y: design.imageY || (options.shiftY ?? 0),
         },
       }),
     cutout: (rect, color, shape) =>
@@ -716,7 +720,12 @@ export function renderBrutal({
       ),
     isPhoto: photo !== null && !cut,
     isCutout: cut !== undefined,
+    closeUp:
+      !photo && design.image === "peaks" && design.imageZoom === 1
+        ? { extraZoom: 1.45, shiftY: 0.75 }
+        : {},
     isWide: !photo && map.width > map.height,
+    isThin: !photo && design.image === "chain",
     flip: ((seed * 7919) >>> 3) % 2 === 1,
     isPale: isLight && getContrast(colors.accent, "#ffffff") < 1.7,
     onAccent: isBlackOnAccent ? colors.light : colors.dark,

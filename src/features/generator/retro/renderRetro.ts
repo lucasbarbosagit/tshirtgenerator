@@ -1,6 +1,5 @@
 import { type OutlineFontId } from "../letters/outlineFonts";
 import {
-  ringText,
   textRatio,
   warpText,
   type Envelope,
@@ -15,7 +14,8 @@ import {
   type SceneId,
 } from "./design";
 import { type Fabric } from "../shirtColors";
-import { palm, stripedSun } from "../print/landscape";
+import { coconutPalm } from "../print/palms";
+import { createRandom } from "../random";
 import { drawVehicle, drawScene } from "./scenes";
 
 export interface RetroInput {
@@ -194,12 +194,19 @@ function cruise(k: Kit) {
       })
       .join("");
     const shade = k.outline;
+    const random = createRandom(k.seed + 70);
     scenery =
       `<defs><clipPath id="cruiseClip"><path d="${dome}"/></clipPath></defs><g clip-path="url(#cruiseClip)">${stripes}` +
-      palm(cx - 104, horizon + 4, 118, -6, shade) +
-      palm(cx - 74, horizon + 4, 82, 12, shade) +
-      palm(cx + 102, horizon + 4, 128, 4, shade) +
-      palm(cx + 76, horizon + 4, 78, -10, shade) +
+      [
+        [-98, 128, -10],
+        [-66, 84, 12],
+        [96, 138, 6],
+        [66, 80, -12],
+      ]
+        .map(([dx, h, lean]) =>
+          coconutPalm(cx + dx, horizon + 4, h, lean, { leaf: shade, dark: shade, trunk: shade, edge: shade }, random),
+        )
+        .join("") +
       "</g>";
   } else {
     scenery = k.picture("cruise", box, `<path d="${dome}"/>`);
@@ -239,55 +246,113 @@ function cruise(k: Kit) {
   );
 }
 
-function badge(k: Kit) {
-  const cx = 200;
-  const cy = 240;
-  const inner = 116;
-  const box = { x: cx - inner, y: cy - inner, w: inner * 2, h: inner * 2 };
+/** Carro grande solto; sem carro, a cena ou a foto em um quadro. */
+function addSubject(k: Kit, cx: number, floor: number, width: number) {
+  const car = k.scene
+    ? drawVehicle(k.scene, cx, floor, width, k.tones, "retro-car")
+    : null;
+  if (car) {
+    k.add("car", "Carro", car.rect, car.markup);
+    return;
+  }
+  const box = { x: cx - width / 2, y: floor - width * 0.62, w: width, h: width * 0.62 };
   k.add(
     "scene",
-    "Emblema",
-    { x: 14, y: 54, w: 372, h: 372 },
-    `<circle cx="${cx}" cy="${cy}" r="186" fill="${k.tones[0]}"/><circle cx="${cx}" cy="${cy}" r="180" fill="${k.tones[4]}"/><circle cx="${cx}" cy="${cy}" r="${inner + 9}" fill="${k.tones[2]}"/><circle cx="${cx}" cy="${cy}" r="${inner + 5}" fill="${k.tones[0]}"/>` +
-      k.picture("b", box, `<circle cx="${cx}" cy="${cy}" r="${inner}"/>`),
+    "Paisagem",
+    box,
+    k.picture("quadro", box, `<rect x="${f(box.x)}" y="${f(box.y)}" width="${f(box.w)}" height="${f(box.h)}" rx="12"/>`),
   );
-  if (k.headline) {
-    k.add(
-      "headline",
-      "Título",
-      { x: 60, y: 60, w: 280, h: 62 },
-      `<path d="${ringText(k.headline, k.font, { cx, cy, radius: 132, height: 36, maxAngle: 2.75 }, 30)}" fill="${k.tones[0]}"/>`,
-      ["headline"],
-    );
-  }
-  const lower = k.tagline || k.footnote;
-  if (lower) {
+}
+
+/** Em duas linhas quando ha mais de uma palavra: cada uma enche a largura. */
+function splitHeadline(text: string) {
+  const words = text.split(/\s+/);
+  if (words.length < 2 || text.length < 9) return [text];
+  const cuts = words.slice(1).map((_, i) => [
+    words.slice(0, i + 1).join(" "),
+    words.slice(i + 1).join(" "),
+  ]);
+  const widest = (lines: string[]) => Math.max(...lines.map((line) => line.length));
+  return cuts.reduce((best, cut) => (widest(cut) < widest(best) ? cut : best));
+}
+
+/**
+ * Faixas de carro de corrida: descem a lateral, fazem a curva e passam por
+ * baixo das rodas. O titulo mora no canto que elas abracam.
+ */
+function drive(k: Kit) {
+  const [, warm, sun, relief] = k.tones;
+  const band = 19;
+  const gap = 5;
+  const floor = 372;
+  const corner = 74;
+  const lines = splitHeadline(k.headline);
+  const rowH = lines.length > 1 ? 58 : 84;
+  // Titulo de uma linha comeca mais baixo, para nao abrir um vao em cima do carro.
+  const top = lines.length > 1 ? 16 : 62;
+  const stripes = [relief, sun, warm]
+    .map((color, i) => {
+      const x = 28 + i * (band + gap);
+      const y = floor + 6 - i * (band + gap);
+      const r = corner + 48 - i * (band + gap);
+      return `<path d="M${x} ${top + i * 16}V${y - r}A${r} ${r} 0 0 0 ${x + r} ${y}H${386 - i * 16}" fill="none" stroke="${color}" stroke-width="${band}"/>`;
+    })
+    .join("");
+  k.add("stripes", "Faixas", { x: 18, y: top, w: 368, h: floor + 16 - top }, stripes);
+
+  let y = top;
+  const rows = lines.map((line) => {
+    const row = headline({ ...k, headline: line }, { x: 112, y, w: 268, h: rowH }, 0, { steps: 2 });
+    y = row.box.y + row.box.h + 2;
+    return row;
+  });
+  k.add("headline", "Título", { x: 112, y: top, w: 276, h: y - top }, rows.map((row) => row.markup).join(""), ["headline"]);
+  const isLow = k.scene === "beetle";
+  const tagline = script(k, y + 36, 32, 256);
+  if (tagline.box) {
     k.add(
       "tagline",
       "Frase",
-      { x: 90, y: 366, w: 220, h: 54 },
-      `<path d="${ringText(lower.toUpperCase(), "impact", { cx, cy, radius: 163, height: 18, maxAngle: 2.1, isBottom: true }, 90)}" fill="${k.tones[1]}"/>`,
+      { ...tagline.box, x: tagline.box.x + 48 },
+      `<g transform="translate(48,0)">${tagline.markup}</g>`,
       ["tagline"],
     );
   }
-  const side = (sign: number) =>
-    [-0.16, 0, 0.16]
-      .map((turn, i) => {
-        const angle = turn + 0.16;
-        return star(
-          cx + sign * Math.cos(angle) * 152,
-          cy + Math.sin(angle) * 152,
-          i === 1 ? 9 : 5.5,
-          k.tones[2],
-        );
-      })
-      .join("");
+  addSubject(k, k.scene && !isLow ? 224 : 216, floor + 12, isLow ? 338 : 318);
+  addFootnote(k, 420);
   k.add(
     "stars",
     "Estrelas",
-    { x: 28, y: 224, w: 344, h: 84 },
-    side(-1) + side(1),
+    { x: 160, y: 440, w: 80, h: 20 },
+    star(200, 450, 8, sun) + star(176, 450, 5.5, warm) + star(224, 450, 5.5, warm),
   );
+}
+
+/** Raios de sol abrindo atras do carro e o titulo grande embaixo. */
+function burst(k: Kit) {
+  const [cream, warm, sun, relief] = k.tones;
+  const [cx, cy, r] = [200, 236, 184];
+  const count = 15;
+  let rays = "";
+  for (let i = 0; i < count; i += 1) {
+    const from = Math.PI + (i / count) * Math.PI;
+    const to = Math.PI + ((i + 1) / count) * Math.PI;
+    const color = [sun, warm, relief][i % 3];
+    rays += `<path d="M${cx} ${cy}L${f(cx + Math.cos(from) * r)} ${f(cy + Math.sin(from) * r)}A${r} ${r} 0 0 1 ${f(cx + Math.cos(to) * r)} ${f(cy + Math.sin(to) * r)}z" fill="${color}" stroke="${k.outline}" stroke-width="3" stroke-linejoin="round"/>`;
+  }
+  k.add(
+    "scene",
+    "Raios",
+    { x: cx - r, y: cy - r - 8, w: r * 2, h: r + 10 },
+    rays +
+      `<circle cx="${cx}" cy="${cy - 22}" r="94" fill="${k.outline}"/><circle cx="${cx}" cy="${cy - 22}" r="90" fill="${cream}"/><circle cx="${cx}" cy="${cy - 22}" r="80" fill="${sun}"/>`,
+  );
+  const isLow = k.scene === "beetle";
+  addSubject(k, cx, isLow ? 284 : 292, isLow ? 366 : 332);
+  const title = headline(k, { x: 16, y: 300, w: 362, h: 92 }, 0);
+  k.add("headline", "Título", title.box, title.markup, ["headline"]);
+  addScript(k, 434, 32, 320);
+  addFootnote(k, 455);
 }
 
 function rainbow(k: Kit) {
@@ -337,57 +402,17 @@ function card(k: Kit) {
   );
   const title = headline(k, { x: 70, y: 332, w: 254, h: 64 }, 0, { steps: 2 });
   k.add("headline", "Título", title.box, title.markup, ["headline"]);
-  addScript(k, 428, 22, 240);
-  addFootnote(k, 443, 150, false);
-}
-
-function stack(k: Kit) {
-  const r = 118;
-  const cy = 144;
-  k.add(
-    "scene",
-    "Sol",
-    { x: 200 - r, y: cy - r, w: r * 2, h: r + 40 },
-    stripedSun(200, cy, r, k.tones[2], "retroStackSun"),
-  );
-  if (k.headline) {
-    const ratio = textRatio(k.headline, k.font, 14);
-    const height = Math.min(74, Math.max(40, (364 / ratio) * 1.35));
-    const width = Math.min(364, height * ratio * 1.35);
-    const x = 200 - width / 2;
-    const step = height * 0.42;
-    const top = 402 - height - step * 4;
-    const path = warpText(
-      k.headline,
-      k.font,
-      { x, width, top: () => 0, bottom: () => height },
-      14,
-    );
-    const rows = [k.tones[4], k.tones[3], k.tones[2], k.tones[1], k.tones[0]]
-      .map(
-        (color, i) =>
-          `<path d="${path}" transform="translate(0,${f(top + i * step)})" fill="${color}" stroke="${k.outline}" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/>`,
-      )
-      .join("");
-    k.add(
-      "headline",
-      "Título",
-      { x, y: top, w: width, h: height + step * 4 },
-      rows,
-      ["headline"],
-    );
-  }
-  addScript(k, 440, 26, 320);
-  addFootnote(k, 458);
+  addScript(k, 423, 22, 240);
+  addFootnote(k, 436, 120, false);
 }
 
 const COMPOSERS: Record<RetroLayout, (kit: Kit) => void> = {
   cruise,
+  drive,
+  burst,
   sunset,
-  badge,
   rainbow,
   card,
-  stack,
 };
 
 export function renderRetro({

@@ -47,12 +47,18 @@ export const SCENE_WORDS: Vocabulary<SceneId> = [
   ["forest", /\b(florestas?|matas?|pinheiros?|acampamento|camping|natureza)\b/],
 ];
 
+// Composicoes que sairam: a arte salva abre na que ficou mais perto.
+const OLD_LAYOUTS: Record<string, RetroLayout> = {
+  badge: "sunset",
+  stack: "rainbow",
+};
+
 const LAYOUT_WORDS: Vocabulary<RetroLayout> = [
   ["cruise", /\b(classic[oa]s?|vintage)\b/],
-  ["badge", /\b(emblema|escudo|redond[oa]|selo)\b/],
+  ["burst", /\b(raios?|raiad[oa])\b/],
+  ["drive", /\b(pista|corridas?|velocidade)\b/],
   ["rainbow", /\b(faixas?|listras?|arco[- ]iris)\b/],
   ["card", /\b(cartao|posters?|cartaz|postal)\b/],
-  ["stack", /\b(eco|repetid[oa]s?)\b/],
 ];
 
 export const retroStyle: StyleModule<RetroDesign> = {
@@ -89,7 +95,11 @@ export const retroStyle: StyleModule<RetroDesign> = {
     headline: text(raw.headline, base.headline, RETRO_TEXT_LIMITS.headline),
     tagline: text(raw.tagline, base.tagline, RETRO_TEXT_LIMITS.tagline),
     footnote: text(raw.footnote, base.footnote, RETRO_TEXT_LIMITS.footnote),
-    layout: oneOf(raw.layout, ids(RETRO_LAYOUTS), base.layout),
+    layout: oneOf(
+      OLD_LAYOUTS[String(raw.layout)] ?? raw.layout,
+      ids(RETRO_LAYOUTS),
+      base.layout,
+    ),
     scene: oneOf(raw.scene, ids(SCENES), base.scene),
     photoId: revivePhotoId(raw.photoId),
     palette: reviveColor(raw.palette, RETRO_PALETTES, base.palette),
@@ -140,6 +150,10 @@ export const retroStyle: StyleModule<RetroDesign> = {
         ...choices,
         pinned: revivePins(pins, RETRO_PIN_KEYS),
       };
+      // Pediu uma composicao de carro sem dizer a cena: vai um carro.
+      if (choices.layout && !choices.scene) {
+        design.scene = pickRetroDesign(seed, design).scene;
+      }
       return title
         ? design
         : { ...design, ...pickRetroCopy(design.scene, seed) };

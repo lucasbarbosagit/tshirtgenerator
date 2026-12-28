@@ -3,6 +3,7 @@ import { mixColors } from "../customColor";
 import { LETTERS, type LetterId } from "../letters";
 import { drawText, inkWidth, setText } from "../letters/setText";
 import { stripedSun } from "../print/landscape";
+import { coconutPalm, palmTones } from "../print/palms";
 import { screenPrint, type Rect } from "../print/tone";
 import { createRandom } from "../random";
 import { type RenderInput } from "../styleModule";
@@ -19,9 +20,7 @@ import {
 } from "./drawings";
 import { drawHills, drawSky, drawSkyline, sparkle } from "./skyline";
 import {
-  coconutPalm,
   gulls,
-  palmTones,
   SPORT_RATIO,
   sportCar,
   waterLights,

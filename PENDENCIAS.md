@@ -31,8 +31,9 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 - [ ] Levar a densidade nova (eco, anel, malha, selos) para os outros estilos.
 - [ ] Interface: ferramentas mais simples. No celular a camiseta já fica fixa; falta testar em aparelho de verdade.
 - [ ] Layouts novos dentro de cada estilo, sem perder a cara dele, começando pelo Neo-brutalismo. Primeiro com regras e embaralhando; com IA só mais para frente.
-- [ ] Refinar estilo por estilo, começando pelo Neo-brutalismo (Eco, Vertical e Alerta são os mais fracos).
-- [ ] Anos 70: o Lucas ainda não usaria a maioria. Rever com ele.
+- [ ] Refinar estilo por estilo com folhas numeradas de sorteios reais, que o Lucas marca pelo número. Neo-brutalismo e Anos 70 passaram por isso em 28/12/2026; faltam streetwear, gótico, Só texto e bootleg.
+- [ ] Anos 70: Pista, Raios e as paisagens novas entraram em 28/12/2026; falta a opinião dele.
+- [ ] Conjunto combinado: versão pequena no peito e a arte grande nas costas, a partir da mesma estampa.
 - [ ] Anos 80: Triângulo e Noite neon entraram em 28/12/2026; falta a opinião dele. Depois: Objetos (fita, rádio) e Cartão-postal.
 - [ ] Poucas fontes, bem escolhidas, para cada estilo.
 

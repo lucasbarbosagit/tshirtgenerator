@@ -58,7 +58,7 @@ Lettering grown from whatever word you type, with blades, roots and thorns, or s
 
 Two eras behind one button.
 
-**70s** — vintage cars in front of a striped sunset and travel souvenirs: landscapes, layered lettering and screen-print shading, with real Brazilian places as starting texts.
+**70s** — vintage cars over racing stripes, a color sunburst or a striped sunset, and travel souvenirs: landscapes with a woodcut feel, Hokusai's Great Wave in the palette inks and layered lettering, with real Brazilian places as starting texts.
 
 ![Retro designs from the 70s on shirts](docs/retro.jpg)
 
@@ -196,6 +196,7 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - 80s sports car: [photo by a Wikimedia Commons contributor](https://commons.wikimedia.org/wiki/File:Tuned_Mazda_SAVANNA_RX-7_GT-R_(E-FC3S)_front.jpg), public domain (CC0), redrawn in flat inks
 - Streetwear roses: Henry Joseph Redouté, [*The Roses: China or Bengal Rose*](https://commons.wikimedia.org/wiki/File:Henry_Joseph_Redout%C3%A9_-_The_Roses-_China_or_Bengal_Rose_-_1943.138_-_Cleveland_Museum_of_Art.tif), public domain (CC0) from The Cleveland Museum of Art
 - Retro cars, redrawn from public domain (CC0) photos: [muscle car](https://commons.wikimedia.org/wiki/File:1969_AMC_Javelin_SST_in_blue_with_black_top_and_390_V8_4-speed_at_2017_AMO_meet_1of5.jpg) and [beetle](https://commons.wikimedia.org/wiki/File:A_Volkswagen_Beetle.jpg)
+- 70s wave: Katsushika Hokusai, [*Under the Wave off Kanagawa*](https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg) (c. 1831), public domain, separated into flat inks
 - Gothic weeping angel: photo of the [Haserot Angel](https://commons.wikimedia.org/wiki/File:HaserotAngelJune.jpg) by Herman Matzen (1924) in Lake View Cemetery, Cleveland, public domain (CC0)
 - Gothic tomb angel: photo of the [Monteverde Angel](https://commons.wikimedia.org/wiki/File:Staglieno_30072015_15_Monteverde_Oneto_Angel.jpg) by Giulio Monteverde (1882) in Staglieno Cemetery, Genoa, public domain (CC0)
 - 80s outlines: Knewave, Racing Sans One and Monoton (SIL OFL 1.1)

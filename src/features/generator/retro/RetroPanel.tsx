@@ -40,30 +40,28 @@ export function RetroArt({ generator, onMessage }: PanelProps) {
 
   return (
     <>
-      {design.layout !== "stack" && (
-        <Section title="Paisagem">
-          {!design.photoId && (
-            <OptionGroup
-              label="Cena"
-              columns={3}
-              options={toOptions(SCENES)}
-              value={design.scene}
-              action={pin("scene", "paisagem")}
-              onChange={(scene) =>
-                patch(
-                  { scene, ...followScene(design, scene, state.seed) },
-                  { pin: "scene" },
-                )
-              }
-            />
-          )}
-          <PhotoPicker
-            photoId={design.photoId}
-            onMessage={onMessage}
-            onChange={(photoId) => patch({ photoId })}
+      <Section title="Paisagem">
+        {!design.photoId && (
+          <OptionGroup
+            label="Cena"
+            columns={3}
+            options={toOptions(SCENES)}
+            value={design.scene}
+            action={pin("scene", "paisagem")}
+            onChange={(scene) =>
+              patch(
+                { scene, ...followScene(design, scene, state.seed) },
+                { pin: "scene" },
+              )
+            }
           />
-        </Section>
-      )}
+        )}
+        <PhotoPicker
+          photoId={design.photoId}
+          onMessage={onMessage}
+          onChange={(photoId) => patch({ photoId })}
+        />
+      </Section>
       <Section title="Visual">
         <LayoutPicker
           state={generator.state}

@@ -28,6 +28,7 @@ import {
   getPalette,
   needsCutout,
   PALETTES,
+  isWeakPair,
   pickCopy,
   pickDesign,
   PIN_KEYS,
@@ -203,6 +204,10 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
         ...(choices.image ? { screen: "image" } : {}),
         pinned: revivePins(pins, PIN_KEYS),
       };
+      if (design.photoId === null && isWeakPair(design.composition, design.image)) {
+        if (choices.image && !choices.composition) design.composition = "poster";
+        else if (!choices.image) design.image = "skull";
+      }
       return title ? design : { ...design, ...pickCopy(design, seed) };
     },
   },

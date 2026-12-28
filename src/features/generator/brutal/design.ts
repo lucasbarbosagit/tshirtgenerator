@@ -157,7 +157,7 @@ const COPY: Record<ImageId, Copy[]> = {
   peaks: [
     { title: "Serra", phrase: "Neblina e curva nos próximos 8 km" },
     { title: "Pico da Neblina", phrase: "Amazonas, 2.995 m" },
-    { title: "Lua cheia", phrase: "A cada 29 dias e meio" },
+    { title: "Altitude", phrase: "Ar rarefeito acima de 2.500 m" },
   ],
 };
 
@@ -271,6 +271,10 @@ const LONG_TITLE = 11;
 /** Letra larga da a forca que o computador pede. */
 const COMPUTER_FONT: BrutalFont = "archivo";
 
+/** Solto e pequeno no Alerta, o predio perde a forma. */
+export const isWeakPair = (composition: CompositionId, image: ImageId) =>
+  composition === "alerta" && image === "tower";
+
 /** Escolhe uma combinacao coerente; a mesma seed da sempre o mesmo resultado. */
 export function pickDesign(seed: number, current?: BrutalDesign): BrutalDesign {
   const random = createRandom(seed);
@@ -286,10 +290,15 @@ export function pickDesign(seed: number, current?: BrutalDesign): BrutalDesign {
   const anyFont = pick(BRUTAL_FONTS);
   const treatment = pick([...DOT_SCREENS, "dots"] as const);
 
-  const image = keep("image") && current ? current.image : randomImage;
-  const composition =
+  const wished = keep("image") && current ? current.image : randomImage;
+  const drawn =
     keep("composition") && current ? current.composition : randomComposition;
   const photoId = current?.photoId ?? null;
+  const isWeak = photoId === null && isWeakPair(drawn, wished);
+  // Muda o que a pessoa nao fixou; se fixou os dois, vale a escolha dela.
+  const image = isWeak && !keep("image") ? "skull" : wished;
+  const composition =
+    isWeak && keep("image") && !keep("composition") ? "poster" : drawn;
   // Quem fixou a imagem quer ve-la na tela tambem.
   const screen = keep("image") && current ? current.screen : pickFace(seed);
   const copy = pickCopy({ composition, screen, photoId, image }, seed);

@@ -5,11 +5,11 @@ import { type PartEdit } from "../types";
 
 export const RETRO_LAYOUTS = [
   { id: "cruise", label: "Estampa clássica" },
+  { id: "drive", label: "Pista" },
+  { id: "burst", label: "Raios" },
   { id: "sunset", label: "Pôr do sol" },
-  { id: "badge", label: "Emblema" },
   { id: "rainbow", label: "Faixas" },
   { id: "card", label: "Cartão" },
-  { id: "stack", label: "Eco" },
 ] as const;
 export type RetroLayout = (typeof RETRO_LAYOUTS)[number]["id"];
 
@@ -58,8 +58,14 @@ const SCENE_ROTATION: readonly SceneId[] = [
 /** Composicoes que o sorteio usa com essa cena. */
 export const getRetroLayouts = (scene: SceneId): readonly RetroLayout[] =>
   VEHICLES[scene]
-    ? ["cruise", "cruise", "cruise", "sunset"]
-    : RETRO_LAYOUTS.map(({ id }) => id).filter((id) => id !== "cruise");
+    ? ["cruise", "drive", "burst"]
+    : ["sunset", "rainbow", "card"];
+
+/** Cena sorteada que combina com a composicao que a pessoa fixou. */
+const getFittingScenes = (layout: RetroLayout | null) =>
+  layout
+    ? SCENE_ROTATION.filter((scene) => getRetroLayouts(scene).includes(layout))
+    : SCENE_ROTATION;
 
 export const RETRO_FONTS: { id: OutlineFontId; label: string }[] = [
   { id: "groovy", label: "Groovy" },
@@ -168,7 +174,7 @@ const COPY: Record<SceneId, RetroCopy[]> = {
     { headline: "BR-319", tagline: "Manaus a Porto Velho", footnote: "Rodovia federal" },
   ],
   forest: [
-    { headline: "Araucária", tagline: "Pinhão de abril a julho", footnote: "Campos do sul" },
+    { headline: "Monte Verde", tagline: "Fogueira o ano todo", footnote: "Sul de Minas" },
     { headline: "Mauá", tagline: "Truta e lareira", footnote: "Serra da Mantiqueira" },
     { headline: "Urubici", tagline: "Geada de manhã cedo", footnote: "Santa Catarina" },
   ],
@@ -207,9 +213,11 @@ export function pickRetroDesign(
   const random = createRandom(seed + 311);
   const pick = <T>(items: readonly T[]) =>
     items[Math.floor(random() * items.length)];
-  const randomScene = pick(SCENE_ROTATION);
   const pinned = current?.pinned ?? [];
   const keep = (key: RetroPinKey) => pinned.includes(key);
+  const randomScene = pick(
+    getFittingScenes(current && keep("layout") ? current.layout : null),
+  );
   const keepsText = current !== undefined && keep("text");
   const scene = current && keep("scene") ? current.scene : randomScene;
   const copy = pickRetroCopy(scene, seed);

@@ -1,6 +1,6 @@
 import { mixColors } from "../customColor";
 import { type SkylineId } from "./design";
-import { coconutPalm, palmTones } from "./coast";
+import { coconutPalm, palmTones } from "../print/palms";
 import { type DrawingInks } from "./drawings";
 
 // O horizonte tem sempre dois planos: o de tras, chapado e mais claro, como
