@@ -12,6 +12,7 @@ export const METAL_LAYOUTS = [
   { id: "icon", label: "Figura" },
   { id: "frame", label: "Arco duplo" },
   { id: "moon", label: "Lua" },
+  { id: "stain", label: "Mancha" },
 ] as const;
 export type MetalLayout = (typeof METAL_LAYOUTS)[number]["id"];
 
@@ -71,6 +72,22 @@ export const isGirl = (subject: SubjectId): subject is GirlId =>
   subject in GIRL_FILES;
 export const GIRLS: readonly SubjectId[] = ["brunette", "redhead", "blonde"];
 
+/**
+ * Figuras ja transformadas em mancha (scripts/make-stain.py), com largura sobre
+ * altura. As outras, e a foto da pessoa, viram mancha na hora.
+ */
+export const STAIN_FILES: Partial<Record<SubjectId, { base: string; ratio: number }>> = {
+  weeper: { base: "/figures/weeper-stain", ratio: 2153 / 1688 },
+  mourner: { base: "/figures/mourner-stain", ratio: 1299 / 1938 },
+  scribe: { base: "/figures/scribe-stain", ratio: 1554 / 1938 },
+  youth: { base: "/figures/youth-stain", ratio: 1577 / 1938 },
+  skull: { base: "/figures/skull-stain", ratio: 1655 / 1938 },
+  rose: { base: "/figures/rose-stain", ratio: 1613 / 1938 },
+  redhead: { base: "/figures/girl-red-stain", ratio: 1439 / 1938 },
+  blonde: { base: "/figures/girl-blonde-stain", ratio: 1780 / 1938 },
+  brunette: { base: "/figures/girl-dark-stain", ratio: 1904 / 1938 },
+};
+
 /** Estatua ou gravura: precisa sair grande, com o letreiro em cima. */
 export const isFigure = (subject: SubjectId) => subject in FIGURE_FILES;
 export const isEngraving = (subject: SubjectId) =>
@@ -80,12 +97,16 @@ export const getFittingMetalLayouts = (
   subject: SubjectId,
 ): readonly MetalLayout[] =>
   isGirl(subject)
-    ? ["frame", "moon"]
+    ? ["frame", "moon", "stain"]
     : isFigure(subject)
-      ? ["icon", "moon", "icon", "frame"]
+      ? isEngraving(subject)
+        ? ["icon", "moon", "icon", "frame"]
+        : ["icon", "stain", "moon", "stain", "icon", "frame"]
       : subject === "bat"
         ? ["moon", "altar", "ritual"]
-        : ["altar", "ritual", "moon", "altar", "ritual", "logo"];
+        : subject === "skull" || subject === "rose"
+          ? ["altar", "stain", "ritual", "moon", "stain", "logo"]
+          : ["altar", "ritual", "moon", "altar", "ritual", "logo"];
 
 /** Sem uma estatua, "Figura" sai igual a "Ritual": so aparece se ja esta em uso. */
 export const getMetalLayoutOptions = ({ subject, layout }: MetalDesign) =>
@@ -214,11 +235,19 @@ export interface MetalDesign {
 
 /** Arquivo que a arte usa: a foto da pessoa ou a prancha do desenho. */
 export const getMetalPhotoId = ({ photoId, subject, layout }: MetalDesign) =>
-  layout === "logo" ? null : (photoId ?? FILES[subject] ?? null);
+  layout === "logo"
+    ? null
+    : (photoId ??
+      (layout === "stain" && subject in STAIN_FILES ? null : FILES[subject]) ??
+      null);
 
 /** Composicoes que tem o simbolo atras do desenho. */
 export const hasSigil = ({ layout }: MetalDesign) =>
-  layout !== "frame" && layout !== "moon";
+  layout !== "frame" && layout !== "moon" && layout !== "stain";
+
+/** Na mancha o letreiro e sempre vazado, e no arco sempre cheio. */
+export const hasFillChoice = ({ layout }: MetalDesign) =>
+  layout !== "frame" && layout !== "stain";
 
 /** O morcego, os anjos e as garotas ja tem as deles; na figura grande elas sobram. */
 export const hasWings = ({ photoId, subject, layout }: MetalDesign) =>
@@ -323,12 +352,12 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
     ],
     ...forGirls([
       copy("Pleasing devil", "The devil hath power to assume a pleasing shape"),
-      copy("Woman scorned", "Nor hell a fury like a woman scorned"),
-      copy("Like the night", "She walks in beauty, like the night"),
-      copy("False heart", "False face must hide what the false heart doth know"),
-      copy("Belle dame", "La belle dame sans merci hath thee in thrall"),
-      copy("Foul and fair", "Fair is foul, and foul is fair"),
-      copy("Something wicked", "Something wicked this way comes"),
+      copy("Woman scorned", "Heaven has no rage like love to hatred turned"),
+      copy("Like the night", "Of cloudless climes and starry skies"),
+      copy("False heart", "Look like the innocent flower"),
+      copy("Belle dame", "The sedge has withered, and no birds sing"),
+      copy("Foul and fair", "Hover through the fog and filthy air"),
+      copy("Something wicked", "By the pricking of my thumbs"),
     ]),
   },
   latin: {
@@ -351,7 +380,7 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Lacrimosa", "Lacrimosa dies illa"),
       copy("Carpe diem", "Quam minimum credula postero"),
       copy("Rosa mystica", "Rosa mystica, ora pro nobis"),
-      copy("Omnia vincit", "Omnia vincit amor"),
+      copy("Omnia vincit", "Et nos cedamus amori"),
     ],
     cross: [
       copy("Dies irae", "Solvet saeclum in favilla"),
@@ -406,9 +435,9 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
     ],
     ...forGirls([
       copy("Odi et amo", "Nescio, sed fieri sentio et excrucior"),
-      copy("Nox perpetua", "Nox est perpetua una dormienda"),
-      copy("Omnia vincit", "Omnia vincit amor"),
-      copy("Noli tangere", "Noli me tangere"),
+      copy("Nox perpetua", "Cum semel occidit brevis lux"),
+      copy("Omnia vincit", "Et nos cedamus amori"),
+      copy("Noli tangere", "Nondum enim ascendi ad Patrem"),
     ]),
   },
   portuguese: {
@@ -487,11 +516,11 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Cura", "Rogai por nós"),
     ],
     ...forGirls([
-      copy("Bela dama", "A bela dama sem piedade"),
-      copy("Belo e feio", "O belo é feio, e o feio é belo"),
-      copy("Falso coração", "Rosto falso esconda o que sabe o falso coração"),
-      copy("Nem o inferno", "Nem o inferno tem fúria igual"),
-      copy("Como a noite", "Ela caminha em beleza, como a noite"),
+      copy("Bela dama", "Secou o junco, e nenhum pássaro canta"),
+      copy("Belo e feio", "Pairemos na névoa e no ar impuro"),
+      copy("Falso coração", "Pareça a flor inocente, seja a serpente"),
+      copy("Desprezada", "Nem o inferno tem fúria igual"),
+      copy("Como a noite", "De céu sem nuvens e cheio de estrelas"),
     ]),
   },
 };

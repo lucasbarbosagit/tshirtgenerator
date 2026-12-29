@@ -11,6 +11,7 @@ import {
   followSubject,
   getMetalPalette,
   getFittingMetalLayouts,
+  hasFillChoice,
   hasSigil,
   hasWings,
   LOGO_FILLS,
@@ -185,12 +186,14 @@ export function MetalText({ generator }: { generator: GeneratorController }) {
           onChange={(thorns) => patch({ thorns })}
         />
       )}
-      <OptionGroup
-        label="Letreiro"
-        options={toOptions(LOGO_FILLS)}
-        value={design.fill}
-        onChange={(fill) => patch({ fill })}
-      />
+      {hasFillChoice(design) && (
+        <OptionGroup
+          label="Letreiro"
+          options={toOptions(LOGO_FILLS)}
+          value={design.fill}
+          onChange={(fill) => patch({ fill })}
+        />
+      )}
       <MoreOptions>
         <TextFields generator={generator} fields={["brand"]} />
       </MoreOptions>

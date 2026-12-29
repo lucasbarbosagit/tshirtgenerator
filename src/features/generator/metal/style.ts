@@ -57,6 +57,7 @@ const LAYOUT_WORDS: Vocabulary<MetalLayout> = [
   ["ritual", /\b(ritual|pentagrama)\b/],
   ["frame", /\b(em arco|arco duplo|arqueado)\b/],
   ["moon", /\b(lua|eclipse)\b/],
+  ["stain", /\b(manchas?|manchad[oa]s?|silhuetas?|respingos?)\b/],
 ];
 
 const SUBJECT_WORDS: Vocabulary<SubjectId> = [

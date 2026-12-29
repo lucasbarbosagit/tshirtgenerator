@@ -1,4 +1,5 @@
-import { drawText, inkWidth } from "../letters/setText";
+import { HAND_FACES } from "../letters/handFaces";
+import { drawText, inkWidth, setText } from "../letters/setText";
 import { drawLettering } from "../letters/thorns";
 import { setTitleText } from "../letters/titleFonts";
 import { textRatio, warpText } from "../letters/warpText";
@@ -19,11 +20,13 @@ import {
   isEngraving,
   isGirl,
   splitBand,
+  STAIN_FILES,
   type MetalDesign,
   type MetalLayout,
   type MetalInks,
 } from "./design";
 import { getRelic } from "./relics";
+import { stainMap } from "./stain";
 import { drawSigil, drawWings, smallCross } from "./symbols";
 
 export interface MetalInput {
@@ -62,17 +65,19 @@ function setBand({ design, seed }: Kit, text: string, area: Rect) {
   return { path: drawText(setting, box.x, box.y - setting.top * tall, scale, tall), box };
 }
 
+const shapeBand = (k: Kit, text: string, area: Rect) =>
+  k.design.font === "thorns"
+    ? drawLettering(text.toUpperCase(), area, {
+        seed: k.seed,
+        thorns: k.design.thorns,
+      })
+    : setBand(k, text, area);
+
 /** Letreiro com contorno na cor do tecido, para se soltar do que esta atras. */
 function addLogo(k: Kit, area: Rect, color = k.colors.logo) {
   const text = k.design.band.trim();
   if (!text) return area;
-  const { path, box } =
-    k.design.font === "thorns"
-      ? drawLettering(text.toUpperCase(), area, {
-          seed: k.seed,
-          thorns: k.design.thorns,
-        })
-      : setBand(k, text, area);
+  const { path, box } = shapeBand(k, text, area);
   const logo = color;
   const art =
     k.design.fill === "outline"
@@ -499,6 +504,95 @@ function moon(k: Kit) {
   addSignature(k, Math.min(468, end + 1));
 }
 
+/** Frase escrita a mao, em ate duas linhas desencontradas que sobem um pouco. */
+function addHandVerse(k: Kit, y: number) {
+  const text = k.design.verse.trim();
+  if (!text) return y;
+  // Uma linha so fica entre as raizes dos espinhos.
+  const isThorns = k.design.font === "thorns";
+  const rows = text.length > 22 ? splitBand(text).filter(Boolean) : [text];
+  const settings = rows.map((row) => setText(row, HAND_FACES.hand));
+  const widest = Math.max(...settings.map(inkWidth));
+  const scale = Math.min(0.03, (rows.length > 1 ? 316 : isThorns ? 276 : 340) / widest);
+  const step = 1150 * scale;
+  const stagger = rows.length > 1 ? 22 : 0;
+  const slope = 0.05;
+  const first = y + 900 * scale;
+  let path = "";
+  settings.forEach((setting, i) => {
+    const x = 200 - (inkWidth(setting) * scale) / 2 + (i * 2 - 1) * stagger;
+    path += drawText(setting, x, first + i * step, scale);
+  });
+  path = path.replace(
+    /(-?[\d.]+) (-?[\d.]+)/g,
+    (_, px: string, py: string) =>
+      `${px} ${(Number(py) - (Number(px) - 200) * slope).toFixed(2)}`,
+  );
+  const half = (widest * scale) / 2 + stagger;
+  // A perna do "f" desce bem mais que a das outras letras.
+  const end = Math.max(
+    ...settings.map(({ bottom }, i) => first + i * step + bottom * scale + half * slope * 0.6),
+  );
+  k.add(
+    "verse",
+    "Frase",
+    { x: 200 - half, y: y - half * slope, w: half * 2, h: end - y + half * slope },
+    `<path d="${path}" fill="${k.colors.bone}"/>`,
+    ["verse"],
+  );
+  return end;
+}
+
+/** Figura em mancha de uma cor so, letreiro vazado e frase escrita a mao. */
+function stain(k: Kit) {
+  const { logo, bone, dim, gap } = k.colors;
+  const color = logo === bone ? dim : logo;
+  const side = k.fabric === "light" ? "dark" : "light";
+  const file = k.design.photoId === null ? STAIN_FILES[k.design.subject] : undefined;
+  const map = file ? null : getSubjectMap(k);
+  const ratio = file?.ratio ?? (map ? map.width / map.height : 1);
+  const w = Math.min(396, 356 * ratio);
+  const h = w / ratio;
+  const isThorns = k.design.font === "thorns";
+  const tall = isThorns ? 142 : 130;
+  // O morcego e baixo: o letreiro so encosta nele.
+  const cover = ratio > 1.8 ? 0.45 : isThorns ? 0.86 : 0.8;
+  // Figura larga e baixa: o conjunto inteiro desce para o meio.
+  const top = (356 - h) / 2.4;
+  const box = { x: 200 - w / 2, y: top, w, h };
+  k.add(
+    "subject",
+    "Desenho",
+    box,
+    map
+      ? screenPrint(stainMap(map), box, {
+          color,
+          ink: side,
+          treatment: "pixels",
+          pitch: k.draft ? 5 : 1.8,
+        })
+      : paintMask("stain", `${file?.base}-${side}${k.draft ? "-thumb" : ""}.webp`, box, color),
+  );
+
+  const text = k.design.band.trim();
+  let cursor = top + h - 30;
+  if (text) {
+    const area = { x: 6, y: top + h - tall * cover, w: 388, h: tall };
+    const { path, box: band } = shapeBand(k, text, area);
+    k.add(
+      "band",
+      "Letreiro",
+      band,
+      `<path d="${path}" fill="${bone}" stroke="${bone}" stroke-width="4.6" stroke-linejoin="round"/><path d="${path}" fill="${gap}"/>`,
+      ["band"],
+    );
+    // As raizes dos espinhos descem dos lados: a frase entra entre elas.
+    cursor = band.y + band.h + (isThorns ? -2 : 5);
+  }
+  const end = addHandVerse(k, cursor);
+  addSignature(k, Math.min(471, end + 5), 5.5);
+}
+
 const COMPOSERS: Record<MetalLayout, (kit: Kit) => void> = {
   ritual,
   logo: logoOnly,
@@ -506,6 +600,7 @@ const COMPOSERS: Record<MetalLayout, (kit: Kit) => void> = {
   icon,
   frame,
   moon,
+  stain,
 };
 
 export function renderMetal({

@@ -23,8 +23,7 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 
 - [ ] **Glitch**, estilo novo (referências do Lucas em 28/12/2026): figura ou foto rasgada em faixas horizontais, sobra de ciano e magenta, título largo e quebrado, selos pequenos (globo, código de barras, 18+), texto miúdo. Figuras do pacote: rosto de perfil, estátua, caveiras, coração, prédio, carro, computador, boca. Quase tudo dá para fazer por regra em cima das figuras que já existem e da foto da pessoa.
 - [ ] **Pôster ilustrado** (referência "Stars Traveler"): título em blocos, linha fina, número e selos fixos, e uma ilustração central em 3 cores. O modelo é nosso; a ilustração muda. Começar com 3 ou 4 imagens geradas pelo Lucas.
-- [ ] Gótico: silhueta manchada em uma cor só com título em contorno e frase escrita à mão (pacote "Gothic": Vengeance, Blessed, Bleedskin).
-- [ ] Garotas góticas: três entraram em 28/12/2026. Para somar, imagem no mesmo padrão (preto, branco e uma cor, fundo preto liso, sem texto) e rodar `scripts/cut-character.py`. Podem ir também para o streetwear.
+- [ ] Garotas góticas: três entraram em 28/12/2026. Para somar, imagem no mesmo padrão (preto, branco e uma cor, fundo preto liso, sem texto) e rodar `scripts/cut-character.py` e `scripts/make-stain.py` (composição Mancha). Podem ir também para o streetwear.
 - [ ] Look: escolher entre modelo masculino e feminino, quando as fotos chegarem.
 - [ ] Letras que faltam na coleção, vistas nas referências do gótico: gótica afiada e tribal simétrica. Melhorar a de espinhos em contorno.
 - [ ] Clima da arte: frase, figura e letra têm que combinar. A tabela de letras (`FITS` em `letters/titleFonts.ts`) já vale para streetwear, gótico e Só texto, e frase engraçada nunca sai em letra gótica. Falta estender para os outros estilos e para cores.

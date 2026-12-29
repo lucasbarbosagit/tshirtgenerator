@@ -50,7 +50,7 @@ Type a word or a sentence and it becomes the art. Seven layouts, including a dic
 
 ### Gothic
 
-Lettering grown from whatever word you type, with blades, roots and thorns, or set in blackletter, with a rose, a bat, a skull, a mourning angel from a real cemetery or one of three anime gothic girls that change color with the palette. Six layouts, including a title in two arcs around the figure and a full moon behind it, and suggested phrases in English, Latin or Portuguese that match each drawing.
+Lettering grown from whatever word you type, with blades, roots and thorns, or set in blackletter, with a rose, a bat, a skull, a mourning angel from a real cemetery or one of three anime gothic girls that change color with the palette. Seven layouts, including a title in two arcs around the figure, a full moon behind it and a figure turned into a one-color ink stain with a handwritten line, and suggested phrases in English, Latin or Portuguese that match each drawing.
 
 ![Gothic designs on shirts](docs/gothic.jpg)
 
@@ -200,6 +200,7 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Gothic weeping angel: photo of the [Haserot Angel](https://commons.wikimedia.org/wiki/File:HaserotAngelJune.jpg) by Herman Matzen (1924) in Lake View Cemetery, Cleveland, public domain (CC0)
 - Gothic tomb angel: photo of the [Monteverde Angel](https://commons.wikimedia.org/wiki/File:Staglieno_30072015_15_Monteverde_Oneto_Angel.jpg) by Giulio Monteverde (1882) in Staglieno Cemetery, Genoa, public domain (CC0)
 - Gothic girls: AI-generated for this project, separated into three inks with `scripts/cut-character.py`
+- Gothic ink stains: made from the figures above with `scripts/make-stain.py`; handwriting outlines from Homemade Apple (Apache 2.0)
 - 80s outlines: Knewave, Racing Sans One and Monoton (SIL OFL 1.1)
 - Streetwear engravings of Saint Michael and Saint Raphael: made with Google Gemini, cut and recolored by `scripts/cut-engraving.py` and `scripts/cut-arch.py`
 - Streetwear outlines: Noto Serif Display, Grenze Gotisch, Grenze, Germania One and Mr Dafoe (SIL OFL 1.1)
