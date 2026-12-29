@@ -27,7 +27,7 @@ import {
 } from "./design";
 import { getRelic } from "./relics";
 import { stainMap } from "./stain";
-import { drawSigil, drawWings, smallCross } from "./symbols";
+import { drawSigil, drawWings, smallAnkh, smallCross } from "./symbols";
 
 export interface MetalInput {
   design: MetalDesign;
@@ -327,12 +327,13 @@ function ritual(k: Kit) {
 function logoOnly(k: Kit) {
   const box = addLogo(k, { x: 6, y: 70, w: 388, h: 250 });
   const y = box.y + box.h + 18;
+  const drawMark = k.design.subject === "ankh" ? smallAnkh : smallCross;
   const crosses =
     k.design.sigil === "none"
       ? ""
       : [-1, 1]
           .map((side) =>
-            smallCross(200 + side * 176, y + 8, 26, k.colors.logo),
+            drawMark(200 + side * 176, y + 8, 26, k.colors.logo),
           )
           .join("");
   k.add("crosses", "Cruzes", { x: 14, y: y - 8, w: 372, h: 32 }, crosses);
@@ -488,8 +489,10 @@ function frame(k: Kit) {
 function moon(k: Kit) {
   const { logo, bone } = k.colors;
   const isBat = k.design.photoId === null && k.design.subject === "bat";
-  const cy = 176;
-  const r = 158;
+  // As asas do anjo passam da lua: ela encolhe e vira aureola atras da cabeca.
+  const isHalo = k.design.photoId === null && k.design.subject === "weeper";
+  const cy = isHalo ? 114 : 176;
+  const r = isHalo ? 98 : 158;
   k.add(
     "moon",
     "Lua",

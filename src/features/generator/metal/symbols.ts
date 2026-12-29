@@ -130,6 +130,14 @@ export function drawWings(
   return wing(1) + wing(-1);
 }
 
+/** Ankh do mesmo tamanho da cruz pequena, para os temas egipcios. */
+export function smallAnkh(cx: number, cy: number, size: number, color: string) {
+  const w = size * 0.11;
+  const top = cy - size / 2;
+  const arm = top + size * 0.5;
+  return `<g fill="${color}"><path d="M${f(cx)} ${f(arm + w)}C${f(cx - size * 0.44)} ${f(top + size * 0.2)} ${f(cx - size * 0.26)} ${f(top - w)} ${f(cx)} ${f(top - w)}S${f(cx + size * 0.44)} ${f(top + size * 0.2)} ${f(cx)} ${f(arm + w)}zM${f(cx)} ${f(arm - w * 0.9)}C${f(cx + size * 0.2)} ${f(top + size * 0.24)} ${f(cx + size * 0.13)} ${f(top + w)} ${f(cx)} ${f(top + w)}S${f(cx - size * 0.2)} ${f(top + size * 0.24)} ${f(cx)} ${f(arm - w * 0.9)}z" fill-rule="evenodd"/><path d="M${f(cx - size * 0.32)} ${f(arm)}h${f(size * 0.64)}v${f(w * 2)}h${f(-size * 0.64)}zM${f(cx - w)} ${f(arm)}h${f(w * 2)}V${f(top + size * 1.08)}h${f(-w * 2)}z"/></g>`;
+}
+
 export function smallCross(cx: number, cy: number, size: number, color: string) {
   const w = size * 0.11;
   const top = cy - size / 2;

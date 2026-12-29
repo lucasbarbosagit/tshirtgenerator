@@ -47,7 +47,6 @@ export const SUBJECT_ROTATION: readonly SubjectId[] = [
   "redhead",
   "scribe",
   "skull",
-  "weeper",
   "blonde",
   "youth",
   "mourner",
@@ -77,7 +76,7 @@ export const GIRLS: readonly SubjectId[] = ["brunette", "redhead", "blonde"];
  * altura. As outras, e a foto da pessoa, viram mancha na hora.
  */
 export const STAIN_FILES: Partial<Record<SubjectId, { base: string; ratio: number }>> = {
-  weeper: { base: "/figures/weeper-stain", ratio: 2153 / 1688 },
+  weeper: { base: "/figures/weeper-stain", ratio: 1540 / 1938 },
   mourner: { base: "/figures/mourner-stain", ratio: 1299 / 1938 },
   scribe: { base: "/figures/scribe-stain", ratio: 1554 / 1938 },
   youth: { base: "/figures/youth-stain", ratio: 1577 / 1938 },
@@ -101,7 +100,9 @@ export const getFittingMetalLayouts = (
     : isFigure(subject)
       ? isEngraving(subject)
         ? ["icon", "moon", "icon", "frame"]
-        : ["icon", "stain", "moon", "stain", "icon", "frame"]
+        : subject === "weeper"
+          ? ["moon", "stain", "icon"]
+          : ["icon", "stain", "moon", "stain", "icon", "frame"]
       : subject === "bat"
         ? ["moon", "altar", "ritual"]
         : subject === "skull" || subject === "rose"

@@ -207,7 +207,7 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Engraving roses: Henry Joseph Redouté, [*The Roses: China or Bengal Rose*](https://commons.wikimedia.org/wiki/File:Henry_Joseph_Redout%C3%A9_-_The_Roses-_China_or_Bengal_Rose_-_1943.138_-_Cleveland_Museum_of_Art.tif), public domain (CC0) from The Cleveland Museum of Art
 - Retro cars, redrawn from public domain (CC0) photos: [muscle car](https://commons.wikimedia.org/wiki/File:1969_AMC_Javelin_SST_in_blue_with_black_top_and_390_V8_4-speed_at_2017_AMO_meet_1of5.jpg) and [beetle](https://commons.wikimedia.org/wiki/File:A_Volkswagen_Beetle.jpg)
 - 70s wave: Katsushika Hokusai, [*Under the Wave off Kanagawa*](https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg) (c. 1831), public domain, separated into flat inks
-- Gothic weeping angel: photo of the [Haserot Angel](https://commons.wikimedia.org/wiki/File:HaserotAngelJune.jpg) by Herman Matzen (1924) in Lake View Cemetery, Cleveland, public domain (CC0)
+- Gothic weeping angel: photo of the [Haserot Angel](https://commons.wikimedia.org/wiki/File:HaserotAngelJuneClose.jpg) by Herman Matzen (1924) in Lake View Cemetery, Cleveland, public domain (CC0)
 - Gothic tomb angel: photo of the [Monteverde Angel](https://commons.wikimedia.org/wiki/File:Staglieno_30072015_15_Monteverde_Oneto_Angel.jpg) by Giulio Monteverde (1882) in Staglieno Cemetery, Genoa, public domain (CC0)
 - Gothic girls: AI-generated for this project, separated into three inks with `scripts/cut-character.py`
 - Gothic ink stains: made from the figures above with `scripts/make-stain.py`; handwriting outlines from Homemade Apple (Apache 2.0)
