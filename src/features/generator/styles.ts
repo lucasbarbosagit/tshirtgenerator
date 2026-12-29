@@ -2,6 +2,7 @@ import { blankStyle } from "./blank/style";
 import { bootlegStyle } from "./bootleg/style";
 import { brutalStyle } from "./brutal/style";
 import { eightiesStyle } from "./eighties/style";
+import { glitchStyle } from "./glitch/style";
 import { metalStyle } from "./metal/style";
 import { retroStyle } from "./retro/style";
 import { type StyleModule } from "./styleModule";
@@ -15,6 +16,7 @@ export const STYLES: { [K in StyleId]: StyleModule<Designs[K]> } = {
   street: streetStyle,
   typo: typoStyle,
   metal: metalStyle,
+  glitch: glitchStyle,
   retro: retroStyle,
   eighties: eightiesStyle,
   bootleg: bootlegStyle,
@@ -32,7 +34,7 @@ export interface StyleGroup {
  * em uma so; o nome do grupo sozinho, na busca, mistura os estilos dele.
  */
 export const STYLE_GROUPS: readonly StyleGroup[] = [
-  { label: "Streetwear", styles: ["brutal", "street", "metal", "bootleg"] },
+  { label: "Streetwear", styles: ["brutal", "street", "metal", "glitch", "bootleg"] },
   { label: "Retrô", styles: ["retro", "eighties"] },
   { label: "Só texto", styles: ["typo"] },
   { label: "Do zero", styles: ["blank"] },

@@ -29,6 +29,9 @@ export const TITLE_FONTS = [
   { id: "marker", label: "Marcador" },
   { id: "racing", label: "Corrida" },
   { id: "tubes", label: "Neon" },
+  { id: "block", label: "Bloco" },
+  { id: "tech", label: "Digital" },
+  { id: "pixel", label: "Pixel" },
 ] as const satisfies readonly { id: LetterId | "thorns"; label: string }[];
 export type TitleFont = (typeof TITLE_FONTS)[number]["id"];
 
@@ -85,6 +88,7 @@ export type Theme =
   | "symbol"
   | "text"
   | "gothic"
+  | "glitch"
   | "everyday";
 
 interface Fit {
@@ -116,6 +120,10 @@ const FITS: Record<Theme, Fit> = {
     // Os espinhos so sao sorteados aqui: sao a marca do estilo.
     best: ["thorns", "thorns", "pirate"],
     fine: ["gothic", "germania", "engraved", "tall", "roman"],
+  },
+  glitch: {
+    best: ["block", "tech", "block", "condensed", "pixel"],
+    fine: ["wide", "racing", "impact", "heavy", "grotesk", "slab"],
   },
   everyday: {
     best: ["slab", "heavy", "condensed"],

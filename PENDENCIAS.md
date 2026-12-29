@@ -22,7 +22,7 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 
 ## Para fazer
 
-- [ ] **Glitch**, estilo novo no grupo Streetwear (referências do Lucas em 28/12/2026): figura ou foto rasgada em faixas horizontais, sobra de ciano e magenta, título largo e quebrado, selos pequenos (globo, código de barras, 18+), texto miúdo. Figuras do pacote: rosto de perfil, estátua, caveiras, coração, prédio, carro, computador, boca. Quase tudo dá para fazer por regra em cima das figuras que já existem e da foto da pessoa.
+- [ ] Glitch: entrou em 29/12/2026 com quatro composições; falta a opinião do Lucas. Depois: rosto de perfil (não achei escultura boa em domínio público), objetos (computador, videogame) e boca.
 - [ ] **Pôster ilustrado** (referência "Stars Traveler"): título em blocos, linha fina, número e selos fixos, e uma ilustração central em 3 cores. O modelo é nosso; a ilustração muda. Começar com 3 ou 4 imagens geradas pelo Lucas.
 - [ ] Garotas góticas: três entraram em 28/12/2026. Para somar, imagem no mesmo padrão (preto, branco e uma cor, fundo preto liso, sem texto) e rodar `scripts/cut-character.py` e `scripts/make-stain.py` (composição Mancha). 
 - [ ] Look: escolher entre modelo masculino e feminino, quando as fotos chegarem.

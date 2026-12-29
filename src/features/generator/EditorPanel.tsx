@@ -6,6 +6,7 @@ import { TextFields } from "./TextFields";
 import { OptionGroup, Section, Slider } from "./controls";
 import { EightiesArt, EightiesText } from "./eighties/EightiesPanel";
 import { ExportSection } from "./ExportSection";
+import { GlitchArt, GlitchText } from "./glitch/GlitchPanel";
 import { MetalArt, MetalText } from "./metal/MetalPanel";
 import { MoreOptions, Swatches, Warnings } from "./panelParts";
 import { PrintAreaSection } from "./PrintAreaSection";
@@ -37,6 +38,7 @@ const PANELS: Record<StyleId, StylePanel> = {
   street: { Art: StreetArt, Text: StreetText },
   typo: { Art: TypoArt, Text: TypoText },
   metal: { Art: MetalArt, Text: MetalText },
+  glitch: { Art: GlitchArt, Text: GlitchText },
   retro: { Art: RetroArt, Text: RetroText },
   eighties: { Art: EightiesArt, Text: EightiesText },
   bootleg: { Art: BootlegArt, Text: BootlegText },

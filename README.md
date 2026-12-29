@@ -52,6 +52,12 @@ Lettering grown from whatever word you type, with blades, roots and thorns, or s
 
 ![Gothic designs on shirts](docs/gothic.jpg)
 
+#### Glitch
+
+A broken signal: the figure is torn into strips that slip sideways, with two colors out of register behind it and a base that drips. Marble heads, a skull, a heart, praying hands, a sports car or the three anime girls, or your own photo, in four layouts: a wide title over the face, a tall title cut by the figure, a slanted title with seals and a barcode, and a framed poster with the title on its side. The tears are drawn from the seed, so no two designs break the same way, and their strength can be changed.
+
+![Glitch designs on shirts](docs/glitch.jpg)
+
 #### Bootleg
 
 A 90s rap tee tribute: 1 to 5 photos with the background removed, a warped 3D name and a script phrase. The name can also be a worn varsity slab with a double outline, over a chiseled Roman phrase.
@@ -151,7 +157,7 @@ React, TypeScript and Vite. All paths are inside `src/features/generator/`.
 
 | Path | Purpose |
 |---|---|
-| `brutal/`, `street/`, `typo/`, `metal/`, `retro/`, `eighties/`, `bootleg/`, `blank/` | One folder per style |
+| `brutal/`, `street/`, `typo/`, `metal/`, `glitch/`, `retro/`, `eighties/`, `bootleg/`, `blank/` | One folder per style |
 | `layers/` | Texts, images and icons added by the user, and the layers panel |
 | `art.ts` | Joins the pieces of a style with the user's edits, order and masks |
 | `checkArt.ts` | Print warnings |
@@ -205,6 +211,11 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Gothic tomb angel: photo of the [Monteverde Angel](https://commons.wikimedia.org/wiki/File:Staglieno_30072015_15_Monteverde_Oneto_Angel.jpg) by Giulio Monteverde (1882) in Staglieno Cemetery, Genoa, public domain (CC0)
 - Gothic girls: AI-generated for this project, separated into three inks with `scripts/cut-character.py`
 - Gothic ink stains: made from the figures above with `scripts/make-stain.py`; handwriting outlines from Homemade Apple (Apache 2.0)
+- Glitch marble heads, public domain (CC0) from The Cleveland Museum of Art: [*Portrait Head of a Noble or Official*](https://clevelandart.org/art/1952.260) and [*Idealized Head*](https://clevelandart.org/art/1924.125)
+- Glitch skull: [photo](https://commons.wikimedia.org/wiki/File:CRANE_sec.jpg) by Michel Royon, public domain (CC0)
+- Glitch heart: [photo of an anatomical model](https://commons.wikimedia.org/wiki/File:Heart_frontally_PDA.jpg), public domain
+- Glitch car, hands and girls: the 80s sports car, the engraving hands and the gothic girls above. All figures prepared with `scripts/make-glitch.py`
+- Glitch outlines: Dela Gothic One, Goldman and Silkscreen (SIL OFL 1.1)
 - 80s outlines: Knewave, Racing Sans One and Monoton (SIL OFL 1.1)
 - Engravings of Saint Michael and Saint Raphael: made with Google Gemini, cut and recolored by `scripts/cut-engraving.py` and `scripts/cut-arch.py`
 - Engraving outlines: Noto Serif Display, Grenze Gotisch, Grenze, Germania One and Mr Dafoe (SIL OFL 1.1)

@@ -2,6 +2,7 @@ import { type BlankDesign } from "./blank/design";
 import { type BootDesign } from "./bootleg/design";
 import { type BrutalDesign } from "./brutal/design";
 import { type EightiesDesign } from "./eighties/design";
+import { type GlitchDesign } from "./glitch/design";
 import { type MetalDesign } from "./metal/design";
 import { type Layer } from "./layers/layer";
 import { type RetroDesign } from "./retro/design";
@@ -15,6 +16,7 @@ export interface Designs {
   street: StreetDesign;
   typo: TypoDesign;
   metal: MetalDesign;
+  glitch: GlitchDesign;
   retro: RetroDesign;
   eighties: EightiesDesign;
   bootleg: BootDesign;

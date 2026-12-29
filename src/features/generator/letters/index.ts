@@ -1,3 +1,4 @@
+import { GLITCH_FACES } from "./glitchFaces";
 import { NEON_FACES } from "./neonFaces";
 import { OUTLINE_FONTS } from "./outlineFonts";
 import { STREET_FACES } from "./streetFaces";
@@ -22,6 +23,9 @@ export const LETTERS = {
   lobster: { ...OUTLINE_FONTS.lobster, pairs: {} },
   groovy: { ...OUTLINE_FONTS.groovy, pairs: {} },
   disco: { ...OUTLINE_FONTS.disco, pairs: {} },
+  block: GLITCH_FACES.block,
+  tech: GLITCH_FACES.tech,
+  pixel: GLITCH_FACES.pixel,
   marker: NEON_FACES.marker,
   racing: NEON_FACES.racing,
   tubes: NEON_FACES.tubes,

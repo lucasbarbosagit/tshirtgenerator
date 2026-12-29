@@ -35,6 +35,13 @@ const HOME_STYLES: HomeStyle[] = [
     example: { prompt: "Gótico branco com anjo chorando, camiseta oversized preta", seed: 28440 },
   },
   {
+    id: "glitch",
+    name: "Glitch",
+    about: "Imagem rasgada em faixas, com as cores fora do lugar",
+    prompt: "glitch",
+    example: { prompt: "Glitch com imperador, camiseta oversized preta", seed: 20376 },
+  },
+  {
     id: "typo",
     name: "Só texto",
     about: "Palavras com significado, repetidas ou cruzadas por uma cursiva",
