@@ -8,7 +8,7 @@ import {
   revivePins,
   text,
 } from "../revive";
-import { getFontPool, TITLE_FONTS } from "../letters/titleFonts";
+import { TITLE_FONTS } from "../letters/titleFonts";
 import { type StyleModule } from "../styleModule";
 import {
   find,
@@ -18,7 +18,9 @@ import {
 } from "../vocabulary";
 import {
   fitLayoutToBand,
+  getFittingFonts,
   getFittingMetalLayouts,
+  getFittingPalettes,
   getMetalPalette,
   getMetalPhotoId,
   GIRLS,
@@ -57,6 +59,8 @@ const LAYOUT_WORDS: Vocabulary<MetalLayout> = [
   ["ritual", /\b(ritual|pentagrama)\b/],
   ["frame", /\b(em arco|arco duplo|arqueado)\b/],
   ["moon", /\b(lua|eclipse)\b/],
+  ["inked", /\b(titulo|nome|letreiro) colorido\b/],
+  ["crown", /\b(titulo|nome|letreiro) em cima\b/],
   ["stain", /\b(manchas?|manchad[oa]s?|silhuetas?|respingos?)\b/],
 ];
 
@@ -203,29 +207,33 @@ export const metalStyle: StyleModule<MetalDesign> = {
         ? // Anda um a mais por volta, para nao repetir a mesma letra e camiseta.
           group[(turn + Math.floor(turn / 3)) % group.length]
         : (choices.subject ?? start.subject);
-      const design: MetalDesign = {
+      const written = {
+        band: start.band,
+        verse: start.verse,
+        ...(title ? {} : pickMetalCopy(subject, choices.tone ?? start.tone, turn)),
+      };
+      const layouts = getFittingMetalLayouts(subject);
+      const layout = choices.layout ?? fitLayoutToBand(at(layouts), written.band);
+      // Anda um a mais por volta: cada composicao passa por todas as letras e cores.
+      const round = Math.floor(turn / layouts.length);
+      const fonts = getFittingFonts(subject, layout);
+      const font = fonts[(turn + round) % fonts.length];
+      const palettes = standOut(getFittingPalettes(subject, layout));
+      return {
         ...start,
-        layout: at(getFittingMetalLayouts(subject)),
+        ...written,
         // O simbolo foi sorteado para outro desenho; atras da estatua ele some.
         ...(isFigure(subject) ? { sigil: "none" } : {}),
-        font: at(getFontPool("gothic")),
-        palette: color ?? at(standOut(METAL_PALETTES)).id,
+        font,
+        palette: color ?? palettes[(turn + round) % palettes.length].id,
         ...choices,
+        layout,
         subject,
         pinned: revivePins(
           isAnyOfGroup ? [...pins, "subject"] : pins,
           METAL_PIN_KEYS,
         ),
       };
-      const written = title
-        ? design
-        : { ...design, ...pickMetalCopy(design.subject, design.tone, turn) };
-      if (choices.layout) return written;
-      const layout = fitLayoutToBand(written.layout, written.band);
-      // Em arco, os espinhos perdem as raizes.
-      return layout === "frame" && written.font === "thorns"
-        ? { ...written, layout, font: "pirate" }
-        : { ...written, layout };
     },
   },
 };

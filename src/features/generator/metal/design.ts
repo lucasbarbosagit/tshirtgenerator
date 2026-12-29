@@ -13,6 +13,8 @@ export const METAL_LAYOUTS = [
   { id: "frame", label: "Arco duplo" },
   { id: "moon", label: "Lua" },
   { id: "stain", label: "Mancha" },
+  { id: "inked", label: "Título colorido" },
+  { id: "crown", label: "Título em cima" },
 ] as const;
 export type MetalLayout = (typeof METAL_LAYOUTS)[number]["id"];
 
@@ -76,7 +78,8 @@ export const GIRLS: readonly SubjectId[] = ["brunette", "redhead", "blonde"];
  * altura. As outras, e a foto da pessoa, viram mancha na hora.
  */
 export const STAIN_FILES: Partial<Record<SubjectId, { base: string; ratio: number }>> = {
-  weeper: { base: "/figures/weeper-stain", ratio: 1540 / 1938 },
+  weeper: { base: "/figures/weeper-stain", ratio: 1635 / 1938 },
+  bat: { base: "/figures/bat-stain", ratio: 2153 / 949 },
   mourner: { base: "/figures/mourner-stain", ratio: 1299 / 1938 },
   scribe: { base: "/figures/scribe-stain", ratio: 1554 / 1938 },
   youth: { base: "/figures/youth-stain", ratio: 1577 / 1938 },
@@ -92,22 +95,26 @@ export const isFigure = (subject: SubjectId) => subject in FIGURE_FILES;
 export const isEngraving = (subject: SubjectId) =>
   subject === "michael" || subject === "raphael";
 
+/** Figura em mancha com o letreiro e a frase escrita a mao. */
+export const isStain = (layout: MetalLayout) =>
+  layout === "stain" || layout === "inked" || layout === "crown";
+
 export const getFittingMetalLayouts = (
   subject: SubjectId,
 ): readonly MetalLayout[] =>
   isGirl(subject)
-    ? ["frame", "moon", "stain"]
+    ? ["frame", "stain", "moon", "inked", "crown"]
     : isFigure(subject)
       ? isEngraving(subject)
         ? ["icon", "moon", "icon", "frame"]
         : subject === "weeper"
-          ? ["moon", "stain", "icon"]
-          : ["icon", "stain", "moon", "stain", "icon", "frame"]
+          ? ["moon", "stain", "icon", "inked", "crown"]
+          : ["icon", "stain", "moon", "inked", "frame", "crown", "stain"]
       : subject === "bat"
-        ? ["moon", "altar", "ritual"]
+        ? ["moon", "stain", "altar", "inked", "ritual"]
         : subject === "skull" || subject === "rose"
-          ? ["altar", "stain", "ritual", "moon", "stain", "logo"]
-          : ["altar", "ritual", "moon", "altar", "ritual", "logo"];
+          ? ["altar", "stain", "ritual", "inked", "moon", "crown", "logo", "stain"]
+          : ["altar", "moon", "altar", "logo"];
 
 /** Sem uma estatua, "Figura" sai igual a "Ritual": so aparece se ja esta em uso. */
 export const getMetalLayoutOptions = ({ subject, layout }: MetalDesign) =>
@@ -239,16 +246,16 @@ export const getMetalPhotoId = ({ photoId, subject, layout }: MetalDesign) =>
   layout === "logo"
     ? null
     : (photoId ??
-      (layout === "stain" && subject in STAIN_FILES ? null : FILES[subject]) ??
+      (isStain(layout) && subject in STAIN_FILES ? null : FILES[subject]) ??
       null);
 
 /** Composicoes que tem o simbolo atras do desenho. */
 export const hasSigil = ({ layout }: MetalDesign) =>
-  layout !== "frame" && layout !== "moon" && layout !== "stain";
+  layout !== "frame" && layout !== "moon" && !isStain(layout);
 
-/** Na mancha o letreiro e sempre vazado, e no arco sempre cheio. */
+/** Na mancha e no arco, o preenchimento do letreiro faz parte da composicao. */
 export const hasFillChoice = ({ layout }: MetalDesign) =>
-  layout !== "frame" && layout !== "stain";
+  layout !== "frame" && !isStain(layout);
 
 /** O morcego, os anjos e as garotas ja tem as deles; na figura grande elas sobram. */
 export const hasWings = ({ photoId, subject, layout }: MetalDesign) =>
@@ -563,6 +570,29 @@ export function suggestMetalCopy(design: MetalDesign, tone: MetalTone) {
 export const fitLayoutToBand = (layout: MetalLayout, band: string): MetalLayout =>
   layout === "frame" && !fillsFrame(band) ? "moon" : layout;
 
+/**
+ * Letras que o sorteio usa. Em arco, os espinhos perdem as raizes; e o anjo
+ * grande com letra lisa fica com cara de cartaz.
+ */
+export const getFittingFonts = (subject: SubjectId, layout: MetalLayout) =>
+  getFontPool("gothic").filter((font) =>
+    layout === "frame"
+      ? font !== "thorns"
+      : !(subject === "weeper" && layout === "icon") || font === "thorns",
+  );
+
+/**
+ * O titulo colorido precisa de cor; e a rosa, fora da mancha, de flor e folhas
+ * em tons diferentes.
+ */
+export const getFittingPalettes = (
+  subject: SubjectId,
+  layout: MetalLayout,
+): readonly MetalPalette[] =>
+  layout === "inked" || (subject === "rose" && !isStain(layout) && layout !== "logo")
+    ? METAL_PALETTES.filter(({ id }) => id !== "bone" && id !== "steel")
+    : METAL_PALETTES;
+
 export function pickMetalDesign(
   seed: number,
   current?: MetalDesign,
@@ -577,12 +607,6 @@ export function pickMetalDesign(
     items[Math.floor(roll * items.length)];
   const subject =
     current && keep("subject") ? current.subject : at(SUBJECT_ROTATION, forSubject);
-  // Vermelho e osso sao a cara do estilo: saem mais.
-  const palette = pick([
-    METAL_PALETTES[0],
-    METAL_PALETTES[1],
-    ...METAL_PALETTES,
-  ]).id;
   // Cruz e ankh sao altos e pedem raios em volta; as luas ficariam cobertas.
   const sigil =
     subject === "cross" || subject === "ankh"
@@ -598,10 +622,9 @@ export function pickMetalDesign(
     current && keep("layout")
       ? current.layout
       : fitLayoutToBand(at(getFittingMetalLayouts(subject), forLayout), band);
-  // Em arco, os espinhos perdem as raizes: o sorteio usa as lisas.
-  const fonts = getFontPool("gothic").filter(
-    (font) => layout !== "frame" || font !== "thorns",
-  );
+  // Vermelho e osso sao a cara do estilo: saem mais.
+  const palettes = getFittingPalettes(subject, layout);
+  const palette = pick([...palettes.slice(0, 2), ...palettes]).id;
 
   return {
     band,
@@ -614,7 +637,7 @@ export function pickMetalDesign(
     wings: subject === "skull" && random() < 0.6,
     // Vazada, a letra se perde no desenho que passa por tras dela.
     fill: layout === "logo" && random() < 0.3 ? "outline" : "solid",
-    font: current && keep("font") ? current.font : pick(fonts),
+    font: current && keep("font") ? current.font : pick(getFittingFonts(subject, layout)),
     palette: current && keep("palette") ? current.palette : palette,
     thorns: current?.thorns ?? 2,
     wear: current?.wear ?? 1,

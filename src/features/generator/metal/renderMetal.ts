@@ -73,16 +73,21 @@ const shapeBand = (k: Kit, text: string, area: Rect) =>
       })
     : setBand(k, text, area);
 
+/** Palavra curta em espinhos abre muito e o traco afina: ganha corpo. */
+const getBoldness = ({ design }: Kit, text: string) =>
+  design.font === "thorns" && text.length <= 5 ? 2 : 0;
+
 /** Letreiro com contorno na cor do tecido, para se soltar do que esta atras. */
 function addLogo(k: Kit, area: Rect, color = k.colors.logo) {
   const text = k.design.band.trim();
   if (!text) return area;
   const { path, box } = shapeBand(k, text, area);
   const logo = color;
+  const body = getBoldness(k, text);
   const art =
     k.design.fill === "outline"
       ? `<path d="${path}" fill="${logo}" stroke="${logo}" stroke-width="4.4" stroke-linejoin="round"/><path d="${path}" fill="${k.colors.gap}"/>`
-      : `<path d="${path}" fill="${k.colors.gap}" stroke="${k.colors.gap}" stroke-width="6" stroke-linejoin="round"/><path d="${path}" fill="${logo}"/>`;
+      : `<path d="${path}" fill="${k.colors.gap}" stroke="${k.colors.gap}" stroke-width="${6 + body}" stroke-linejoin="round"/><path d="${path}" fill="${logo}"${body ? ` stroke="${logo}" stroke-width="${body}" stroke-linejoin="round"` : ""}/>`;
   k.add("band", "Letreiro", box, art, ["band"]);
   return box;
 }
@@ -508,7 +513,7 @@ function moon(k: Kit) {
 }
 
 /** Frase escrita a mao, em ate duas linhas desencontradas que sobem um pouco. */
-function addHandVerse(k: Kit, y: number) {
+function addHandVerse(k: Kit, y: number, isOver = false) {
   const text = k.design.verse.trim();
   if (!text) return y;
   // Uma linha so fica entre as raizes dos espinhos.
@@ -516,7 +521,9 @@ function addHandVerse(k: Kit, y: number) {
   const rows = text.length > 22 ? splitBand(text).filter(Boolean) : [text];
   const settings = rows.map((row) => setText(row, HAND_FACES.hand));
   const widest = Math.max(...settings.map(inkWidth));
-  const scale = Math.min(0.03, (rows.length > 1 ? 316 : isThorns ? 276 : 340) / widest);
+  const scale = isOver
+    ? Math.min(0.034, 340 / widest)
+    : Math.min(0.03, (rows.length > 1 ? 316 : isThorns ? 276 : 340) / widest);
   const step = 1150 * scale;
   const stagger = rows.length > 1 ? 22 : 0;
   const slope = 0.05;
@@ -540,20 +547,57 @@ function addHandVerse(k: Kit, y: number) {
     "verse",
     "Frase",
     { x: 200 - half, y: y - half * slope, w: half * 2, h: end - y + half * slope },
-    `<path d="${path}" fill="${k.colors.bone}"/>`,
+    // Por cima do letreiro, um contorno separa a escrita das letras.
+    (isOver
+      ? `<path d="${path}" fill="${k.colors.gap}" stroke="${k.colors.gap}" stroke-width="7" stroke-linejoin="round"/>`
+      : "") + `<path d="${path}" fill="${k.colors.bone}"/>`,
     ["verse"],
   );
   return end;
 }
 
-/** Figura em mancha de uma cor so, letreiro vazado e frase escrita a mao. */
-function stain(k: Kit) {
-  const { logo, bone, dim, gap } = k.colors;
-  const color = logo === bone ? dim : logo;
+/** Largura sobre altura da figura em mancha. */
+function getStainRatio(k: Kit) {
+  const file = k.design.photoId === null ? STAIN_FILES[k.design.subject] : undefined;
+  if (file) return file.ratio;
+  const map = getSubjectMap(k);
+  return map.width / map.height;
+}
+
+/** Figura em mancha de uma cor so. */
+function addStain(k: Kit, box: Rect, color: string) {
   const side = k.fabric === "light" ? "dark" : "light";
   const file = k.design.photoId === null ? STAIN_FILES[k.design.subject] : undefined;
-  const map = file ? null : getSubjectMap(k);
-  const ratio = file?.ratio ?? (map ? map.width / map.height : 1);
+  k.add(
+    "subject",
+    "Desenho",
+    box,
+    file
+      ? paintMask("stain", `${file.base}-${side}${k.draft ? "-thumb" : ""}.webp`, box, color)
+      : screenPrint(stainMap(getSubjectMap(k)), box, {
+          color,
+          ink: side,
+          treatment: "pixels",
+          pitch: k.draft ? 5 : 1.8,
+        }),
+  );
+}
+
+/** Letreiro sobre a mancha: miolo de uma cor e contorno de outra. */
+function addStainBand(k: Kit, area: Rect, fill: string, edge: string) {
+  const text = k.design.band.trim();
+  if (!text) return null;
+  const { path, box } = shapeBand(k, text, area);
+  const body = getBoldness(k, text);
+  const stroke = (color: string, width: number) =>
+    `<path d="${path}" fill="${color}" stroke="${color}" stroke-width="${width}" stroke-linejoin="round"/>`;
+  k.add("band", "Letreiro", box, stroke(edge, body + 4.6) + stroke(fill, body), ["band"]);
+  return box;
+}
+
+/** Mancha em cima, com o letreiro passando na frente do pe dela. */
+function placeStain(k: Kit) {
+  const ratio = getStainRatio(k);
   const w = Math.min(396, 356 * ratio);
   const h = w / ratio;
   const isThorns = k.design.font === "thorns";
@@ -562,37 +606,53 @@ function stain(k: Kit) {
   const cover = ratio > 1.8 ? 0.45 : isThorns ? 0.86 : 0.8;
   // Figura larga e baixa: o conjunto inteiro desce para o meio.
   const top = (356 - h) / 2.4;
-  const box = { x: 200 - w / 2, y: top, w, h };
-  k.add(
-    "subject",
-    "Desenho",
-    box,
-    map
-      ? screenPrint(stainMap(map), box, {
-          color,
-          ink: side,
-          treatment: "pixels",
-          pitch: k.draft ? 5 : 1.8,
-        })
-      : paintMask("stain", `${file?.base}-${side}${k.draft ? "-thumb" : ""}.webp`, box, color),
-  );
+  return {
+    figure: { x: 200 - w / 2, y: top, w, h },
+    area: { x: 6, y: top + h - tall * cover, w: 388, h: tall },
+  };
+}
 
+/** Figura colorida, letreiro vazado e frase escrita a mao embaixo. */
+function stain(k: Kit) {
+  const { logo, bone, dim, gap } = k.colors;
+  const { figure, area } = placeStain(k);
+  addStain(k, figure, logo === bone ? dim : logo);
+  const band = addStainBand(k, area, gap, bone);
+  // As raizes dos espinhos descem dos lados: a frase entra entre elas.
+  const isThorns = k.design.font === "thorns";
+  const end = addHandVerse(k, band ? band.y + band.h + (isThorns ? -2 : 5) : figure.y + figure.h - 30);
+  addSignature(k, Math.min(471, end + 5), 5.5);
+}
+
+/** Figura clara, letreiro colorido e a frase encostando no pe dele. */
+function inked(k: Kit) {
+  const { logo, bone, dim, gap } = k.colors;
+  const { figure, area } = placeStain(k);
+  addStain(k, figure, logo === bone ? dim : bone);
+  const band = addStainBand(k, area, logo, gap);
+  // So as hastes da escrita cruzam as letras: o titulo continua legivel.
+  const reach = k.design.font === "thorns" ? 0.8 : 0.93;
+  const end = addHandVerse(k, band ? band.y + band.h * reach : figure.y + figure.h - 30, band !== null);
+  addSignature(k, Math.min(471, Math.max(end, band ? band.y + band.h : 0) + 6), 5.5);
+}
+
+/** Letreiro vazado no alto e a figura colorida embaixo dele. */
+function crown(k: Kit) {
+  const { logo, bone, dim, gap } = k.colors;
+  const isThorns = k.design.font === "thorns";
+  const ratio = getStainRatio(k);
+  const area = { x: 6, y: isThorns ? 4 : -4, w: 388, h: isThorns ? 142 : 130 };
   const text = k.design.band.trim();
-  let cursor = top + h - 30;
-  if (text) {
-    const area = { x: 6, y: top + h - tall * cover, w: 388, h: tall };
-    const { path, box: band } = shapeBand(k, text, area);
-    k.add(
-      "band",
-      "Letreiro",
-      band,
-      `<path d="${path}" fill="${bone}" stroke="${bone}" stroke-width="4.6" stroke-linejoin="round"/><path d="${path}" fill="${gap}"/>`,
-      ["band"],
-    );
-    // As raizes dos espinhos descem dos lados: a frase entra entre elas.
-    cursor = band.y + band.h + (isThorns ? -2 : 5);
-  }
-  const end = addHandVerse(k, cursor);
+  const lettering = text ? shapeBand(k, text, area).box : null;
+  // A figura entra um pouco atras das letras, sem o rosto chegar nelas.
+  const top = lettering ? lettering.y + lettering.h - (isThorns ? 40 : 22) : 10;
+  const w = Math.min(396, (388 - top) * ratio);
+  const h = w / ratio;
+  // Figura baixa, como o morcego: o conjunto desce para o meio.
+  const drop = (388 - top - h) / 2.4;
+  addStain(k, { x: 200 - w / 2, y: top + drop, w, h }, logo === bone ? dim : logo);
+  addStainBand(k, { ...area, y: area.y + drop }, gap, bone);
+  const end = addHandVerse(k, top + drop + h - 12);
   addSignature(k, Math.min(471, end + 5), 5.5);
 }
 
@@ -604,6 +664,8 @@ const COMPOSERS: Record<MetalLayout, (kit: Kit) => void> = {
   frame,
   moon,
   stain,
+  inked,
+  crown,
 };
 
 export function renderMetal({

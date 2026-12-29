@@ -48,7 +48,7 @@ Made for the back of the shirt: a tall serif or blackletter title, an archangel,
 
 #### Gothic
 
-Lettering grown from whatever word you type, with blades, roots and thorns, or set in blackletter, with a rose, a bat, a skull, a mourning angel from a real cemetery or one of three anime gothic girls that change color with the palette. Seven layouts, including a title in two arcs around the figure, a full moon behind it and a figure turned into a one-color ink stain with a handwritten line, and suggested phrases in English, Latin or Portuguese that match each drawing.
+Lettering grown from whatever word you type, with blades, roots and thorns, or set in blackletter, with a rose, a bat, a skull, a mourning angel from a real cemetery or one of three anime gothic girls that change color with the palette. Nine layouts, including a title in two arcs around the figure, a full moon behind it and three takes on a one-color ink stain with a handwritten line, and suggested phrases in English, Latin or Portuguese that match each drawing.
 
 ![Gothic designs on shirts](docs/gothic.jpg)
 
