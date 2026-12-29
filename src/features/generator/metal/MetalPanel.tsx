@@ -11,6 +11,7 @@ import {
   followSubject,
   getMetalPalette,
   getFittingMetalLayouts,
+  hasSigil,
   hasWings,
   LOGO_FILLS,
   getMetalLayoutOptions,
@@ -108,7 +109,7 @@ export function MetalArt({ generator, onMessage }: PanelProps) {
             onMessage={onMessage}
             onChange={(photoId) => patch({ photoId })}
           />
-          {design.layout !== "chest" && (
+          {hasSigil(design) && (
             <OptionGroup
               label="Símbolo"
               columns={3}

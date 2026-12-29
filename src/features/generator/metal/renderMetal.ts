@@ -14,8 +14,11 @@ import {
 import { type Fabric } from "../shirtColors";
 import {
   getMetalPalette,
+  GIRL_FILES,
   hasWings,
   isEngraving,
+  isGirl,
+  splitBand,
   type MetalDesign,
   type MetalLayout,
   type MetalInks,
@@ -60,7 +63,7 @@ function setBand({ design, seed }: Kit, text: string, area: Rect) {
 }
 
 /** Letreiro com contorno na cor do tecido, para se soltar do que esta atras. */
-function addLogo(k: Kit, area: Rect) {
+function addLogo(k: Kit, area: Rect, color = k.colors.logo) {
   const text = k.design.band.trim();
   if (!text) return area;
   const { path, box } =
@@ -70,7 +73,7 @@ function addLogo(k: Kit, area: Rect) {
           thorns: k.design.thorns,
         })
       : setBand(k, text, area);
-  const { logo } = k.colors;
+  const logo = color;
   const art =
     k.design.fill === "outline"
       ? `<path d="${path}" fill="${logo}" stroke="${logo}" stroke-width="4.4" stroke-linejoin="round"/><path d="${path}" fill="${k.colors.gap}"/>`
@@ -133,9 +136,41 @@ const BLOOM =
   ".836,0.087 .773,0.075 .773,0.037 .696,0.006 .618,-0.006 .526,-0.006 " +
   ".448,0.007 .371,0.041 .306,0.085";
 
+/** Personagem em tres tintas. A silhueta e sempre preta: a roupa faz parte dela. */
+function addGirl(
+  k: Kit,
+  { base, ratio }: { base: string; ratio: number },
+  area: Rect,
+  isLow: boolean,
+) {
+  const w = Math.min(area.w, area.h * ratio);
+  const h = w / ratio;
+  const box = {
+    x: area.x + (area.w - w) / 2,
+    y: area.y + (area.h - h) / (isLow ? 1 : 2),
+    w,
+    h,
+  };
+  const { logo, bone, dim } = k.colors;
+  const part = (name: string, color: string) =>
+    paintMask(`girl-${name}`, `${base}-${name}${k.draft ? "-thumb" : ""}.webp`, box, color);
+  k.add(
+    "subject",
+    "Desenho",
+    box,
+    part("shape", "#0b0b0b") +
+      part("tone", logo === bone ? dim : logo) +
+      part("light", k.fabric === "light" ? "#ffffff" : bone),
+  );
+}
+
 /** Desenho central: recorte com contorno na cor do tecido. */
-function addSubject(k: Kit, area: Rect) {
+function addSubject(k: Kit, area: Rect, isLow = false) {
   const { subject, photoId } = k.design;
+  if (photoId === null && isGirl(subject)) {
+    addGirl(k, GIRL_FILES[subject], area, isLow);
+    return;
+  }
   const map = getSubjectMap(k);
   const isOwnPhoto = photoId !== null;
   const shape = isOwnPhoto ? "circle" : "rect";
@@ -143,7 +178,7 @@ function addSubject(k: Kit, area: Rect) {
   // O desenho entra inteiro; a foto preenche o circulo.
   const w = isOwnPhoto ? area.w : map.width * scale;
   const h = isOwnPhoto ? area.h : map.height * scale;
-  const box = { x: area.x + (area.w - w) / 2, y: area.y + (area.h - h) / 2, w, h };
+  const box = { x: area.x + (area.w - w) / 2, y: area.y + (area.h - h) / (isLow ? 1 : 2), w, h };
   const { logo, bone, gap } = k.colors;
   const isLines = !isOwnPhoto && isEngraving(subject);
   const print = (color: string) =>
@@ -336,18 +371,132 @@ function icon(k: Kit) {
   addSignature(k, Math.min(468, end + 1));
 }
 
-/** Marca pequena no peito: desenho e nome no alto, e o resto vazio. */
-function chest(k: Kit) {
-  const top = 22;
-  const isWide = k.design.photoId === null && k.design.subject === "bat";
-  const h = isWide ? 78 : 118;
-  addSubject(k, { x: 200 - 82, y: top, w: 164, h });
+/**
+ * Linha curva com as letras em pe: em cima as pontas descem, embaixo sobem.
+ * `edge` e o topo da linha de cima ou a base da de baixo, no centro.
+ */
+function bendRow(
+  { design, seed }: Kit,
+  text: string,
+  edge: number,
+  { width, height, rise }: { width: number; height: number; rise: number },
+  isBottom: boolean,
+) {
+  const setting = setTitleText(text, design.font, { seed, thorns: design.thorns });
+  const natural = setting.bottom - setting.top;
+  // Palavra curta abre na largura e comprida cresce na altura, sem deformar demais.
+  const scale = Math.min(width / inkWidth(setting), (height / natural) * 1.4);
+  const tall = Math.min(scale * 1.6, height / natural);
+  const w = inkWidth(setting) * scale;
+  const h = natural * tall;
+  // Palavra curta curva menos: o arco e sempre um pedaco da mesma volta.
+  const lift = rise * Math.min(1, (w / width) ** 1.5);
+  const top = isBottom ? edge - h : edge;
+  const flat = drawText(setting, 200 - w / 2, top - setting.top * tall, scale, tall);
+  const path = flat.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x: string, y: string) => {
+    const u = (Number(x) - 200) / (w / 2);
+    const v = (Number(y) - top) / h;
+    // As letras das pontas crescem para fora do arco.
+    const stretch = 1 + 0.16 * u * u;
+    const bent = isBottom
+      ? top + h - (1 - v) * h * stretch - lift * u * u
+      : top + v * h * stretch + lift * u * u;
+    return `${x} ${bent.toFixed(2)}`;
+  });
+  const reach = h * 1.16 + lift;
+  return {
+    path,
+    h,
+    box: { x: 200 - w / 2, y: isBottom ? edge - reach : edge, w, h: reach },
+  };
+}
+
+/** Brilho em pontos atras da figura, que some para fora. */
+function drawGlow(cx: number, cy: number, r: number, color: string) {
+  const pitch = 5.2;
+  const levels = 8;
+  const paths = Array.from({ length: levels + 1 }, () => "");
+  for (let row = -Math.ceil((r * 2) / pitch); row <= (r * 2) / pitch; row += 1) {
+    const y = (row * pitch) / 2;
+    for (let x = -r + (row % 2 === 0 ? 0 : pitch / 2); x <= r; x += pitch) {
+      const level = Math.round((1 - Math.hypot(x, y) / r) * 1.25 * levels);
+      if (level > 0) paths[Math.min(levels, level)] += `M${f(cx + x)} ${f(cy + y)}h0`;
+    }
+  }
+  return `<g fill="none" stroke="${color}" stroke-linecap="round">${paths
+    .map((path, i) => (path ? `<path d="${path}" stroke-width="${f((i / levels) * 3.9)}"/>` : ""))
+    .join("")}</g>`;
+}
+
+/** Estrela de quatro pontas finas. */
+const spark = (x: number, y: number, r: number) => {
+  const s = r * 0.1;
+  return `M${f(x)} ${f(y - r)}Q${f(x + s)} ${f(y - s)} ${f(x + r * 0.72)} ${f(y)}Q${f(x + s)} ${f(y + s)} ${f(x)} ${f(y + r)}Q${f(x - s)} ${f(y + s)} ${f(x - r * 0.72)} ${f(y)}Q${f(x - s)} ${f(y - s)} ${f(x)} ${f(y - r)}z`;
+};
+
+/** Letreiro em arco em cima e embaixo, com a figura entre os dois. */
+function frame(k: Kit) {
+  const [first, second] = splitBand(k.design.band);
+  const { logo, bone, gap } = k.colors;
+  const hasVerse = k.design.verse.trim() !== "";
+  const base = hasVerse ? 440 : 456;
+  // As raizes dos espinhos ocupam altura e invadem a figura.
   const isThorns = k.design.font === "thorns";
-  // As raizes ja invadem o desenho; a letra lisa so encosta na base dele.
-  const area = { x: 200 - 92, y: top + h - (isThorns ? 16 : 22), w: 184, h: isThorns ? 74 : 62 };
-  const box = addLogo(k, area);
-  const end = addVerse(k, box.y + box.h + 11, 7.6, 210);
-  addSignature(k, end + 1, 4.6);
+  const row = { width: 356, height: isThorns ? 138 : 92, rise: isThorns ? 26 : 40 };
+  const upper = first ? bendRow(k, first, 10, row, false) : null;
+  const lower = second ? bendRow(k, second, base, row, true) : null;
+  const top = upper ? 10 + upper.h - (isThorns ? 30 : 8) : 14;
+  const floor = lower ? base - lower.h + (isThorns ? 52 : 16) : base - 12;
+  const cy = (top + floor) / 2;
+
+  k.add("glow", "Brilho", { x: 36, y: cy - 164, w: 328, h: 328 }, drawGlow(200, cy, 164, logo));
+  const sky = [
+    [48, cy - 30, 13],
+    [354, cy - 40, 11],
+    [342, cy - 4, 6],
+    [64, cy + 4, 5.5],
+    [40, cy + 34, 6],
+    [360, cy + 30, 8],
+  ]
+    .map(([x, y, r]) => spark(x, y, r))
+    .join("");
+  k.add("stars", "Estrelas", { x: 34, y: cy - 52, w: 334, h: 94 }, `<path d="${sky}" fill="${bone}"/>`);
+  addSubject(k, { x: 30, y: top, w: 340, h: floor - top }, k.design.subject !== "bat");
+  const rows = [upper, lower].flatMap((item) => (item ? [item] : []));
+  if (rows.length > 0) {
+    const path = rows.map((item) => item.path).join("");
+    const y = Math.min(...rows.map((item) => item.box.y));
+    const end = Math.max(...rows.map((item) => item.box.y + item.box.h));
+    k.add(
+      "band",
+      "Letreiro",
+      { x: 22, y, w: 356, h: end - y },
+      `<path d="${path}" fill="${gap}" stroke="${gap}" stroke-width="7" stroke-linejoin="round"/><path d="${path}" fill="${bone}"/>`,
+      ["band"],
+    );
+  }
+  const after = addVerse(k, base + 10, 9.5, 340);
+  addSignature(k, Math.min(470, after + 1), 5.5);
+}
+
+/** Lua cheia atras da figura e o letreiro passando na frente dela. */
+function moon(k: Kit) {
+  const { logo, bone } = k.colors;
+  const isBat = k.design.photoId === null && k.design.subject === "bat";
+  const cy = 176;
+  const r = 158;
+  k.add(
+    "moon",
+    "Lua",
+    { x: 200 - r, y: cy - r, w: r * 2, h: r * 2 },
+    `<circle cx="200" cy="${cy}" r="${r}" fill="${logo === bone ? k.colors.dim : logo}"/>`,
+  );
+  if (isBat) addSubject(k, getArea(k, cy - 18, 260));
+  else addSubject(k, { x: 16, y: 12, w: 368, h: 344 }, true);
+  const isThorns = k.design.font === "thorns";
+  const title = addLogo(k, { x: 8, y: isThorns ? 296 : 290, w: 384, h: isThorns ? 134 : 146 }, bone);
+  const end = addVerse(k, Math.min(438, title.y + title.h + 14), 11);
+  addSignature(k, Math.min(468, end + 1));
 }
 
 const COMPOSERS: Record<MetalLayout, (kit: Kit) => void> = {
@@ -355,7 +504,8 @@ const COMPOSERS: Record<MetalLayout, (kit: Kit) => void> = {
   logo: logoOnly,
   altar,
   icon,
-  chest,
+  frame,
+  moon,
 };
 
 export function renderMetal({

@@ -17,10 +17,13 @@ import {
   type Vocabulary,
 } from "../vocabulary";
 import {
+  fitLayoutToBand,
   getFittingMetalLayouts,
   getMetalPalette,
   getMetalPhotoId,
+  GIRLS,
   isFigure,
+  isGirl,
   LOGO_FILLS,
   METAL_LAYOUTS,
   METAL_PALETTES,
@@ -48,14 +51,18 @@ const COLOR_WORDS: Vocabulary = [
 ];
 
 const LAYOUT_WORDS: Vocabulary<MetalLayout> = [
-  ["chest", /\b(no peito|pequen[oa]s?|discret[oa]s?|minimalistas?)\b/],
   ["logo", /\b(so o logo|so o nome|so letra|so escrito|logotipo)\b/],
   ["icon", /\bfigura grande\b/],
   ["altar", /\baltar\b/],
   ["ritual", /\b(ritual|pentagrama)\b/],
+  ["frame", /\b(em arco|arco duplo|arqueado)\b/],
+  ["moon", /\b(lua|eclipse)\b/],
 ];
 
 const SUBJECT_WORDS: Vocabulary<SubjectId> = [
+  ["redhead", /\bruivas?\b/],
+  ["blonde", /\bloiras?\b/],
+  ["brunette", /\bmorenas?\b/],
   ["raphael", /\b(sao |anjo |arcanjo )?rafael\b/],
   ["michael", /\b(arcanjos?|(sao |anjo )?miguel|gravuras?)\b/],
   ["scribe", /\banj[oa]s? (com|lendo|escrevendo|segurando)( [a-z]+)? livros?\b/],
@@ -70,12 +77,16 @@ const SUBJECT_WORDS: Vocabulary<SubjectId> = [
 ];
 
 const ANY_ANGEL = /\b(anj[oa]s?|querubi(m|ns))\b/;
+const ANY_GIRL = /\b(garotas?|mulher(es)?|anime|manga|bruxas?|e-?girls?)\b/;
 
 const TONE_WORDS: Vocabulary<MetalTone> = [
   ["english", /\b(em |de )?ingles\b/],
   ["latin", /\b(em |de )?latim\b/],
   ["portuguese", /\b(em |de )?portugues\b/],
 ];
+
+/** Composicoes que sairam do estilo, em artes salvas. */
+const OLD_LAYOUTS: Partial<Record<string, MetalLayout>> = { chest: "icon" };
 
 /** Desenhos que sairam do estilo, em artes salvas. */
 const OLD_SUBJECTS: Partial<Record<string, SubjectId>> = {
@@ -107,7 +118,11 @@ export const metalStyle: StyleModule<MetalDesign> = {
     band: text(raw.band, base.band, METAL_TEXT_LIMITS.band),
     verse: text(raw.verse, base.verse, METAL_TEXT_LIMITS.verse),
     tone: oneOf(raw.tone, ids(METAL_TONES), base.tone),
-    layout: oneOf(raw.layout, ids(METAL_LAYOUTS), base.layout),
+    layout: oneOf(
+      OLD_LAYOUTS[String(raw.layout)] ?? raw.layout,
+      ids(METAL_LAYOUTS),
+      base.layout,
+    ),
     subject: oneOf(
       OLD_SUBJECTS[String(raw.subject)] ?? raw.subject,
       ids(SUBJECTS),
@@ -136,7 +151,7 @@ export const metalStyle: StyleModule<MetalDesign> = {
 
   prompt: {
     colors: COLOR_WORDS,
-    words: [LAYOUT_WORDS, SUBJECT_WORDS, [["scribe", ANY_ANGEL]], TONE_WORDS],
+    words: [LAYOUT_WORDS, SUBJECT_WORDS, [["scribe", ANY_ANGEL]], [["brunette", ANY_GIRL]], TONE_WORDS],
     titleField: "band",
     phraseField: "verse",
     shirts: [
@@ -147,9 +162,10 @@ export const metalStyle: StyleModule<MetalDesign> = {
     read: (request, { title }) => {
       const layout = find(request, LAYOUT_WORDS);
       const named = find(request, SUBJECT_WORDS);
-      // So "anjo": fica sem alfinete, e as opcoes passeiam pelas tres estatuas.
-      const isAnyAngel = named === null && ANY_ANGEL.test(request);
-      const subject = isAnyAngel ? TOMB_ANGELS[0] : named;
+      // So "anjo" ou "garota": fica sem alfinete, e as opcoes passeiam pelas tres.
+      const isAnyGirl = named === null && ANY_GIRL.test(request);
+      const isAnyAngel = named === null && !isAnyGirl && ANY_ANGEL.test(request);
+      const subject = isAnyGirl ? GIRLS[0] : isAnyAngel ? TOMB_ANGELS[0] : named;
       // Quem escreveu o texto nao precisa de sugestao.
       const tone = title ? null : find(request, TONE_WORDS);
       const hasWings = /\basas?\b/.test(request);
@@ -160,7 +176,7 @@ export const metalStyle: StyleModule<MetalDesign> = {
         },
         pins: [...(named ? ["subject"] : []), ...(layout ? ["layout"] : [])],
         labels: [
-          isAnyAngel ? "Anjo" : labelOf(SUBJECTS, subject),
+          isAnyGirl ? "Garota" : isAnyAngel ? "Anjo" : labelOf(SUBJECTS, subject),
           hasWings && "Asas",
           labelOf(METAL_LAYOUTS, layout),
           tone && `Frase: ${labelOf(METAL_TONES, tone)?.toLowerCase()}`,
@@ -178,11 +194,13 @@ export const metalStyle: StyleModule<MetalDesign> = {
             pinned: ["text"],
           })
         : base;
-      const isAnyAngel =
+      const isAnyOfGroup =
         choices.subject !== undefined && !pins.includes("subject");
-      const subject = isAnyAngel
+      const group =
+        choices.subject && isGirl(choices.subject) ? GIRLS : TOMB_ANGELS;
+      const subject = isAnyOfGroup
         ? // Anda um a mais por volta, para nao repetir a mesma letra e camiseta.
-          TOMB_ANGELS[(turn + Math.floor(turn / 3)) % TOMB_ANGELS.length]
+          group[(turn + Math.floor(turn / 3)) % group.length]
         : (choices.subject ?? start.subject);
       const design: MetalDesign = {
         ...start,
@@ -194,13 +212,19 @@ export const metalStyle: StyleModule<MetalDesign> = {
         ...choices,
         subject,
         pinned: revivePins(
-          isAnyAngel ? [...pins, "subject"] : pins,
+          isAnyOfGroup ? [...pins, "subject"] : pins,
           METAL_PIN_KEYS,
         ),
       };
-      return title
+      const written = title
         ? design
         : { ...design, ...pickMetalCopy(design.subject, design.tone, turn) };
+      if (choices.layout) return written;
+      const layout = fitLayoutToBand(written.layout, written.band);
+      // Em arco, os espinhos perdem as raizes.
+      return layout === "frame" && written.font === "thorns"
+        ? { ...written, layout, font: "pirate" }
+        : { ...written, layout };
     },
   },
 };

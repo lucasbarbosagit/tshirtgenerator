@@ -10,7 +10,8 @@ export const METAL_LAYOUTS = [
   { id: "logo", label: "Só o logo" },
   { id: "altar", label: "Altar" },
   { id: "icon", label: "Figura" },
-  { id: "chest", label: "Peito" },
+  { id: "frame", label: "Arco duplo" },
+  { id: "moon", label: "Lua" },
 ] as const;
 export type MetalLayout = (typeof METAL_LAYOUTS)[number]["id"];
 
@@ -26,6 +27,9 @@ export const SUBJECTS = [
   { id: "youth", label: "Busto" },
   { id: "michael", label: "São Miguel" },
   { id: "raphael", label: "São Rafael" },
+  { id: "redhead", label: "Ruiva" },
+  { id: "blonde", label: "Loira" },
+  { id: "brunette", label: "Morena" },
 ] as const;
 export type SubjectId = (typeof SUBJECTS)[number]["id"];
 
@@ -36,11 +40,14 @@ export type SubjectId = (typeof SUBJECTS)[number]["id"];
 export const SUBJECT_ROTATION: readonly SubjectId[] = [
   "weeper",
   "rose",
+  "brunette",
   "mourner",
   "bat",
+  "redhead",
   "scribe",
   "skull",
   "weeper",
+  "blonde",
   "youth",
   "mourner",
   "ankh",
@@ -48,6 +55,21 @@ export const SUBJECT_ROTATION: readonly SubjectId[] = [
 
 /** Estatuas de cemiterio: quem pede so "anjo" recebe as tres. */
 export const TOMB_ANGELS: readonly SubjectId[] = ["weeper", "mourner", "scribe"];
+
+/**
+ * Personagens em tres tintas (scripts/cut-character.py): silhueta, cor e claro.
+ * Mudam de cor com a paleta. Para somar uma: os arquivos e uma linha aqui, em
+ * SUBJECTS e em SUBJECT_ROTATION.
+ */
+export const GIRL_FILES = {
+  redhead: { base: "/figures/girl-red", ratio: 1688 / 2390 },
+  blonde: { base: "/figures/girl-blonde", ratio: 1663 / 1833 },
+  brunette: { base: "/figures/girl-dark", ratio: 1718 / 1753 },
+};
+type GirlId = keyof typeof GIRL_FILES;
+export const isGirl = (subject: SubjectId): subject is GirlId =>
+  subject in GIRL_FILES;
+export const GIRLS: readonly SubjectId[] = ["brunette", "redhead", "blonde"];
 
 /** Estatua ou gravura: precisa sair grande, com o letreiro em cima. */
 export const isFigure = (subject: SubjectId) => subject in FIGURE_FILES;
@@ -57,9 +79,13 @@ export const isEngraving = (subject: SubjectId) =>
 export const getFittingMetalLayouts = (
   subject: SubjectId,
 ): readonly MetalLayout[] =>
-  isFigure(subject)
-    ? ["icon", "icon", "chest"]
-    : ["altar", "ritual", "logo", "altar", "chest"];
+  isGirl(subject)
+    ? ["frame", "moon"]
+    : isFigure(subject)
+      ? ["icon", "moon", "icon", "frame"]
+      : subject === "bat"
+        ? ["moon", "altar", "ritual"]
+        : ["altar", "ritual", "moon", "altar", "ritual", "logo"];
 
 /** Sem uma estatua, "Figura" sai igual a "Ritual": so aparece se ja esta em uso. */
 export const getMetalLayoutOptions = ({ subject, layout }: MetalDesign) =>
@@ -82,6 +108,23 @@ export const SIGILS = [
   { id: "none", label: "Nenhum" },
 ] as const;
 export type SigilId = (typeof SIGILS)[number]["id"];
+
+/** Divide o letreiro em duas linhas de tamanho parecido. */
+export function splitBand(text: string): [string, string] {
+  const words = text.trim().split(/\s+/);
+  const cuts = words
+    .slice(1)
+    .map((_, i): [string, string] => [
+      words.slice(0, i + 1).join(" "),
+      words.slice(i + 1).join(" "),
+    ]);
+  const longest = (rows: string[]) => Math.max(...rows.map((row) => row.length));
+  return cuts.reduce((best, cut) => (longest(cut) < longest(best) ? cut : best), cuts[0] ?? [text, ""]);
+}
+
+/** O arco duplo pede duas linhas cheias: "O death" deixaria uma letra sozinha. */
+const fillsFrame = (band: string) =>
+  splitBand(band).every((row) => row.length >= 4);
 
 /** Lingua das frases sugeridas; a primeira e o padrao. */
 export const METAL_TONES = [
@@ -125,13 +168,15 @@ const getInks = (id: string) =>
 /** No tecido branco o desenho sai em tinta escura e os vaos ficam brancos. */
 export function getMetalPalette(id: string, fabric: Fabric) {
   const inks = getInks(id);
-  if (fabric === "dark") return { ...inks, gap: "#0b0b0b" };
+  if (fabric === "dark") return { ...inks, gap: "#0b0b0b", dim: "#8f897e" };
   const isPale = inks.logo === inks.bone;
   return {
     ...inks,
     logo: isPale ? "#17171a" : inkForWhite(inks.logo),
     bone: "#17171a",
     gap: "#ffffff",
+    /** Segundo tom de quem usa uma cor so. */
+    dim: "#8f897e",
   };
 }
 export type MetalInks = ReturnType<typeof getMetalPalette>;
@@ -146,7 +191,7 @@ export const METAL_PIN_KEYS = [
 ] as const;
 export type MetalPinKey = (typeof METAL_PIN_KEYS)[number];
 
-export const METAL_TEXT_LIMITS = { band: 14, verse: 60 };
+export const METAL_TEXT_LIMITS = { band: 20, verse: 60 };
 
 export interface MetalDesign {
   band: string;
@@ -171,11 +216,15 @@ export interface MetalDesign {
 export const getMetalPhotoId = ({ photoId, subject, layout }: MetalDesign) =>
   layout === "logo" ? null : (photoId ?? FILES[subject] ?? null);
 
-/** O morcego e os anjos ja tem as deles; na figura grande elas sobram. */
+/** Composicoes que tem o simbolo atras do desenho. */
+export const hasSigil = ({ layout }: MetalDesign) =>
+  layout !== "frame" && layout !== "moon";
+
+/** O morcego, os anjos e as garotas ja tem as deles; na figura grande elas sobram. */
 export const hasWings = ({ photoId, subject, layout }: MetalDesign) =>
-  layout !== "icon" &&
-  layout !== "chest" &&
-  (photoId !== null || (subject !== "bat" && !isFigure(subject)));
+  (layout === "ritual" || layout === "altar") &&
+  (photoId !== null ||
+    (subject !== "bat" && !isFigure(subject) && !isGirl(subject)));
 
 interface MetalCopy {
   band: string;
@@ -183,8 +232,13 @@ interface MetalCopy {
 }
 
 const copy = (band: string, verse: string): MetalCopy => ({ band, verse });
+/** As tres dividem as frases; cada uma comeca em um ponto da lista. */
+const forGirls = (items: MetalCopy[]): Record<GirlId, MetalCopy[]> => {
+  const from = (start: number) => [...items.slice(start), ...items.slice(0, start)];
+  return { redhead: from(1), blonde: from(2), brunette: items };
+};
 
-// Tudo serio e com fonte: Biblia, liturgia, epitafios, Shakespeare, Blake, Shelley, Gray, Poe, Stoker, Herrick,
+// Tudo serio e com fonte: Biblia, Byron, Keats, Congreve, liturgia, epitafios, Shakespeare, Blake, Shelley, Gray, Poe, Stoker, Herrick,
 // Dickinson, Catulo e Horacio. O texto combina com o desenho.
 const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
   english: {
@@ -267,6 +321,15 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Healer", "God heals"),
       copy("Pilgrim", "The angel of the Lord encampeth round about"),
     ],
+    ...forGirls([
+      copy("Pleasing devil", "The devil hath power to assume a pleasing shape"),
+      copy("Woman scorned", "Nor hell a fury like a woman scorned"),
+      copy("Like the night", "She walks in beauty, like the night"),
+      copy("False heart", "False face must hide what the false heart doth know"),
+      copy("Belle dame", "La belle dame sans merci hath thee in thrall"),
+      copy("Foul and fair", "Fair is foul, and foul is fair"),
+      copy("Something wicked", "Something wicked this way comes"),
+    ]),
   },
   latin: {
     skull: [
@@ -341,6 +404,12 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Raphael", "Unus ex septem"),
       copy("Angelus Dei", "Angele Dei, qui custos es mei"),
     ],
+    ...forGirls([
+      copy("Odi et amo", "Nescio, sed fieri sentio et excrucior"),
+      copy("Nox perpetua", "Nox est perpetua una dormienda"),
+      copy("Omnia vincit", "Omnia vincit amor"),
+      copy("Noli tangere", "Noli me tangere"),
+    ]),
   },
   portuguese: {
     skull: [
@@ -417,6 +486,13 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Peregrino", "O anjo do Senhor acampa-se ao redor"),
       copy("Cura", "Rogai por nós"),
     ],
+    ...forGirls([
+      copy("Bela dama", "A bela dama sem piedade"),
+      copy("Belo e feio", "O belo é feio, e o feio é belo"),
+      copy("Falso coração", "Rosto falso esconda o que sabe o falso coração"),
+      copy("Nem o inferno", "Nem o inferno tem fúria igual"),
+      copy("Como a noite", "Ela caminha em beleza, como a noite"),
+    ]),
   },
 };
 const ALL_COPY = Object.values(COPY).flatMap((tone) => Object.values(tone).flat());
@@ -453,6 +529,10 @@ export function suggestMetalCopy(design: MetalDesign, tone: MetalTone) {
   return { tone, ...pickMetalCopy(design.subject, tone, shown + 1) };
 }
 
+/** Troca o arco duplo pela lua quando o letreiro nao enche as duas linhas. */
+export const fitLayoutToBand = (layout: MetalLayout, band: string): MetalLayout =>
+  layout === "frame" && !fillsFrame(band) ? "moon" : layout;
+
 export function pickMetalDesign(
   seed: number,
   current?: MetalDesign,
@@ -467,10 +547,6 @@ export function pickMetalDesign(
     items[Math.floor(roll * items.length)];
   const subject =
     current && keep("subject") ? current.subject : at(SUBJECT_ROTATION, forSubject);
-  const layout =
-    current && keep("layout")
-      ? current.layout
-      : at(getFittingMetalLayouts(subject), forLayout);
   // Vermelho e osso sao a cara do estilo: saem mais.
   const palette = pick([
     METAL_PALETTES[0],
@@ -487,9 +563,18 @@ export function pickMetalDesign(
   const tone = current?.tone ?? "english";
   const suggested = pickMetalCopy(subject, tone, seed);
   const keepsText = current !== undefined && keep("text");
+  const band = keepsText ? current.band : suggested.band;
+  const layout =
+    current && keep("layout")
+      ? current.layout
+      : fitLayoutToBand(at(getFittingMetalLayouts(subject), forLayout), band);
+  // Em arco, os espinhos perdem as raizes: o sorteio usa as lisas.
+  const fonts = getFontPool("gothic").filter(
+    (font) => layout !== "frame" || font !== "thorns",
+  );
 
   return {
-    band: keepsText ? current.band : suggested.band,
+    band,
     verse: keepsText ? current.verse : suggested.verse,
     tone,
     layout,
@@ -499,7 +584,7 @@ export function pickMetalDesign(
     wings: subject === "skull" && random() < 0.6,
     // Vazada, a letra se perde no desenho que passa por tras dela.
     fill: layout === "logo" && random() < 0.3 ? "outline" : "solid",
-    font: current && keep("font") ? current.font : pick(getFontPool("gothic")),
+    font: current && keep("font") ? current.font : pick(fonts),
     palette: current && keep("palette") ? current.palette : palette,
     thorns: current?.thorns ?? 2,
     wear: current?.wear ?? 1,

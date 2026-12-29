@@ -18,10 +18,13 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 - [ ] **Look oversized preta e oversized branca**, frente e costas, com a mesma pose e o mesmo fundo das atuais. Hoje aparece a normal com um aviso.
 - [ ] **Outros arcanjos**: duas versões alinhadas de cada, a completa sem título e a só com o personagem, no maior tamanho possível.
 - [ ] **Fotos de fundo para o Cartão-postal dos Anos 80** (letras grandes como janelas): 4 a 6 paisagens coloridas em pé, sem texto. Praia com prédios, lancha, flamingo, pôr do sol com coqueiro.
-- [ ] **Garotas estilo anime gótico**: personagens feitas por IA, em traço preto e branco, fundo liso, sem texto, com aparência adulta. O gerador faz letra, asas e cor.
 
 ## Para fazer
 
+- [ ] **Glitch**, estilo novo (referências do Lucas em 28/12/2026): figura ou foto rasgada em faixas horizontais, sobra de ciano e magenta, título largo e quebrado, selos pequenos (globo, código de barras, 18+), texto miúdo. Figuras do pacote: rosto de perfil, estátua, caveiras, coração, prédio, carro, computador, boca. Quase tudo dá para fazer por regra em cima das figuras que já existem e da foto da pessoa.
+- [ ] **Pôster ilustrado** (referência "Stars Traveler"): título em blocos, linha fina, número e selos fixos, e uma ilustração central em 3 cores. O modelo é nosso; a ilustração muda. Começar com 3 ou 4 imagens geradas pelo Lucas.
+- [ ] Gótico: silhueta manchada em uma cor só com título em contorno e frase escrita à mão (pacote "Gothic": Vengeance, Blessed, Bleedskin).
+- [ ] Garotas góticas: três entraram em 28/12/2026. Para somar, imagem no mesmo padrão (preto, branco e uma cor, fundo preto liso, sem texto) e rodar `scripts/cut-character.py`. Podem ir também para o streetwear.
 - [ ] Look: escolher entre modelo masculino e feminino, quando as fotos chegarem.
 - [ ] Letras que faltam na coleção, vistas nas referências do gótico: gótica afiada e tribal simétrica. Melhorar a de espinhos em contorno.
 - [ ] Clima da arte: frase, figura e letra têm que combinar. A tabela de letras (`FITS` em `letters/titleFonts.ts`) já vale para streetwear, gótico e Só texto, e frase engraçada nunca sai em letra gótica. Falta estender para os outros estilos e para cores.
@@ -33,7 +36,6 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 - [ ] Layouts novos dentro de cada estilo, sem perder a cara dele, começando pelo Neo-brutalismo. Primeiro com regras e embaralhando; com IA só mais para frente.
 - [ ] Refinar estilo por estilo com folhas numeradas de sorteios reais, que o Lucas marca pelo número. Neo-brutalismo e Anos 70 passaram por isso em 28/12/2026; faltam streetwear, gótico, Só texto e bootleg.
 - [ ] Anos 70: Pista, Raios e as paisagens novas entraram em 28/12/2026; falta a opinião dele.
-- [ ] Conjunto combinado: versão pequena no peito e a arte grande nas costas, a partir da mesma estampa.
 - [ ] Anos 80: Triângulo e Noite neon entraram em 28/12/2026; falta a opinião dele. Depois: Objetos (fita, rádio) e Cartão-postal.
 - [ ] Poucas fontes, bem escolhidas, para cada estilo.
 
@@ -50,4 +52,4 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 - Biblioteca de imagens
 - Verificador de design mais completo
 - Servidor
-- IA dentro do site
+- IA dentro do site, como ilustradora do modelo: o layout, as cores e as letras são do sistema, e a IA só desenha a figura no padrão pedido (3 tintas, fundo liso, enquadramento certo). O recorte em camadas já existe em `scripts/cut-character.py`.
