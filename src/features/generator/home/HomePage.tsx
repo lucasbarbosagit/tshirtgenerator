@@ -1,10 +1,10 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { getArtName } from "../renderArt";
 import { type GeneratorState } from "../types";
 import { type GeneratorController } from "../useGeneratorState";
 import { createInitialState, randomSeed, showMainArt } from "../presets";
 import { createDesign, createOptions } from "./createOptions";
-import { HOME_STYLES } from "./homeStyles";
+import { HOME_GROUPS } from "./homeStyles";
 import { parsePrompt } from "./parsePrompt";
 import { EMPTY_SESSION, type HomeSession } from "./session";
 import { ShirtCard } from "./ShirtCard";
@@ -36,9 +36,12 @@ export function HomePage({
   const pageRef = useRef<HTMLDivElement>(null);
   const showcase = useMemo(
     () =>
-      HOME_STYLES.map(({ example, ...style }) => ({
-        ...style,
-        state: createDesign(parsePrompt(example.prompt), example.seed),
+      HOME_GROUPS.map((group) => ({
+        ...group,
+        styles: group.styles.map(({ example, ...style }) => ({
+          ...style,
+          state: createDesign(parsePrompt(example.prompt), example.seed),
+        })),
       })),
     [],
   );
@@ -108,16 +111,30 @@ export function HomePage({
             >
               ← Todos
             </button>
-            {HOME_STYLES.map(({ id, name, prompt }) => (
-              <button
-                key={id}
-                type="button"
-                className="btn"
-                aria-pressed={id === brief.style}
-                onClick={() => chooseStyle(prompt)}
-              >
-                {name}
-              </button>
+            {HOME_GROUPS.map(({ label, prompt: all, styles }) => (
+              <div className="home-group-buttons" key={label}>
+                {styles.length > 1 && (
+                  <button
+                    type="button"
+                    className="btn is-group"
+                    aria-pressed={brief.group === label}
+                    onClick={() => chooseStyle(all)}
+                  >
+                    {label}
+                  </button>
+                )}
+                {styles.map(({ id, name, prompt }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="btn"
+                    aria-pressed={!brief.group && id === brief.style}
+                    onClick={() => chooseStyle(prompt)}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
             ))}
           </div>
           {session.prompt && (
@@ -149,16 +166,36 @@ export function HomePage({
       )}
 
       {!brief && (
-        <section className="home-section" aria-label="Estilos">
-          <div className="shirt-grid styles">
-            {showcase.map(({ id, name, about, prompt, state }) => (
-              <ShirtCard
-                key={id}
-                state={state}
-                caption={<StyleCaption name={name} about={about} />}
-                onOpen={() => chooseStyle(prompt)}
-              />
-            ))}
+        <section className="home-section home-groups" aria-label="Estilos">
+          {showcase.map(({ label, prompt: all, styles }) => (
+            <div
+              className="home-group"
+              key={label}
+              style={{ "--cards": styles.length } as CSSProperties}
+            >
+              {styles.length > 1 && (
+                <div className="home-section-head">
+                  <h2>{label}</h2>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => chooseStyle(all)}
+                  >
+                    Ver misturado
+                  </button>
+                </div>
+              )}
+              {styles.map(({ id, name, about, prompt, state }) => (
+                <ShirtCard
+                  key={id}
+                  state={state}
+                  caption={<StyleCaption name={name} about={about} />}
+                  onOpen={() => chooseStyle(prompt)}
+                />
+              ))}
+            </div>
+          ))}
+          <div className="home-group" style={{ "--cards": 1 } as CSSProperties}>
             <ShirtCard
               state={empty}
               caption={

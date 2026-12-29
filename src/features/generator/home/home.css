@@ -145,8 +145,40 @@
   gap: 24px 20px;
 }
 
-.shirt-grid.styles {
+/* Cada grupo ocupa a largura dos seus cartoes; sem titulo, os cartoes de quem
+   esta sozinho alinham com os vizinhos. */
+.home-groups {
+  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px 20px;
+}
+
+.home-group {
+  display: grid;
+  grid-column: span var(--cards);
+  grid-template-rows: 56px auto;
+  grid-template-columns: subgrid;
+  gap: 16px 20px;
+}
+
+.home-group .home-section-head {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.home-group > .shirt-card {
+  grid-row: 2;
+}
+
+.home-group-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: 14px;
+}
+
+.home-group-buttons .is-group {
+  font-weight: 700;
 }
 
 .shirt-grid.small {
@@ -222,9 +254,27 @@
   }
 
   .shirt-grid,
-  .shirt-grid.styles,
   .shirt-grid.small {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px 12px;
+  }
+
+  .home-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 12px;
+  }
+
+  .home-group {
+    grid-column: span min(2, var(--cards));
+    grid-template-rows: auto;
+    gap: 16px 12px;
+  }
+
+  .home-group > .shirt-card {
+    grid-row: auto;
+  }
+
+  .home-group-buttons {
+    margin-left: 0;
   }
 }

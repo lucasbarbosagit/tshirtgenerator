@@ -30,33 +30,39 @@ AI still has a place as a source of artwork: the two archangels, for example, we
 
 ## Styles
 
-### Neo-brutalism
+Styles live in groups. Asking for a group by name ("streetwear", "retrô") brings six designs from different styles inside it, and asking for a figure ("anjo") brings only the styles that have it.
+
+### Streetwear
+
+#### Neo-brutalism
 
 Seven compositions with heavy typography, halftone images and solid color blocks. In one of them an old computer complains in half script, half heavy letters, with a face on its screen; it can also show one of the images or your own photo.
 
 ![Neo-brutalism designs on shirts](docs/neo-brutalism.jpg)
 
-### Streetwear
+#### Engraving
 
-Made for the back of the shirt: a tall serif or blackletter title, a statue, an angel or another figure, a script line across it and a small paragraph below. Nine layouts, from a full back print to a small mark between the shoulders: letters in an arch around a flower, a title that echoes in outlines, a title split above and below the figure, or a round seal with the text all the way around. Archangel engravings come with their own gothic arch and take the accent color of the design. Suggested phrases come in four tones: serious, faith, English and funny.
+Made for the back of the shirt: a tall serif or blackletter title, an archangel, a botanical flower, a moth or praying hands, a script line across it and a small paragraph below. Nine layouts, from a full back print to a small mark between the shoulders: letters in an arch around a flower, a title that echoes in outlines, a title split above and below the figure, or a round seal with the text all the way around. Archangel engravings come with their own gothic arch and take the accent color of the design. Suggested phrases come in four tones: serious, faith, English and funny.
 
-![Streetwear designs on oversized, washed, raglan and colored shirts](docs/streetwear.jpg)
+![Engraving designs on oversized, washed and white shirts](docs/engraving.jpg)
 
-### Text only
-
-Type a word or a sentence and it becomes the art. Seven layouts, including a dictionary entry, a stack of outlines and a blackletter title crossed by a script line, share the same rules: one dominant element, two fonts and two colors at most, equal margins. The app only suggests layouts and typefaces that suit the length of the text, and the dictionary layout splits Portuguese words into syllables.
-
-![Text-only designs on shirts](docs/text-only.jpg)
-
-### Gothic
+#### Gothic
 
 Lettering grown from whatever word you type, with blades, roots and thorns, or set in blackletter, with a rose, a bat, a skull, a mourning angel from a real cemetery or one of three anime gothic girls that change color with the palette. Seven layouts, including a title in two arcs around the figure, a full moon behind it and a figure turned into a one-color ink stain with a handwritten line, and suggested phrases in English, Latin or Portuguese that match each drawing.
 
 ![Gothic designs on shirts](docs/gothic.jpg)
 
+#### Bootleg
+
+A 90s rap tee tribute: 1 to 5 photos with the background removed, a warped 3D name and a script phrase. The name can also be a worn varsity slab with a double outline, over a chiseled Roman phrase.
+
+The same photo with different colors, lettering and backgrounds:
+
+![Bootleg designs made from one photo](docs/bootleg.jpg)
+
 ### Retro
 
-Two eras behind one button.
+Two eras.
 
 **70s** — vintage cars over racing stripes, a color sunburst or a striped sunset, and travel souvenirs: landscapes with a woodcut feel, Hokusai's Great Wave in the palette inks and layered lettering, with real Brazilian places as starting texts.
 
@@ -66,13 +72,11 @@ Two eras behind one button.
 
 ![Retro designs from the 80s on shirts](docs/eighties.jpg)
 
-### Bootleg
+### Text only
 
-A 90s rap tee tribute: 1 to 5 photos with the background removed, a warped 3D name and a script phrase. The name can also be a worn varsity slab with a double outline, over a chiseled Roman phrase.
+Type a word or a sentence and it becomes the art. Seven layouts, including a dictionary entry, a stack of outlines and a blackletter title crossed by a script line, share the same rules: one dominant element, two fonts and two colors at most, equal margins. The app only suggests layouts and typefaces that suit the length of the text, and the dictionary layout splits Portuguese words into syllables.
 
-The same photo with different colors, lettering and backgrounds:
-
-![Bootleg designs made from one photo](docs/bootleg.jpg)
+![Text-only designs on shirts](docs/text-only.jpg)
 
 ### From scratch
 
@@ -94,7 +98,7 @@ Then see the shirt on a person in the street, with the light and folds of the ph
 - **Shirt photos** — nine colors in regular and oversized, plus a white raglan with black sleeves, all front and back
 - **Dark ink on white** — every style is redrawn for white shirts
 - **Any color** — a color picker next to the ready-made palettes in every style
-- **Typeface picker** — each option is drawn in its own letters. Streetwear and gothic share one collection: the ones that suit the art come first, any other can be used, and the app points out when a choice leaves the style and offers one that fits
+- **Typeface picker** — each option is drawn in its own letters. Engraving and gothic share one collection: the ones that suit the art come first, any other can be used, and the app points out when a choice leaves the style and offers one that fits
 - **Worn looks** — the shirt on a person in the street, front or back, with the light and folds of the photo on the print, and a button to save it. There are photos of the black, white, washed and oversized washed shirts; other shirts use the closest one
 - **3D shirt** — turn it around, see it in nine fabric colors or as a raglan and save a 2000 px mockup photo
 - **Three-step editor** — art, text and shirt, with fine adjustments under "Mais opções"
@@ -171,10 +175,10 @@ Inside the style folder, `design.ts` holds the options and the random pick, `ren
 
 1. Create the folder with those files, following `StyleModule`
 2. Add the design type to `Designs` in `types.ts`
-3. Add the module to `styles.ts` and the panel to `EditorPanel.tsx`
+3. Add the module to `STYLES` and to one group of `STYLE_GROUPS` in `styles.ts`, and the panel to `EditorPanel.tsx`
 4. Add the words that name the style to `STYLE_NAMES` in `home/parsePrompt.ts`
 
-Layers, history, undo, export, 3D, the home screen and text editing then work on their own, and the compiler points out anything missing in steps 1 to 3. Styles with the same `label` share one button and are told apart by `variant`.
+Layers, history, undo, export, 3D, the home screen and text editing then work on their own, and the compiler points out anything missing in steps 1 to 3. The group decides where the style shows up on the home screen, in the editor and in searches.
 
 Fonts come from Google Fonts, so exporting neo-brutalism art with the right fonts needs an internet connection.
 
@@ -188,13 +192,13 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Bootleg sample: *Girl with a Pearl Earring* by Johannes Vermeer, public domain
 - Background removal: MODNet and U-2-Netp, Apache 2.0 (see `public/models/README.md`)
 - Letter outlines: Anton, Bowlby One, Lobster, Shrikhand, Righteous, Alfa Slab One, Pirata One, Graduate and Cinzel (SIL OFL 1.1), Yellowtail (Apache 2.0)
-- Streetwear statue, public domain (CC0) from The Metropolitan Museum of Art: [Marble head of a youth](https://www.metmuseum.org/art/collection/search/248895)
-- Streetwear angel, public domain (CC0): the [Phipps-Loomis angel](https://commons.wikimedia.org/wiki/File:Phipps-Loomis_Angel,_Allegheny_Cemetery,_02.jpg) in Allegheny Cemetery
-- Streetwear praying hands: Albrecht Dürer, [*Praying Hands*](https://commons.wikimedia.org/wiki/File:Albrecht_D%C3%BCrer_-_Praying_Hands,_1508_-_Google_Art_Project_(cropped_4x5).jpg) (1508), public domain
-- Streetwear moth: [*Acherontia atropos*](https://commons.wikimedia.org/wiki/File:Acherontia_-_Print_-_Iconographia_Zoologica_-_Special_Collections_University_of_Amsterdam_-_UBAINV0274_062_01_0002.tif), Iconographia Zoologica, University of Amsterdam, public domain
-- Streetwear peony: [tree peony](https://commons.wikimedia.org/wiki/File:Tree_Peony-Favourite_Flowers_Garden_Greenhouse-1-0003-1.png) from *Favourite Flowers of Garden and Greenhouse*, public domain
+- Engraving statue, public domain (CC0) from The Metropolitan Museum of Art: [Marble head of a youth](https://www.metmuseum.org/art/collection/search/248895)
+- Engraving angel, public domain (CC0): the [Phipps-Loomis angel](https://commons.wikimedia.org/wiki/File:Phipps-Loomis_Angel,_Allegheny_Cemetery,_02.jpg) in Allegheny Cemetery
+- Engraving praying hands: Albrecht Dürer, [*Praying Hands*](https://commons.wikimedia.org/wiki/File:Albrecht_D%C3%BCrer_-_Praying_Hands,_1508_-_Google_Art_Project_(cropped_4x5).jpg) (1508), public domain
+- Engraving moth: [*Acherontia atropos*](https://commons.wikimedia.org/wiki/File:Acherontia_-_Print_-_Iconographia_Zoologica_-_Special_Collections_University_of_Amsterdam_-_UBAINV0274_062_01_0002.tif), Iconographia Zoologica, University of Amsterdam, public domain
+- Engraving peony: [tree peony](https://commons.wikimedia.org/wiki/File:Tree_Peony-Favourite_Flowers_Garden_Greenhouse-1-0003-1.png) from *Favourite Flowers of Garden and Greenhouse*, public domain
 - 80s sports car: [photo by a Wikimedia Commons contributor](https://commons.wikimedia.org/wiki/File:Tuned_Mazda_SAVANNA_RX-7_GT-R_(E-FC3S)_front.jpg), public domain (CC0), redrawn in flat inks
-- Streetwear roses: Henry Joseph Redouté, [*The Roses: China or Bengal Rose*](https://commons.wikimedia.org/wiki/File:Henry_Joseph_Redout%C3%A9_-_The_Roses-_China_or_Bengal_Rose_-_1943.138_-_Cleveland_Museum_of_Art.tif), public domain (CC0) from The Cleveland Museum of Art
+- Engraving roses: Henry Joseph Redouté, [*The Roses: China or Bengal Rose*](https://commons.wikimedia.org/wiki/File:Henry_Joseph_Redout%C3%A9_-_The_Roses-_China_or_Bengal_Rose_-_1943.138_-_Cleveland_Museum_of_Art.tif), public domain (CC0) from The Cleveland Museum of Art
 - Retro cars, redrawn from public domain (CC0) photos: [muscle car](https://commons.wikimedia.org/wiki/File:1969_AMC_Javelin_SST_in_blue_with_black_top_and_390_V8_4-speed_at_2017_AMO_meet_1of5.jpg) and [beetle](https://commons.wikimedia.org/wiki/File:A_Volkswagen_Beetle.jpg)
 - 70s wave: Katsushika Hokusai, [*Under the Wave off Kanagawa*](https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg) (c. 1831), public domain, separated into flat inks
 - Gothic weeping angel: photo of the [Haserot Angel](https://commons.wikimedia.org/wiki/File:HaserotAngelJune.jpg) by Herman Matzen (1924) in Lake View Cemetery, Cleveland, public domain (CC0)
@@ -202,8 +206,8 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Gothic girls: AI-generated for this project, separated into three inks with `scripts/cut-character.py`
 - Gothic ink stains: made from the figures above with `scripts/make-stain.py`; handwriting outlines from Homemade Apple (Apache 2.0)
 - 80s outlines: Knewave, Racing Sans One and Monoton (SIL OFL 1.1)
-- Streetwear engravings of Saint Michael and Saint Raphael: made with Google Gemini, cut and recolored by `scripts/cut-engraving.py` and `scripts/cut-arch.py`
-- Streetwear outlines: Noto Serif Display, Grenze Gotisch, Grenze, Germania One and Mr Dafoe (SIL OFL 1.1)
+- Engravings of Saint Michael and Saint Raphael: made with Google Gemini, cut and recolored by `scripts/cut-engraving.py` and `scripts/cut-arch.py`
+- Engraving outlines: Noto Serif Display, Grenze Gotisch, Grenze, Germania One and Mr Dafoe (SIL OFL 1.1)
 - Shirt photos: generated with AI; the colored ones are tinted from the white shirt
 - Look photos: AI-generated by the project owner, prepared with `scripts/cut-looks.py`
 - Text-only outlines: Anton, Inter Tight, DM Serif Display and Unbounded (SIL OFL 1.1)

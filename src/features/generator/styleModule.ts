@@ -78,14 +78,12 @@ export interface ComposeTools {
 
 /**
  * Tudo que o gerador precisa saber de um estilo. Para criar um novo: uma pasta
- * com `style.ts` neste formato, uma linha em `styles.ts`, o tipo em `types.ts`
+ * com `style.ts` neste formato, uma linha em STYLES e em STYLE_GROUPS, o tipo em `types.ts`
  * e o painel em `EditorPanel.tsx`. O compilador aponta o que faltar.
  */
 export interface StyleModule<D extends StyleDesign> {
-  /** Nome nos botoes. Estilos de mesmo nome dividem o botao... */
+  /** Nome nos botoes. */
   label: string;
-  /** ...e se separam por este segundo nome. */
-  variant?: string;
   /** Nome na resposta ao pedido escrito. */
   fullName: string;
   /** Vem antes da composicao no nome da arte. */

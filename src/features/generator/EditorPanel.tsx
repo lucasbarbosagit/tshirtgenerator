@@ -17,7 +17,7 @@ import { RetroArt, RetroText } from "./retro/RetroPanel";
 import { SeedField } from "./SeedField";
 import { STEPS, type StepId } from "./steps";
 import { StreetArt, StreetText } from "./street/StreetPanel";
-import { STYLE_IDS, STYLES } from "./styles";
+import { getStyleGroup, STYLE_GROUPS, STYLES } from "./styles";
 import { type StyleId } from "./types";
 import { TypoArt, TypoText } from "./typo/TypoPanel";
 import { type GeneratorController } from "./useGeneratorState";
@@ -30,20 +30,7 @@ interface StylePanel {
   Text: ComponentType<{ generator: GeneratorController }>;
 }
 
-/** Estilos com o mesmo nome sao epocas diferentes do mesmo botao. */
-const COLLECTION = STYLE_IDS.filter(
-  (id, i) =>
-    STYLE_IDS.findIndex((other) => STYLES[other].label === STYLES[id].label) ===
-    i,
-).map((id) => ({ value: id, label: STYLES[id].label }));
-
-const getVariants = (style: StyleId) =>
-  STYLE_IDS.flatMap((id) => {
-    const { label, variant } = STYLES[id];
-    return variant && label === STYLES[style].label
-      ? [{ value: id, label: variant }]
-      : [];
-  });
+const COLLECTION = STYLE_GROUPS.map(({ label }) => ({ value: label, label }));
 
 const PANELS: Record<StyleId, StylePanel> = {
   brutal: { Art: BrutalArt, Text: BrutalText },
@@ -90,7 +77,7 @@ export function EditorPanel({
     panelRef.current?.scrollIntoView({ block: "start" });
   }, [step]);
   const { Art, Text } = PANELS[state.style];
-  const variants = getVariants(state.style);
+  const group = getStyleGroup(state.style);
 
   return (
     <aside
@@ -128,22 +115,20 @@ export function EditorPanel({
                 <OptionGroup
                   label="Coleção"
                   options={COLLECTION}
-                  value={
-                    COLLECTION.find(
-                      ({ label }) => label === STYLES[state.style].label,
-                    )?.value ?? null
-                  }
-                  onChange={(style) => {
-                    // Ja esta nesta colecao: a epoca escolhida continua.
-                    if (STYLES[style].label !== STYLES[state.style].label) {
-                      generator.setStyle(style);
-                    }
+                  value={group.label}
+                  onChange={(label) => {
+                    // Ja esta nesta colecao: o estilo escolhido continua.
+                    const next = STYLE_GROUPS.find((item) => item.label === label);
+                    if (next && next !== group) generator.setStyle(next.styles[0]);
                   }}
                 />
-                {variants.length > 1 && (
+                {group.styles.length > 1 && (
                   <OptionGroup
-                    label="Época"
-                    options={variants}
+                    label={`Estilos de ${group.label}`}
+                    options={group.styles.map((id) => ({
+                      value: id,
+                      label: STYLES[id].label,
+                    }))}
                     value={state.style}
                     onChange={generator.setStyle}
                   />

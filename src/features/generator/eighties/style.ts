@@ -56,8 +56,7 @@ const SKYLINE_WORDS: Vocabulary<SkylineId> = [
 ];
 
 export const eightiesStyle: StyleModule<EightiesDesign> = {
-  label: "Retrô",
-  variant: "Anos 80",
+  label: "Anos 80",
   fullName: "Retrô anos 80",
   artPrefix: "Anos 80",
   layouts: EIGHTIES_LAYOUTS,

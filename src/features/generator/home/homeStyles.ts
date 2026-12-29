@@ -1,3 +1,4 @@
+import { STYLE_GROUPS } from "../styles";
 import { type StyleId } from "../types";
 
 interface HomeStyle {
@@ -10,8 +11,8 @@ interface HomeStyle {
   example: { prompt: string; seed: number };
 }
 
-/** Vitrine da home, na ordem em que aparece. */
-export const HOME_STYLES: HomeStyle[] = [
+/** Vitrine da home; a ordem vem de STYLE_GROUPS. */
+const HOME_STYLES: HomeStyle[] = [
   {
     id: "brutal",
     name: "Neo-brutalism",
@@ -21,10 +22,10 @@ export const HOME_STYLES: HomeStyle[] = [
   },
   {
     id: "street",
-    name: "Streetwear",
-    about: "Anjos, flores e estátuas com título grande nas costas",
-    prompt: "streetwear",
-    example: { prompt: "Streetwear com São Miguel vermelho, camiseta oversized lavada", seed: 20376 },
+    name: "Gravura",
+    about: "Arcanjos, flores e mariposas com título grande nas costas",
+    prompt: "gravura",
+    example: { prompt: "Gravura com São Miguel vermelho, camiseta oversized lavada", seed: 20376 },
   },
   {
     id: "metal",
@@ -62,3 +63,11 @@ export const HOME_STYLES: HomeStyle[] = [
     example: { prompt: "Homenagem dourada para minha mãe Pérola, com raios", seed: 51304 },
   },
 ];
+
+/** Grupos com os estilos que aparecem na vitrine; "Do zero" tem cartao proprio. */
+export const HOME_GROUPS = STYLE_GROUPS.map(({ label, styles }) => ({
+  label,
+  /** O nome do grupo e o pedido que mistura os estilos dele. */
+  prompt: label.toLowerCase(),
+  styles: styles.flatMap((id) => HOME_STYLES.filter((style) => style.id === id)),
+})).filter(({ styles }) => styles.length > 0);

@@ -50,8 +50,7 @@ const COLOR_WORDS: Vocabulary = [
 export const FIGURE_WORDS: Vocabulary<FigureId> = [
   ["scribe", /\banj[oa]s? (com|lendo|escrevendo|segurando)( [a-z]+)? livros?\b/],
   ["raphael", /\b(sao |anjo |arcanjo )?rafael\b/],
-  ["michael", /\b(arcanjos?|(sao |anjo )?miguel|gravuras?)\b/],
-  ["scribe", /\b(anj[oa]s?|querubi(m|ns))\b/],
+  ["michael", /\b(arcanjos?|(sao |anjo )?miguel|anj[oa]s?|querubi(m|ns))\b/],
   ["hands", /\b(maos?|oracao|orando|rezando|orar|rezar)\b/],
   ["moth", /\b(mariposas?|borboletas?|insetos?)\b/],
   ["roses", /\b(rosas|roseiras?|(uma|com|de) rosa|rosas? colorid[oa]s?)\b/],
@@ -81,9 +80,9 @@ export const TONE_WORDS: Vocabulary<StreetTone> = [
 ];
 
 export const streetStyle: StyleModule<StreetDesign> = {
-  label: "Streetwear",
-  fullName: "Streetwear",
-  artPrefix: "Streetwear",
+  label: "Gravura",
+  fullName: "Gravura",
+  artPrefix: "Gravura",
   layouts: STREET_LAYOUTS,
   getLayout: (design) => design.layout,
   palettes: STREET_PALETTES,

@@ -5,7 +5,7 @@ import { SCENE_WORDS } from "../retro/style";
 import { SHIRT_COLORS, type ShirtColorId, type ShirtFit } from "../shirtColors";
 import { type Wish } from "../styleModule";
 import { FIGURE_WORDS, TONE_WORDS } from "../street/style";
-import { STYLE_IDS, STYLES } from "../styles";
+import { getStyleGroup, STYLE_IDS, STYLES, type StyleGroup } from "../styles";
 import { type Designs, type StyleId } from "../types";
 import { find, IMAGES, labelOf, type Vocabulary } from "../vocabulary";
 
@@ -16,6 +16,9 @@ import { find, IMAGES, labelOf, type Vocabulary } from "../vocabulary";
 
 export interface Brief<K extends StyleId = StyleId> {
   style: K;
+  /** Pedido de um grupo inteiro: um por estilo que entra nas opcoes. */
+  mix?: Brief[];
+  group?: string;
   /** Textos e escolhas para o desenho. */
   wish: Wish<Designs[K]>;
   shirtColor: ShirtColorId | null;
@@ -54,11 +57,17 @@ const SHIRT_WORDS: Vocabulary<ShirtColorId> = [
 /** Estilo citado pelo nome ou pela epoca; o primeiro da lista vence. */
 const STYLE_NAMES: Vocabulary<StyleId> = [
   ["brutal", /\b(neo[- ]?brutalis[mt][oa]?|brutalis[mt][oa]?|brutal)\b/],
-  ["street", /\b(street ?wear|street|estilo de rua|hype)\b/],
   ["bootleg", /\bbootleg\b/],
-  ["metal", /\b(gotic[oa]s?|metal|death|black metal|rock|banda|satanic[oa]|demonio|demon|trevas|turne|heavy|hardcore|espinhos?)\b/],
+  ["metal", /\b(gotic[oa]s?|metal|death|black metal|rock|banda|satanic[oa]|demonio|demon|trevas|turne|heavy|hardcore|espinhos?|anime|manga|e-?girls?)\b/],
   ["eighties", /\b(anos 80|80s|oitentista|synthwave|outrun|vaporwave|retrowave|neon|fliperama|fita cassete)\b/],
-  ["retro", /\b(retro|vintage|anos (60|70)|setentista|por do sol|sunset|verao)\b/],
+  ["retro", /\b(vintage|anos (60|70)|setentista|por do sol|sunset|verao)\b/],
+  // Por ultimo: "gotico com gravura" e gotico.
+  ["street", /\bgravuras?\b/],
+];
+/** Nome de grupo, pelo primeiro estilo dele; um estilo citado vence. */
+const GROUP_NAMES: Vocabulary<StyleId> = [
+  ["brutal", /\b(street ?wear|street|estilo de rua|hype)\b/],
+  ["retro", /\bretro\b/],
 ];
 const BOOTLEG_WORDS =
   /\b(rap|anos 90|homenagem|fotos?|nomes?|namorad[oa]|espos[oa]|marido|mae|pai|avo|filh[oa]s?|amig[oa]s?|casal|pets?|cachorr[oa]s?|gat[oa]s?|aniversario)\b/;
@@ -122,22 +131,24 @@ function findPlacement(text: string): Placement | null {
   return /\bfrente\b/.test(text) ? "front" : null;
 }
 
-/** Estilo citado pelo nome vence; senao, vale o assunto do pedido. */
+/** Estilo citado pelo nome vence; depois o grupo; senao, o assunto do pedido. */
 function findStyle(
   text: string,
   image: ImageId | null,
   hasTitle: boolean,
-): StyleId {
+): StyleId | StyleGroup {
   const named = find(text, STYLE_NAMES);
   if (named) return named;
+  const inGroup = find(text, GROUP_NAMES);
+  if (inGroup) return getStyleGroup(inGroup);
   const hasFigure = find(text, FIGURE_WORDS) !== null;
-  // Oversized ou frase de fe sem estilo citado, ou uma figura so daqui.
+  // Oversized, frase de fe ou figura que o neo-brutalismo nao tem.
   if (
     OVERSIZED.test(text) ||
     find(text, TONE_WORDS) === "faith" ||
     (hasFigure && image === null)
   ) {
-    return "street";
+    return getStyleGroup("street");
   }
   if (image !== null) return "brutal";
   if (TYPO_WORDS.test(text)) return "typo";
@@ -157,6 +168,7 @@ function findUnknownSubject(text: string, style: StyleId) {
   const vocabularies = [
     STYLES[style].prompt.colors,
     STYLE_NAMES,
+    GROUP_NAMES,
     ...STYLE_IDS.flatMap((id) => STYLES[id].prompt.words),
   ];
   const subject =
@@ -174,6 +186,34 @@ function findUnknownSubject(text: string, style: StyleId) {
 
 export function parsePrompt(prompt: string): Brief {
   const { texts, rest } = extractTexts(prompt);
+  const text = plain(rest);
+  const found = findStyle(text, find(text, IMAGES), texts.length > 0);
+  if (typeof found === "string") return readAs(found, texts, rest).brief;
+
+  // Do grupo, entram os estilos que entenderam mais coisas do pedido.
+  const readings = found.styles.map((style) => readAs(style, texts, rest));
+  const best = Math.max(...readings.map(({ matches }) => matches));
+  const chosen = readings.filter(({ matches }) => matches === best);
+  const mix = chosen.map(({ brief }) => brief);
+  if (mix.length === 1) return mix[0];
+  return {
+    ...mix[0],
+    mix,
+    group: found.label,
+    understood: [
+      ...new Set([
+        found.label,
+        // A mesma cor tem um nome em cada estilo: vale o do primeiro.
+        ...chosen.flatMap(({ brief, colorLabel }, i) =>
+          brief.understood.slice(1).filter((label) => i === 0 || label !== colorLabel),
+        ),
+      ]),
+    ],
+  };
+}
+
+/** Le o pedido com as palavras de um estilo. */
+function readAs(style: StyleId, texts: string[], rest: string) {
   let text = plain(rest);
   const notes: string[] = [];
 
@@ -186,7 +226,6 @@ export function parsePrompt(prompt: string): Brief {
       : null;
 
   const image = find(text, IMAGES);
-  const style = findStyle(text, image, texts.length > 0);
   const { fullName, fields, palettes, pinKeys } = STYLES[style];
   const { colors, titleField, phraseField, read } = STYLES[style].prompt;
   const understood = [fullName];
@@ -207,13 +246,13 @@ export function parsePrompt(prompt: string): Brief {
   const color = find(text, colors);
   const placement = findPlacement(text);
   const reading = read(text, { image, title, phrase });
-  for (const label of [
-    labelOf(palettes, color),
-    ...reading.labels,
-    labelOf(PLACEMENTS, placement),
-  ]) {
-    if (label) understood.push(label);
-  }
+  const colorLabel = labelOf(palettes, color);
+  const known = [colorLabel, ...reading.labels].filter(
+    (label): label is string => Boolean(label),
+  );
+  understood.push(...known);
+  const where = labelOf(PLACEMENTS, placement);
+  if (where) understood.push(where);
 
   notes.push(...(reading.notes ?? []));
   const unknown = reading.isSubjectKnown ? null : findUnknownSubject(text, style);
@@ -223,7 +262,7 @@ export function parsePrompt(prompt: string): Brief {
     );
   }
 
-  return {
+  const brief: Brief = {
     style,
     wish: {
       title,
@@ -242,4 +281,5 @@ export function parsePrompt(prompt: string): Brief {
     understood,
     notes,
   };
+  return { brief, colorLabel, matches: known.length };
 }

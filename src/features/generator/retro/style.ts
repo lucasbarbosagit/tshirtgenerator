@@ -62,8 +62,7 @@ const LAYOUT_WORDS: Vocabulary<RetroLayout> = [
 ];
 
 export const retroStyle: StyleModule<RetroDesign> = {
-  label: "Retrô",
-  variant: "Anos 70",
+  label: "Anos 70",
   fullName: "Retrô",
   artPrefix: "Retrô",
   layouts: RETRO_LAYOUTS,

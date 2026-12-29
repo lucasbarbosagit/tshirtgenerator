@@ -59,31 +59,30 @@ export const FIGURES = [
 ] as const;
 export const FIGURE_KINDS = [
   { id: "statue", label: "Estátua" },
-  { id: "engraving", label: "Gravura" },
+  { id: "engraving", label: "Arcanjo" },
   { id: "symbol", label: "Símbolo" },
   { id: "color", label: "Colorida" },
 ] as const;
 export type FigureKind = (typeof FIGURE_KINDS)[number]["id"];
 export type FigureId = (typeof FIGURES)[number]["id"];
 
-/** As melhores figuras do estilo aparecem mais. */
+/**
+ * O que o sorteio usa. O anjo com livro, o busto e a caveira sao a cara do
+ * gotico: aqui so saem para quem pedir.
+ */
 export const FIGURE_ROTATION: readonly FigureId[] = [
   "roses",
   "michael",
   "hands",
-  "youth",
-  "moth",
-  "raphael",
-  "scribe",
   "peony",
-  "skull",
-  "hands",
-  "michael",
   "moth",
-  "youth",
   "raphael",
   "roses",
-  "scribe",
+  "hands",
+  "michael",
+  "peony",
+  "moth",
+  "raphael",
   "eye",
 ];
 

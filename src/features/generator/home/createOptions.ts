@@ -60,6 +60,15 @@ export function createDesign(
 export function createOptions(brief: Brief): GeneratorState[] {
   // Turnos seguidos: nenhuma composicao se repete entre as opcoes.
   const start = randomSeed();
+  const { mix } = brief;
+  if (mix) {
+    // Um estilo de cada vez; cada um anda no proprio rodizio.
+    return Array.from({ length: OPTION_COUNT }, (_, index) => {
+      const at = index % mix.length;
+      const round = Math.floor(index / mix.length);
+      return createDesign(mix[at], randomSeed(), start + round + at * 5);
+    });
+  }
   return Array.from({ length: OPTION_COUNT }, (_, index) =>
     createDesign(brief, randomSeed(), start + index),
   );

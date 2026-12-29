@@ -80,7 +80,7 @@ const TREATMENT_LABELS: Record<Treatment, string> = {
 };
 
 export const brutalStyle: StyleModule<BrutalDesign> = {
-  label: "Brutalism",
+  label: "Neo-brutalism",
   fullName: "Neo-brutalism",
   artPrefix: "",
   layouts: COMPOSITIONS,
