@@ -258,6 +258,10 @@ function addPassage(k: Kit, y: number, width = 250, cap = 7.6) {
     );
     top += height + 13;
   }
+  addSignature(k, top);
+}
+
+function addSignature(k: Kit, top: number) {
   const small = 5 / setText("H", "small").cap;
   const setting = setText(k.code.join(" ").trim(), "small", 60);
   const w = inkWidth(setting) * small;
@@ -362,8 +366,109 @@ const HEAD: Partial<Record<string, readonly [number, number]>> = {
   uriel: [0.52, 0.33],
 };
 
+/** Altura do arcanjo e largura dos textos, que ocupam os cantos livres do pe. */
+const TALL: Partial<Record<string, { top: number; h: number; column: number }>> = {
+  michael: { top: 50, h: 417, column: 92 },
+  uriel: { top: 66, h: 401, column: 84 },
+  // De joelhos, o manto toma os cantos: os textos ficam embaixo dele.
+  raphael: { top: 66, h: 374, column: 172 },
+};
+
+/** Textos nos dois cantos de baixo, para a figura descer ate o pe da arte. */
+function addCorners(k: Kit, column: number) {
+  const bottom = 464;
+  const put = (
+    id: "cursive" | "passage",
+    label: string,
+    text: string,
+    face: "serif" | "small",
+    caps: readonly [number, number],
+    color: string,
+  ) => {
+    if (!text) return;
+    const tracking = face === "serif" ? 20 : 8;
+    const set = (line: string) => setText(line, face, tracking);
+    const maxLines = column > 100 ? 3 : 6;
+    const fit = (cap: number) => {
+      const unit = cap / setText("H", face).cap;
+      const measure = (line: string) => inkWidth(set(line)) * unit;
+      const lines = wrap(text, column, measure);
+      return { cap, unit, lines, widths: lines.map(measure) };
+    };
+    let block = fit(caps[0]);
+    while (
+      block.cap > caps[1] &&
+      (block.lines.length > maxLines || Math.max(...block.widths) > column)
+    ) {
+      block = fit(block.cap - 0.5);
+    }
+    const { cap, unit, lines, widths } = block;
+    const leading = cap * 1.6;
+    const isLeft = id === "cursive";
+    const w = Math.max(...widths);
+    const h = cap + (lines.length - 1) * leading;
+    k.add(
+      id,
+      label,
+      { x: (isLeft ? 14 : 386 - w) - 4, y: bottom - h - 5, w: w + 8, h: h + 10 },
+      lines
+        .map((line, i) =>
+          fill(
+            drawText(set(line), isLeft ? 14 : 386 - widths[i], bottom - h + cap + i * leading, unit),
+            color,
+          ),
+        )
+        .join(""),
+      [id],
+    );
+  };
+  const { cursive, passage } = k.design;
+  put("cursive", "Segunda linha", cursive.trim().toUpperCase(), "serif", [13, 7], k.inks.main);
+  put("passage", "Texto pequeno", passage.trim(), "small", [6.4, 4.5], k.inks.main);
+}
+
+/**
+ * O arcanjo na altura toda: a palavra fica mais baixa, atras das asas, e nada
+ * divide a altura com ele.
+ */
+function tallHalo(k: Kit, { top, h, column }: { top: number; h: number; column: number }) {
+  const line = setLine(k, WIDTH, 128, 2);
+  // Sem os textos dos cantos, a figura vai sempre ate o pe.
+  const isClean = !k.design.cursive.trim() && !k.design.passage.trim();
+  const figure = setFigure(k, { x: 4, y: top, w: 392, h: isClean ? 467 - top : h });
+  if (figure) {
+    const [hx, hy] = HEAD[k.design.figure] ?? [0.5, 0.2];
+    const { rect } = figure;
+    const [cx, cy, r] = [rect.x + rect.w * hx, rect.y + rect.h * hy, 60];
+    k.add(
+      "sun",
+      "Disco",
+      { x: cx - r, y: cy - r, w: r * 2, h: r * 2 },
+      `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${k.inks.accent}"/>`,
+      undefined,
+      cutBy(figure, null),
+    );
+  }
+  k.add(
+    "hook",
+    "Título",
+    { x: CENTER - line.w / 2, y: 6, w: line.w, h: line.h },
+    fill(drawText(line.setting, CENTER - line.w / 2, 6 - line.setting.top * line.tall, line.scale, line.tall), k.inks.main),
+    ["hook"],
+    cutBy(figure, null),
+  );
+  if (figure) k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main));
+  addCorners(k, column);
+  addSignature(k, 471);
+}
+
 /** Uma palavra enorme, a figura solta por cima e um disco de cor atras da cabeca. */
 function halo(k: Kit) {
+  const tall = k.design.photoId ? undefined : TALL[k.design.figure];
+  if (tall) {
+    tallHalo(k, tall);
+    return;
+  }
   const line = setLine(k, WIDTH, 150, 2);
   const top = 8;
   // Texto pequeno em duas linhas precisa de mais rodape.

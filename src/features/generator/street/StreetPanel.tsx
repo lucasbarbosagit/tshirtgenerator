@@ -16,6 +16,7 @@ import {
   hasFigure,
   isPrintReady,
   followFigure,
+  followStreetLayout,
   STREET_LAYOUTS,
   STREET_PALETTES,
   STREET_SCRIPTS,
@@ -62,7 +63,7 @@ export function StreetArt({
           options={STREET_LAYOUTS}
           value={design.layout}
           action={pin("layout", "composição")}
-          onChange={(layout) => patch({ layout }, { pin: "layout" })}
+          onChange={(layout) => patch(followStreetLayout(design, layout), { pin: "layout" })}
         />
         <TitleFontPicker
           label="Letra do título"

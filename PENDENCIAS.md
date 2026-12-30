@@ -42,6 +42,7 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 - [ ] Anos 80: Triângulo e Noite neon entraram em 28/12/2026; falta a opinião dele. Depois: Objetos (fita, rádio) e Cartão-postal.
 - [ ] Neo-brutalismo: figuras novas (deusa, mãos, corrente e prédio refeitos), figura saindo do quadro e menos enfeite em 30/12/2026. Coração, estátua romana e prédio saíram do sorteio: só por pedido. A Grade perdeu o quadrinho que repetia a figura.
 - [ ] Textos: todo estilo mistura sério, inglês e um pouco de humor (30/12/2026: neo-brutalismo, Só texto, Anos 70 e Anos 80 completados). Evitar ditado popular batido ("Olho gordo"). Gótico fica sem humor, de propósito.
+- [ ] Arcanjos novos: pose de frente e compacta, como a do Rafael (a preferida dele em 30/12/2026); voo na diagonal com a perna esticada perde peso.
 - [ ] Só texto: em "Fiado só amanhã", a cursiva cobre o acento e se lê "SO".
 - [ ] Poucas fontes, bem escolhidas, para cada estilo.
 

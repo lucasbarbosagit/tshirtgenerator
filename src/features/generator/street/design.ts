@@ -395,28 +395,51 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
 };
 const ALL_COPY = Object.values(COPY).flatMap((tone) => Object.values(tone).flat());
 
-export function pickStreetCopy(figure: FigureId, tone: StreetTone, seed: number) {
-  const options = COPY[tone][figure];
-  return options[seed % options.length];
+type Setting = Pick<StreetDesign, "layout" | "figure" | "tone">;
+
+/** O arcanjo na Aureola sai so com a palavra; piada precisa da frase inteira. */
+const isWordOnly = ({ layout, figure, tone }: Setting) =>
+  layout === "halo" && getFigureKind(figure) === "engraving" && tone !== "humor";
+
+const suit = (texts: StreetTexts, setting: Setting): StreetTexts =>
+  isWordOnly(setting) ? { ...texts, cursive: "", passage: "" } : texts;
+
+export function pickStreetCopy(setting: Setting, seed: number) {
+  const options = COPY[setting.tone][setting.figure];
+  return suit(options[seed % options.length], setting);
 }
 
 const sameTexts = (a: StreetTexts, b: StreetTexts) =>
   a.hook === b.hook && a.cursive === b.cursive && a.passage === b.passage;
 
+export const getStreetHook = (figure: FigureId, tone: StreetTone, seed: number) =>
+  COPY[tone][figure][seed % COPY[tone][figure].length].hook;
+
+/** A sugestao completa que deu origem ao texto; nada se a pessoa ja mudou. */
+const findOurs = (design: StreetDesign) =>
+  COPY[design.tone][design.figure].find((item) => sameTexts(suit(item, design), design)) ??
+  ALL_COPY.find((item) => sameTexts(item, design));
+
+/** Troca a composicao; a frase volta, ou sai, conforme ela pede. */
+export function followStreetLayout(design: StreetDesign, layout: StreetLayout) {
+  const next = { ...design, layout };
+  const ours = isWordOnly(design) === isWordOnly(next) ? undefined : findOurs(design);
+  return { layout, ...(ours ? suit(ours, next) : {}) };
+}
+
 /** Troca a figura; o texto acompanha enquanto for uma sugestao nossa. */
 export function followFigure(design: StreetDesign, figure: FigureId, seed: number) {
-  const isOurs = ALL_COPY.some((item) => sameTexts(item, design));
   return {
     figure,
     photoId: null,
-    ...(isOurs ? pickStreetCopy(figure, design.tone, seed) : {}),
+    ...(findOurs(design) ? pickStreetCopy({ ...design, figure }, seed) : {}),
   };
 }
 
 /** Sugestao no tom pedido; repetir o mesmo tom traz a seguinte. */
 export function suggestTexts(design: StreetDesign, tone: StreetTone) {
   const shown = COPY[tone][design.figure].findIndex((item) =>
-    sameTexts(item, design),
+    sameTexts(suit(item, { ...design, tone }), design),
   );
   const theme = getStreetTheme({ ...design, tone });
   // Frase engracada em letra gotica destoa: a letra acompanha o clima.
@@ -425,7 +448,7 @@ export function suggestTexts(design: StreetDesign, tone: StreetTone) {
     (isOffStyle(theme, design.font) || (theme === "everyday") !== (design.tone === "humor"));
   return {
     tone,
-    ...pickStreetCopy(design.figure, tone, shown + 1),
+    ...pickStreetCopy({ ...design, tone }, shown + 1),
     ...(clashes ? { font: getFontPool(theme)[0] } : {}),
   };
 }
@@ -540,16 +563,17 @@ export function pickStreetDesign(
   const figure =
     current && keep("figure") ? current.figure : pick(FIGURE_ROTATION, rolls[0]);
   const tone = current?.tone ?? "serious";
-  const texts =
-    current && keep("text")
-      ? current
-      : pickStreetCopy(figure, tone, Math.floor(rolls[1] * 1000));
+  const turn = Math.floor(rolls[1] * 1000);
+  const hook =
+    current && keep("text") ? current.hook : getStreetHook(figure, tone, turn);
   // A composicao da nuca nao tem figura: sai menos.
-  const layouts = getFittingStreetLayouts(texts.hook, figure);
+  const layouts = getFittingStreetLayouts(hook, figure);
   const layout =
     current && keep("layout")
       ? current.layout
       : pick(layouts[0] === "figure" ? (["figure", ...layouts] as const) : layouts, rolls[2]);
+  const texts =
+    current && keep("text") ? current : pickStreetCopy({ layout, figure, tone }, turn);
   const photoId = current?.photoId ?? null;
   return {
     hook: texts.hook,

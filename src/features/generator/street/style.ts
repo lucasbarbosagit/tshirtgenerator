@@ -22,6 +22,7 @@ import {
   getStreetPalette,
   getStreetTheme,
   hasFigure,
+  getStreetHook,
   pickStreetCopy,
   pickStreetDesign,
   replaceHook,
@@ -181,9 +182,10 @@ export const streetStyle: StyleModule<StreetDesign> = {
         : countFigureTurns(figure, tone, turn);
       const texts = title
         ? { hook: title, cursive: phrase ?? "", passage: "" }
-        : pickStreetCopy(figure, tone, turns.phrase);
+        : null;
+      const hook = title ?? getStreetHook(figure, tone, turns.phrase);
       const suited = getFittingPalettes(figure);
-      const fitting = getFittingStreetLayouts(texts.hook, figure);
+      const fitting = getFittingStreetLayouts(hook, figure);
       // Quem citou uma figura quer ve-la em todas as opcoes.
       const layouts = choices.figure ? fitting.filter(hasFigure) : fitting;
       const layout = choices.layout ?? layouts[turns.layout % layouts.length];
@@ -194,7 +196,7 @@ export const streetStyle: StyleModule<StreetDesign> = {
       const palettes = standOut(STREET_PALETTES.filter(({ id }) => suited.includes(id)));
       return {
         ...pickStreetDesign(seed, base),
-        ...texts,
+        ...(texts ?? pickStreetCopy({ layout, figure, tone }, turns.phrase)),
         tone,
         figure,
         layout,

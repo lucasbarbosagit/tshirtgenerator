@@ -144,7 +144,7 @@ export const typoStyle: StyleModule<TypoDesign> = {
             grammar: "",
             definition: wantsEntry ? (phrase ?? "") : "",
           }
-        : pickTypoCopy(turn);
+        : pickTypoCopy(turn, choices.layout);
       const layouts = getFittingLayouts(texts);
       const layout = choices.layout ?? at(layouts);
       // Na segunda volta das composicoes a letra tambem muda.

@@ -154,7 +154,12 @@ export const getTypoTheme = (words: string): Theme =>
     ? "everyday"
     : "text";
 
-export const pickTypoCopy = (seed: number) => COPY[seed % COPY.length];
+/** O Dicionario pede palavra com significado; as outras aceitam qualquer texto. */
+export function pickTypoCopy(seed: number, layout?: TypoLayout) {
+  const options =
+    layout === "entry" ? COPY.filter((copy) => copy.definition) : COPY;
+  return options[seed % options.length];
+}
 
 /**
  * Texto escrito pela pessoa: o que sobrou da sugestao anterior sai junto,
@@ -225,7 +230,8 @@ export function pickTypoDesign(
   const keep = (key: TypoPinKey) => current?.pinned.includes(key) ?? false;
 
   const texts: TypoTexts =
-    current && keep("text") ? current : pickTypoCopy(seed);
+    current && keep("text") ? current
+      : pickTypoCopy(seed, current && keep("layout") ? current.layout : undefined);
   const layout =
     current && keep("layout")
       ? current.layout
