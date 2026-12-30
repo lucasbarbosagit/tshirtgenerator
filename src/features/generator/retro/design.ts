@@ -135,47 +135,56 @@ interface RetroCopy {
   footnote: string;
 }
 
-// Lembrancas de lugares que existem, com dado de verdade na linha pequena.
+// Lembrancas de lugares que existem, com dado de verdade na linha pequena, e um
+// texto em ingles por paisagem.
 const COPY: Record<SceneId, RetroCopy[]> = {
   muscle: [
     { headline: "Rio-Santos", tagline: "Curva, túnel e mar", footnote: "BR-101" },
     { headline: "Quilômetro zero", tagline: "Tanque cheio, sem pressa", footnote: "Marco da Praça da Sé" },
+    { headline: "Full tank", tagline: "No map, no hurry", footnote: "Since 1969" },
     { headline: "Garagem", tagline: "Motor V8, câmbio manual", footnote: "Modelo 1969" },
     { headline: "Interlagos", tagline: "Domingo de corrida", footnote: "São Paulo, desde 1940" },
   ],
   beetle: [
     { headline: "Besouro", tagline: "Motor atrás, mala na frente", footnote: "Refrigerado a ar" },
     { headline: "Fim de semana", tagline: "Quatro pessoas e um isopor", footnote: "Litoral norte" },
+    { headline: "Slow lane", tagline: "We will get there eventually", footnote: "Air cooled" },
     { headline: "Via Anchieta", tagline: "Descendo a serra em segunda", footnote: "São Paulo a Santos" },
   ],
   waves: [
     { headline: "Ubatuba", tagline: "Litoral norte paulista", footnote: "São Paulo" },
     { headline: "Itacaré", tagline: "Sul da Bahia", footnote: "Costa do cacau" },
+    { headline: "High tide", tagline: "Gone surfing, back at sunset", footnote: "South Atlantic" },
     { headline: "Saquarema", tagline: "Praia de Itaúna", footnote: "Rio de Janeiro" },
   ],
   palms: [
     { headline: "Jericoacoara", tagline: "Pôr do sol na duna", footnote: "Ceará" },
     { headline: "Boipeba", tagline: "Só chega de barco", footnote: "Cairu, Bahia" },
+    { headline: "Endless summer", tagline: "Sand in everything", footnote: "South Atlantic" },
     { headline: "Maragogi", tagline: "Piscinas naturais", footnote: "Alagoas" },
   ],
   mountains: [
     { headline: "Mantiqueira", tagline: "Pedra da Mina, 2.798 m", footnote: "São Paulo e Minas" },
     { headline: "Itatiaia", tagline: "Primeiro parque nacional", footnote: "Desde 1937" },
+    { headline: "Above the clouds", tagline: "Two days on foot", footnote: "Bring a coat" },
     { headline: "Aparados", tagline: "Beira do cânion", footnote: "Serra gaúcha" },
   ],
   desert: [
     { headline: "Cariri", tagline: "Mandacaru em flor", footnote: "Paraíba" },
     { headline: "Sertão", tagline: "Caatinga o ano inteiro", footnote: "Nordeste do Brasil" },
+    { headline: "Dry season", tagline: "No rain until December", footnote: "Bring water" },
     { headline: "Jalapão", tagline: "Estrada de areia", footnote: "Tocantins" },
   ],
   road: [
     { headline: "BR-116", tagline: "Fortaleza a Jaguarão", footnote: "Rodovia federal" },
     { headline: "BR-101", tagline: "Litoral de ponta a ponta", footnote: "Rodovia federal" },
+    { headline: "Open road", tagline: "Next gas station: 90 km", footnote: "Drive safely" },
     { headline: "BR-319", tagline: "Manaus a Porto Velho", footnote: "Rodovia federal" },
   ],
   forest: [
     { headline: "Monte Verde", tagline: "Fogueira o ano todo", footnote: "Sul de Minas" },
     { headline: "Mauá", tagline: "Truta e lareira", footnote: "Serra da Mantiqueira" },
+    { headline: "Off the grid", tagline: "No signal past this point", footnote: "Pine forest" },
     { headline: "Urubici", tagline: "Geada de manhã cedo", footnote: "Santa Catarina" },
   ],
 };

@@ -113,24 +113,32 @@ const word = (
   definition: string,
 ): TypoTexts => ({ words, caption, grammar, definition });
 
-// Placas, avisos, palavras do dia a dia e latim. Nada de frase motivacional.
+// Placas, avisos, palavras do dia a dia, latim e ingles. Nada de frase motivacional.
 // Palavra e frase se alternam, para as opcoes da home virem misturadas.
 const COPY: TypoTexts[] = [
   word("Gambiarra", "Provisório desde 2011", "substantivo feminino", "Conserto provisório que ninguém mais troca."),
   phrase("Ars longa", "vita brevis"),
   word("Feriado", "Volto na terça", "substantivo masculino", "Dia em que o banco fecha e a praia enche."),
   phrase("Fiado só amanhã", "A gerência"),
+  phrase("Out of order", "Use the stairs"),
+  word("Saudade", "Volta logo", "substantivo feminino", "Falta de alguém, de um lugar ou de um tempo que foi bom."),
+  phrase("Eppur si muove", "e no entanto se move"),
+  word("Overthinking", "Since 3 a.m.", "noun", "Solving at night a problem that will not exist in the morning."),
+  phrase("Do not disturb", "Until Monday"),
   word("Preguiça", "Depois eu faço", "substantivo feminino", "Falta de vontade de começar. Também um bicho que dorme muito."),
   phrase("Memento mori", "lembra da morte"),
   word("Cafuné", "Só mais um pouco", "substantivo masculino", "Carinho feito com a ponta dos dedos na cabeça de alguém."),
   phrase("Volto já", "Saí às 14h"),
   word("Perrengue", "Rendeu história", "substantivo masculino", "Aperto que só tem graça depois que passa."),
   phrase("Carpe diem", "colhe o dia"),
+  word("Nostalgia", "It was better in the photos", "noun", "Missing a place that has also changed since you left."),
+  phrase("Nothing lasts", "not even this"),
   word("Maresia", "Enferruja tudo", "substantivo feminino", "Cheiro de mar. Também o que acaba com a bicicleta de quem mora perto dele."),
   phrase("Só mais cinco minutos", "06:55"),
   word("Boteco", "Aberto até o último", "substantivo masculino", "Bar pequeno, de mesa na calçada e copo americano."),
   phrase("Tempus fugit", "o tempo foge"),
   phrase("Veni vidi vici", "vim, vi e venci"),
+  phrase("Wet paint", "Do not touch"),
   phrase("Hoje não", "Amanhã a gente vê"),
   phrase("Cuidado com o degrau"),
   phrase("Empurre", "Puxe"),
@@ -138,7 +146,7 @@ const COPY: TypoTexts[] = [
 ];
 
 /** As frases serias da lista; so elas pedem letra medieval. */
-const SOLEMN = ["Ars longa", "Memento mori", "Carpe diem", "Tempus fugit", "Veni vidi vici"];
+const SOLEMN = ["Ars longa", "Memento mori", "Carpe diem", "Tempus fugit", "Veni vidi vici", "Eppur si muove", "Nothing lasts"];
 
 /** Texto escrito pela pessoa pode ser qualquer coisa: conta como neutro. */
 export const getTypoTheme = (words: string): Theme =>

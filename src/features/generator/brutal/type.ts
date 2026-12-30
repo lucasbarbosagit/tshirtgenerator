@@ -214,6 +214,40 @@ export function lineOfHeight(
   return drawLine(text, x - shift, baseline, width, height, style);
 }
 
+/** Entrelinha com folga para acento e cedilha. */
+const LEADING = 1.4;
+
+/** Frase no pe do quadro, na maior letra que cabe, com as linhas do mesmo tamanho. */
+export function evenLines(
+  text: string,
+  { x, y, w, h }: { x: number; y: number; w: number; h: number },
+  maxHeight: number,
+  style: TypeStyle,
+) {
+  const face = FONTS[style.font];
+  let height = maxHeight;
+  let lines: string[] = [];
+  for (; ; height -= 0.5) {
+    lines = [];
+    for (const word of text.trim().split(/\s+/)) {
+      const last = lines[lines.length - 1];
+      const joined = last ? `${last} ${word}` : word;
+      const fits = (measure(joined, face) / face.cap) * height <= w;
+      if (last && fits) lines[lines.length - 1] = joined;
+      else lines.push(word);
+    }
+    const widest = Math.max(...lines.map((line) => measure(line, face)));
+    const isFitting =
+      lines.length * height * LEADING <= h && (widest / face.cap) * height <= w;
+    if (isFitting || height <= 4) break;
+  }
+  return lines
+    .map((line, i) =>
+      lineOfHeight(line, x, y + h - (lines.length - 1 - i) * height * LEADING, height, w, style),
+    )
+    .join("");
+}
+
 export function micro(
   text: string,
   x: number,

@@ -36,7 +36,7 @@ Styles live in groups. Asking for a group by name ("streetwear", "retrô") bring
 
 #### Neo-brutalism
 
-Seven compositions with heavy typography, solid color blocks and one large halftone figure that often breaks out of its frame and over the title: a marble head, an eye, a skull, praying hands, a steel chain or a concrete tower. The small text is a fact about the figure. In one of them an old computer complains in half script, half heavy letters, with a face on its screen; it can also show one of the images or your own photo.
+Seven compositions with heavy typography, solid color blocks and one large halftone figure that often breaks out of its frame and over the title: a marble head, an eye, a skull, praying hands or a steel chain. Suggested phrases mix serious, English and a few funny ones, and the small text is a fact about the figure. In one of them an old computer complains in half script, half heavy letters, with a face on its screen; it can also show one of the images or your own photo.
 
 ![Neo-brutalism designs on shirts](docs/neo-brutalism.jpg)
 

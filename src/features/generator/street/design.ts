@@ -380,7 +380,7 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Osso duro", "de roer", "Vem de família."),
     ],
     eye: [
-      copy("Olho gordo", "aqui não", "Arruda, sal grosso e pimenta na porta."),
+      copy("De olho", "no último pedaço", "Ninguém vai comer? Então com licença."),
       copy("Olho vivo", "e faro fino", "Quem avisa amigo é."),
     ],
     flower: [

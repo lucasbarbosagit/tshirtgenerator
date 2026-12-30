@@ -33,6 +33,7 @@ import {
 } from "../print/tone";
 import {
   balanceLines,
+  evenLines,
   fitBlock,
   fitText,
   lineOfHeight,
@@ -247,11 +248,11 @@ function grade(k: Kit) {
     w: cellW,
     h: cellH,
   });
-  // Um quadro mostra o detalhe na cor e outro leva a frase; o resto e a imagem.
-  const [detailAt, phraseAt] = k.flip ? [2, 6] : [0, 8];
+  // Um quadro leva a frase, na cor; o resto e a imagem, sem repetir pedaco dela.
+  const phraseAt = k.flip ? 6 : 8;
   let clip = "";
   for (let i = 0; i < cols * rows; i += 1) {
-    if (i === detailAt || (i === phraseAt && k.phrase)) continue;
+    if (i === phraseAt && k.phrase) continue;
     const { x, y, w, h } = cell(i);
     clip += block(x, y, w, h, "#fff");
   }
@@ -265,24 +266,12 @@ function grade(k: Kit) {
         k.isPhoto ? "" : block(area.x, area.y, area.w, area.h, c.light)
       }${k.isPhoto ? k.image(area, c.light, "light") : k.image(area, c.dark, "dark")}</g>`,
   );
-  const detail = cell(detailAt);
-  k.add(
-    "tile0",
-    "Detalhe da imagem",
-    detail,
-    // Em uma cor so, o detalhe se separa por sair invertido.
-    c.accent === c.light && !k.isPhoto
-      ? k.image(detail, c.light, "light", { extraZoom: 1.7 }) +
-          frame(detail.x + 1, detail.y + 1, detail.w - 2, detail.h - 2, c.light, 2)
-      : k.accentBlock(detail) + k.imageOnAccent(detail, { extraZoom: 1.7 }),
-  );
   const note = cell(phraseAt);
   const inner = { x: note.x + 9, y: note.y + 9, w: note.w - 18, h: note.h - 18 };
-  const phrase = fitText(k.phrase, 4, inner, k.type(c.dark, { font: "archivo" }), { gap: 4, maxTall: 1.5, maxFlat: 0.6 });
   k.addPhrase(
     note,
-    block(note.x, note.y, note.w, note.h, c.light) +
-      `<g transform="translate(0,${((inner.h - phrase.height) / 2).toFixed(2)})">${phrase.markup}</g>`,
+    block(note.x, note.y, note.w, note.h, c.accent) +
+      evenLines(k.phrase, inner, 26, k.type(k.onAccent, { font: "anton" })),
   );
   footer(k, 24, 436);
 }

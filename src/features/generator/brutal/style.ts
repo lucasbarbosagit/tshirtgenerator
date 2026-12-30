@@ -31,6 +31,7 @@ import {
   PALETTES,
   pickCopy,
   pickDesign,
+  pickNote,
   PIN_KEYS,
   SUBJECTS,
   TEXT_LIMITS,
@@ -225,9 +226,10 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
         if (choices.image && !choices.composition) design.composition = "eco";
         else if (!choices.image) design.image = "goddess";
       }
-      const copy = pickCopy(design, seed);
       // O texto pequeno fala da figura, mesmo com o titulo da pessoa.
-      return title ? { ...design, note: copy.note } : { ...design, ...copy };
+      return title
+        ? { ...design, note: pickNote(design, title) }
+        : { ...design, ...pickCopy(design, seed) };
     },
   },
 };

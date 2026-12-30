@@ -20,8 +20,9 @@ export const COMPOSITIONS = [
 export type CompositionId = (typeof COMPOSITIONS)[number]["id"];
 
 /**
- * O que o sorteio usa. O Lucas prefere Grade, Monolito e Poster, que saem mais;
- * Vertical e Alerta deixam a figura pequena e so saem para quem pedir.
+ * O que o sorteio usa. Vertical e Alerta deixam a figura pequena: so saem
+ * para quem pedir. Onze itens, para a
+ * composicao nao andar junto com as seis cores nem com as sete figuras.
  */
 export const COMPOSITION_ROTATION: readonly CompositionId[] = [
   "monolito",
@@ -32,6 +33,8 @@ export const COMPOSITION_ROTATION: readonly CompositionId[] = [
   "poster",
   "grade",
   "eco",
+  "monolito",
+  "poster",
   "tela",
 ];
 
@@ -136,102 +139,163 @@ export interface BrutalDesign {
 interface Copy {
   title: string;
   phrase: string;
+  /** Texto em ingles pede o texto pequeno em ingles tambem. */
+  isEnglish?: boolean;
 }
+const english = (title: string, phrase: string): Copy => ({
+  title,
+  phrase,
+  isEnglish: true,
+});
 
 // Textos presos ao que a imagem mostra: fatos, avisos e expressoes que existem.
+// Cada figura mistura serio, ingles e um de humor, com o serio na frente.
 // O titulo e lido sozinho: nome de lugar que parece outra coisa fica de fora
 // ("Dedo de Deus" soava gospel). Evitar frase de efeito: "o caminho aparece andando" nao diz nada a ninguem.
 const COPY: Record<BrutalImage, Copy[]> = {
   verus: [
     { title: "Persona", phrase: "Máscara, em latim" },
+    { title: "Veni vidi vici", phrase: "Vim, vi e venci" },
+    english("Decline and fall", "Rome, 27 BC to 476 AD"),
     { title: "Império", phrase: "Caiu no ano 476" },
-    { title: "Roma", phrase: "Não foi feita em um dia" },
     { title: "Museu", phrase: "Fechado às segundas" },
   ],
   goddess: [
-    { title: "Mármore", phrase: "Favor não tocar na obra" },
+    { title: "Ars longa", phrase: "A arte é longa, a vida é breve" },
+    english("Masterpiece", "Do not touch the artwork"),
     { title: "Musa", phrase: "Eram nove irmãs" },
-    { title: "Clássica", phrase: "Acervo permanente" },
+    { title: "Mármore", phrase: "Favor não tocar na obra" },
+    english("Set in stone", "Carved by hand"),
   ],
   heart: [
     { title: "Coração", phrase: "Do tamanho de um punho fechado" },
+    english("Heartbeat", "One hundred thousand a day"),
     { title: "Arritmia", phrase: "Fora do compasso" },
-    { title: "Taquicardia", phrase: "Acima de 100 por minuto" },
+    { title: "Taquicardia", phrase: "Foi só o terceiro café" },
   ],
   hands: [
-    { title: "Amém", phrase: "Assim seja" },
+    { title: "Kyrie eleison", phrase: "Senhor, tende piedade" },
+    english("Keep the faith", "2 Timothy 4:7"),
     { title: "Vigília", phrase: "Até o sol nascer" },
+    { title: "Amém", phrase: "Assim seja" },
+    { title: "Segunda-feira", phrase: "Dai-me paciência" },
   ],
   skull: [
     { title: "Memento mori", phrase: "Lembra que vai morrer" },
+    english("Dust to dust", "Ashes to ashes"),
+    { title: "Vanitas", phrase: "Tudo é vaidade" },
     { title: "Finados", phrase: "2 de novembro, feriado nacional" },
-    { title: "Osso", phrase: "Cálcio, fósforo e teimosia" },
+    english("Dead tired", "Back on Monday"),
   ],
   tower: [
     { title: "Concreto", phrase: "Cimento, areia, brita e água" },
+    english("Concrete", "Cement, sand, gravel and water"),
     { title: "13º andar", phrase: "Elevador em manutenção" },
-    { title: "Centro", phrase: "Evite o horário de pico" },
     { title: "Condomínio", phrase: "Silêncio após as 22 horas" },
   ],
   eye: [
-    { title: "Insônia", phrase: "3h47 da manhã" },
-    { title: "Olho gordo", phrase: "Arruda, figa e sal grosso" },
     { title: "Plantão", phrase: "Aberto 24 horas" },
+    english("Wide awake", "3:47 in the morning"),
+    { title: "Vigilância", phrase: "Quem vigia os vigias?" },
+    { title: "Insônia", phrase: "3h47 da manhã" },
+    english("Open late", "Until the sun comes up"),
     { title: "Sorria", phrase: "Você está sendo filmado" },
   ],
   flower: [
     { title: "Dália", phrase: "Flor nacional do México" },
+    english("In bloom", "Late summer to first frost"),
     { title: "Primavera", phrase: "Setembro a dezembro" },
     { title: "Jardim", phrase: "Não pise na grama" },
   ],
   chain: [
-    { title: "Corrente", phrase: "Aço galvanizado, 8 mm" },
+    { title: "Corrente", phrase: "Aço de 8 mm" },
+    english("Heavy duty", "Hardened steel, 8 mm"),
     { title: "Carga máxima", phrase: "Não ultrapasse 750 kg" },
-    { title: "Cadeado", phrase: "Perdi a chave em 2009" },
+    english("Unchained", "No lock, no key"),
+    { title: "Cadeado", phrase: "A chave ficou do lado de dentro" },
   ],
 };
 
-// Texto pequeno: um fato sobre a figura.
-const NOTES: Record<BrutalImage, string> = {
-  verus: "Os romanos pintavam suas estátuas. O branco veio com o tempo.",
-  goddess: "Em estátua antiga, o nariz costuma ser o primeiro a quebrar.",
-  heart: "Bate cerca de cem mil vezes por dia.",
-  hands: "Albrecht Dürer, 1508. Pincel sobre papel azul.",
-  chain: "Uma corrente é tão forte quanto o elo mais fraco.",
-  tower: "Concreto aparente, em francês béton brut. Daí vem brutalismo.",
-  skull: "O crânio adulto tem 22 ossos. Só a mandíbula se mexe.",
-  eye: "Uma pessoa pisca umas quinze vezes por minuto.",
-  flower: "A dália é um buquê: cada pétala de fora é uma flor inteira.",
+interface Note {
+  portuguese: string;
+  english: string;
+}
+
+// Texto pequeno: um fato sobre a figura, na lingua do titulo.
+const NOTES: Record<BrutalImage, Note> = {
+  verus: {
+    portuguese: "Os romanos pintavam suas estátuas. O branco veio com o tempo.",
+    english: "Romans painted their statues. The white came with time.",
+  },
+  goddess: {
+    portuguese: "Em estátua antiga, o nariz costuma ser o primeiro a quebrar.",
+    english: "On ancient statues, the nose is usually the first to break.",
+  },
+  heart: {
+    portuguese: "Bate cerca de cem mil vezes por dia.",
+    english: "About the size of a closed fist.",
+  },
+  hands: {
+    portuguese: "Albrecht Dürer, 1508. Pincel sobre papel azul.",
+    english: "Albrecht Dürer, 1508. Brush on blue paper.",
+  },
+  chain: {
+    portuguese: "Uma corrente é tão forte quanto o elo mais fraco.",
+    english: "A chain is only as strong as its weakest link.",
+  },
+  tower: {
+    portuguese: "Concreto aparente, em francês béton brut. Daí vem brutalismo.",
+    english: "Raw concrete, béton brut in French. Hence brutalism.",
+  },
+  skull: {
+    portuguese: "O crânio adulto tem 22 ossos. Só a mandíbula se mexe.",
+    english: "The adult skull has 22 bones. Only the jaw moves.",
+  },
+  eye: {
+    portuguese: "Uma pessoa pisca umas quinze vezes por minuto.",
+    english: "A person blinks about fifteen times a minute.",
+  },
+  flower: {
+    portuguese: "A dália é um buquê: cada pétala de fora é uma flor inteira.",
+    english: "A dahlia is a bouquet: each outer petal is a whole flower.",
+  },
 };
 
 // O computador reclama: a ultima palavra de cada frase sai em letra pesada, e
 // uma virgula escolhe outro ponto de quebra (ver `splitVoice`).
 const FACE_COPY: Record<FaceId, Copy[]> = {
   tired: [
-    { title: "Cansado e desatualizado", phrase: "Não vou responder, nem tente" },
     { title: "Hoje só amanhã", phrase: "Volto depois do café" },
+    english("Running on empty", "Coffee first, questions later"),
+    { title: "Cansado e desatualizado", phrase: "Não vou responder, nem tente" },
   ],
   crashed: [
     { title: "O sistema travou", phrase: "Já tentou, desligar e ligar?" },
+    english("The system is down", "Have you tried, a nap?"),
     { title: "Não era pra clicar", phrase: "Agora chama o suporte" },
   ],
   asleep: [
     { title: "Em modo de espera", phrase: "Não mexa no mouse" },
+    english("Do not disturb", "Back in five minutes"),
     { title: "Só mais cinco minutos", phrase: "Desligando em breve" },
   ],
   sad: [
     { title: "Ficou sem internet", phrase: "Vai ler um livro" },
+    english("No connection found", "Try going outside"),
     { title: "Você não salvou", phrase: "Era a versão final" },
   ],
   loading: [
-    { title: "Faltam dois minutos", phrase: "Desde as nove da manhã" },
     { title: "Aguarde na linha", phrase: "Sua paciência é importante" },
+    english("Almost there, please wait", "Stuck at ninety-nine percent"),
+    { title: "Faltam dois minutos", phrase: "Desde as nove da manhã" },
   ],
   error: [
     { title: "Erro inesperado", phrase: "Tente de novo na segunda" },
+    english("Something went wrong", "It was working yesterday"),
     { title: "Isso nunca aconteceu", phrase: "Aconteceu ontem também" },
   ],
 };
+const ALL_COPY = [...Object.values(COPY), ...Object.values(FACE_COPY)].flat();
 const FACE_IDS = SCREENS.flatMap(({ id }) => (id === "image" ? [] : [id]));
 
 export const pickFace = (seed: number): FaceId =>
@@ -247,24 +311,39 @@ export const hasFace = ({
 
 type Subjects = Pick<BrutalDesign, "composition" | "screen" | "photoId" | "image">;
 
+const FACE_NOTE: Note = {
+  portuguese: "Lavar do avesso. Secar à sombra. Não passar ferro sobre a estampa.",
+  english: "Wash inside out. Dry in the shade. Do not iron on the print.",
+};
+
+/** Texto pequeno da figura; so sai em ingles junto de um titulo nosso em ingles. */
+export function pickNote(subject: Subjects, title: string) {
+  const note = hasFace(subject) ? FACE_NOTE : NOTES[subject.image];
+  const isEnglish = ALL_COPY.some((copy) => copy.title === title && copy.isEnglish);
+  return isEnglish ? note.english : note.portuguese;
+}
+
+/** O quadro da Grade e pequeno: so frase curta sai grande nele. */
+const GRID_PHRASE = 15;
+
 /** Texto que combina com a arte; a mesma seed da sempre o mesmo. */
-export function pickCopy(
-  subject: Subjects,
-  seed: number,
-): Copy & { note: string } {
-  const options =
+export function pickCopy(subject: Subjects, seed: number) {
+  const all =
     subject.screen !== "image" && hasFace(subject)
       ? FACE_COPY[subject.screen]
       : COPY[subject.image];
-  return {
-    ...options[seed % options.length],
-    note: hasFace(subject) ? DEFAULT_TEXTS.note : NOTES[subject.image],
-  };
+  const short = all.filter(({ phrase }) => phrase.length <= GRID_PHRASE);
+  const options =
+    subject.composition === "grade" && short.length > 0 ? short : all;
+  const { title, phrase } = options[seed % options.length];
+  return { title, phrase, note: pickNote(subject, title) };
 }
 
-const NOTE_LIST = Object.values(NOTES);
-const isSuggestedNote = (note: string) =>
-  note === DEFAULT_TEXTS.note || NOTE_LIST.includes(note);
+const NOTE_LIST = [FACE_NOTE, ...Object.values(NOTES)].flatMap((note) => [
+  note.portuguese,
+  note.english,
+]);
+const isSuggestedNote = (note: string) => NOTE_LIST.includes(note);
 
 /** Parte da frase em letra cursiva e parte em letra pesada. */
 export function splitVoice(text: string): [string, string] {
@@ -291,21 +370,20 @@ export function followArt(
     subject.screen === current.screen;
   if (isSame) return change;
   const next = pickCopy(subject, seed);
-  const all = [...Object.values(COPY), ...Object.values(FACE_COPY)].flat();
+  const title = ALL_COPY.some((copy) => copy.title === current.title)
+    ? next.title
+    : current.title;
   return {
     ...change,
-    title: all.some((copy) => copy.title === current.title)
-      ? next.title
-      : current.title,
-    phrase: all.some((copy) => copy.phrase === current.phrase)
+    title,
+    phrase: ALL_COPY.some((copy) => copy.phrase === current.phrase)
       ? next.phrase
       : current.phrase,
-    note: isSuggestedNote(current.note) ? next.note : current.note,
+    note: isSuggestedNote(current.note) ? pickNote(subject, title) : current.note,
   };
 }
 
 export const DEFAULT_TEXTS = {
-  note: "Lavar do avesso. Secar à sombra. Não passar ferro sobre a estampa.",
   seal: "Arte numerada",
   labels: ["Cuidado", "Brasil", "Saída"],
 };
@@ -355,7 +433,8 @@ export function pickDesign(seed: number, current?: BrutalDesign): BrutalDesign {
     isWeak && keep("image") && !keep("composition") ? "eco" : drawn;
   // Quem fixou a imagem quer ve-la na tela tambem.
   const screen = keep("image") && current ? current.screen : pickFace(seed);
-  const copy = pickCopy({ composition, screen, photoId, image }, seed);
+  const subject = { composition, screen, photoId, image };
+  const copy = pickCopy(subject, seed);
   const title = keep("text") && current ? current.title : copy.title;
   // Fontes largas esmagam titulos longos: ai vale a condensada.
   const fitting = title.length > LONG_TITLE && random() < 0.7 ? "anton" : anyFont;
@@ -364,7 +443,7 @@ export function pickDesign(seed: number, current?: BrutalDesign): BrutalDesign {
   return {
     title,
     phrase: keep("text") && current ? current.phrase : copy.phrase,
-    note: current && !isSuggestedNote(current.note) ? current.note : copy.note,
+    note: current && !isSuggestedNote(current.note) ? current.note : pickNote(subject, title),
     seal: current?.seal ?? DEFAULT_TEXTS.seal,
     labels: current?.labels ?? DEFAULT_TEXTS.labels,
     icons: current?.icons ?? DEFAULT_ICONS,

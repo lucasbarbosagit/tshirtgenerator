@@ -32,9 +32,9 @@ export const BRUTAL_IMAGES = [
 export type BrutalImage = (typeof BRUTAL_IMAGES)[number]["id"];
 
 /**
- * O que o sorteio usa. O Lucas nao gostou do coracao nem da estatua romana, e a
- * flor e fraca: so saem para quem pedir. Sete itens, para a figura nao andar
- * junto com as seis cores.
+ * O que o sorteio usa. O Lucas nao gostou do coracao, da estatua romana nem do
+ * predio, e a flor e fraca: so saem para quem pedir. Sete itens, para a figura
+ * nao andar junto com as seis cores.
  */
 export const IMAGE_ROTATION: readonly BrutalImage[] = [
   "eye",
@@ -42,7 +42,7 @@ export const IMAGE_ROTATION: readonly BrutalImage[] = [
   "goddess",
   "chain",
   "eye",
-  "tower",
+  "skull",
   "hands",
 ];
 

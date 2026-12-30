@@ -104,10 +104,13 @@ const copy = (opener: string, link: string, big: string): EightiesTexts => ({
 const PHRASES: EightiesTexts[] = [
   copy("Saudade", "dos anos", "80"),
   copy("Rebobine", "antes de", "Devolver"),
+  copy("Be kind", "please", "Rewind"),
   copy("Verão", "de", "1985"),
   copy("Sessão", "da", "Meia-noite"),
+  copy("Late", "night", "Radio"),
   copy("Insira", "mais uma", "Ficha"),
   copy("Lado B", "da mesma", "Fita"),
+  copy("Insert", "one more", "Coin"),
   copy("Rádio", "ligado até", "Tarde"),
   copy("Baile", "de sábado", "1987"),
 ];
@@ -115,11 +118,13 @@ const PHRASES: EightiesTexts[] = [
 // Lugar e ano: a palavra grande se le sozinha e a linha fecha embaixo.
 const PLACES: EightiesTexts[] = [
   copy("Verão", "de 1986", "Copacabana"),
+  copy("Greetings", "from", "Ipanema"),
   copy("Férias", "de 1984", "Guarujá"),
   copy("Verão", "de 1987", "Floripa"),
   copy("Férias", "de 1985", "Ubatuba"),
   copy("Verão", "de 1989", "Ipanema"),
   copy("Carnaval", "de 1985", "Salvador"),
+  copy("Summer", "of 1986", "Salvador"),
   copy("Verão", "de 1988", "Búzios"),
   copy("Férias", "de 1986", "Maresias"),
   copy("Verão", "de 1984", "Fortaleza"),

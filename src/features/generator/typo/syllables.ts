@@ -32,9 +32,15 @@ function findNuclei(word: string) {
   return nuclei;
 }
 
+/** Palavras das sugestoes em ingles, que a regra do portugues separaria errado. */
+const ENGLISH: Record<string, string[]> = {
+  overthinking: ["o", "ver", "think", "ing"],
+};
+
 /** Separa silabas em portugues: "gambiarra" vira gam, bi, ar, ra. */
 export function splitSyllables(text: string): string[] {
   const word = text.toLowerCase();
+  if (ENGLISH[word]) return ENGLISH[word];
   if (!/^\p{L}+$/u.test(word)) return [text];
   const nuclei = findNuclei(word);
   const cuts = [0];

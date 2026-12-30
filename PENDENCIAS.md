@@ -22,6 +22,8 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 - [ ] **Outros arcanjos**: duas versões alinhadas de cada, a completa sem título e a só com o personagem, no maior tamanho possível.
 - [ ] **Fotos de fundo para o Cartão-postal dos Anos 80** (letras grandes como janelas): 4 a 6 paisagens coloridas em pé, sem texto. Praia com prédios, lancha, flamingo, pôr do sol com coqueiro.
 
+- [ ] **Neo-brutalismo**: um objeto no lugar do computador, que o Lucas acha parecido demais com arte que já existe (layout fica), e uma ou duas figuras no lugar do prédio. Objeto inteiro, em preto e branco, fundo branco liso, sem texto nem marca.
+
 ## Para fazer
 
 - [ ] Glitch: entrou em 29/12/2026 com quatro composições; falta a opinião do Lucas. Depois: rosto de perfil (não achei escultura boa em domínio público), objetos (computador, videogame) e boca.
@@ -38,7 +40,9 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 - [ ] Refinar estilo por estilo com folhas numeradas de sorteios reais, que o Lucas marca pelo número. Neo-brutalismo e Anos 70 passaram por isso em 28/12/2026; gótico e Gravura em 29/12/2026; faltam Só texto e bootleg.
 - [ ] Anos 70: Pista, Raios e as paisagens novas entraram em 28/12/2026; falta a opinião dele.
 - [ ] Anos 80: Triângulo e Noite neon entraram em 28/12/2026; falta a opinião dele. Depois: Objetos (fita, rádio) e Cartão-postal.
-- [ ] Neo-brutalismo: figuras novas (deusa, mãos, corrente e prédio refeitos), figura saindo do quadro e menos enfeite em 30/12/2026. Coração e estátua romana rejeitados (só por pedido); prédio "mais ou menos", ele vai ver no site.
+- [ ] Neo-brutalismo: figuras novas (deusa, mãos, corrente e prédio refeitos), figura saindo do quadro e menos enfeite em 30/12/2026. Coração, estátua romana e prédio saíram do sorteio: só por pedido. A Grade perdeu o quadrinho que repetia a figura.
+- [ ] Textos: todo estilo mistura sério, inglês e um pouco de humor (30/12/2026: neo-brutalismo, Só texto, Anos 70 e Anos 80 completados). Evitar ditado popular batido ("Olho gordo"). Gótico fica sem humor, de propósito.
+- [ ] Só texto: em "Fiado só amanhã", a cursiva cobre o acento e se lê "SO".
 - [ ] Poucas fontes, bem escolhidas, para cada estilo.
 
 ## Antes de vender
