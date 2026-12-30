@@ -15,10 +15,9 @@ import {
 import { type Fabric } from "../shirtColors";
 import {
   getMetalPalette,
-  GIRL_FILES,
+  INK_FILES,
   hasWings,
   isEngraving,
-  isGirl,
   splitBand,
   STAIN_FILES,
   type MetalDesign,
@@ -147,7 +146,8 @@ const BLOOM =
   ".448,0.007 .371,0.041 .306,0.085";
 
 /** Personagem em tres tintas. A silhueta e sempre preta: a roupa faz parte dela. */
-function addGirl(
+/** Personagem em tres tintas: silhueta, cor e claro. */
+function addInked(
   k: Kit,
   { base, ratio }: { base: string; ratio: number },
   area: Rect,
@@ -163,7 +163,7 @@ function addGirl(
   };
   const { logo, bone, dim } = k.colors;
   const part = (name: string, color: string) =>
-    paintMask(`girl-${name}`, `${base}-${name}${k.draft ? "-thumb" : ""}.webp`, box, color);
+    paintMask(`inks-${name}`, `${base}-${name}${k.draft ? "-thumb" : ""}.webp`, box, color);
   k.add(
     "subject",
     "Desenho",
@@ -177,8 +177,9 @@ function addGirl(
 /** Desenho central: recorte com contorno na cor do tecido. */
 function addSubject(k: Kit, area: Rect, isLow = false) {
   const { subject, photoId } = k.design;
-  if (photoId === null && isGirl(subject)) {
-    addGirl(k, GIRL_FILES[subject], area, isLow);
+  const inks = photoId === null ? INK_FILES[subject] : undefined;
+  if (inks) {
+    addInked(k, inks, area, isLow);
     return;
   }
   const map = getSubjectMap(k);
@@ -494,10 +495,8 @@ function frame(k: Kit) {
 function moon(k: Kit) {
   const { logo, bone } = k.colors;
   const isBat = k.design.photoId === null && k.design.subject === "bat";
-  // As asas do anjo passam da lua: ela encolhe e vira aureola atras da cabeca.
-  const isHalo = k.design.photoId === null && k.design.subject === "weeper";
-  const cy = isHalo ? 114 : 176;
-  const r = isHalo ? 98 : 158;
+  const cy = 176;
+  const r = 158;
   k.add(
     "moon",
     "Lua",
@@ -505,7 +504,11 @@ function moon(k: Kit) {
     `<circle cx="200" cy="${cy}" r="${r}" fill="${logo === bone ? k.colors.dim : logo}"/>`,
   );
   if (isBat) addSubject(k, getArea(k, cy - 18, 260));
-  else addSubject(k, { x: 16, y: 12, w: 368, h: 344 }, true);
+  else {
+    // O anjo e alto: a barra do vestido desce por tras do letreiro.
+    const isTall = k.design.photoId === null && k.design.subject === "weeper";
+    addSubject(k, { x: 16, y: isTall ? 6 : 12, w: 368, h: isTall ? 392 : 344 }, true);
+  }
   const isThorns = k.design.font === "thorns";
   const title = addLogo(k, { x: 8, y: isThorns ? 296 : 290, w: 384, h: isThorns ? 134 : 146 }, bone);
   const end = addVerse(k, Math.min(438, title.y + title.h + 14), 11);
@@ -513,7 +516,7 @@ function moon(k: Kit) {
 }
 
 /** Frase escrita a mao, em ate duas linhas desencontradas que sobem um pouco. */
-function addHandVerse(k: Kit, y: number, isOver = false) {
+function addHandVerse(k: Kit, y: number, isOver = false, hasEdge = isOver) {
   const text = k.design.verse.trim();
   if (!text) return y;
   // Uma linha so fica entre as raizes dos espinhos.
@@ -548,7 +551,7 @@ function addHandVerse(k: Kit, y: number, isOver = false) {
     "Frase",
     { x: 200 - half, y: y - half * slope, w: half * 2, h: end - y + half * slope },
     // Por cima do letreiro, um contorno separa a escrita das letras.
-    (isOver
+    (hasEdge
       ? `<path d="${path}" fill="${k.colors.gap}" stroke="${k.colors.gap}" stroke-width="7" stroke-linejoin="round"/>`
       : "") + `<path d="${path}" fill="${k.colors.bone}"/>`,
     ["verse"],
@@ -557,7 +560,15 @@ function addHandVerse(k: Kit, y: number, isOver = false) {
 }
 
 /** Largura sobre altura da figura em mancha. */
+/** O anjo do coracao perde o coracao e as rosas numa cor so: sai inteiro. */
+const getStainInks = ({ design }: Kit) =>
+  design.photoId === null && design.subject === "weeper"
+    ? INK_FILES.weeper
+    : undefined;
+
 function getStainRatio(k: Kit) {
+  const inks = getStainInks(k);
+  if (inks) return inks.ratio;
   const file = k.design.photoId === null ? STAIN_FILES[k.design.subject] : undefined;
   if (file) return file.ratio;
   const map = getSubjectMap(k);
@@ -566,6 +577,11 @@ function getStainRatio(k: Kit) {
 
 /** Figura em mancha de uma cor so. */
 function addStain(k: Kit, box: Rect, color: string) {
+  const inks = getStainInks(k);
+  if (inks) {
+    addInked(k, inks, box, false);
+    return;
+  }
   const side = k.fabric === "light" ? "dark" : "light";
   const file = k.design.photoId === null ? STAIN_FILES[k.design.subject] : undefined;
   k.add(
@@ -598,14 +614,16 @@ function addStainBand(k: Kit, area: Rect, fill: string, edge: string) {
 /** Mancha em cima, com o letreiro passando na frente do pe dela. */
 function placeStain(k: Kit) {
   const ratio = getStainRatio(k);
-  const w = Math.min(396, 356 * ratio);
+  // Ela e estreita: cresce, e a barra do vestido some atras do letreiro.
+  const isTall = getStainInks(k) !== undefined;
+  const w = Math.min(396, (isTall ? 384 : 356) * ratio);
   const h = w / ratio;
   const isThorns = k.design.font === "thorns";
   const tall = isThorns ? 142 : 130;
   // O morcego e baixo: o letreiro so encosta nele.
-  const cover = ratio > 1.8 ? 0.45 : isThorns ? 0.86 : 0.8;
+  const cover = ratio > 1.8 ? 0.45 : isTall ? (isThorns ? 1 : 0.92) : isThorns ? 0.86 : 0.8;
   // Figura larga e baixa: o conjunto inteiro desce para o meio.
-  const top = (356 - h) / 2.4;
+  const top = Math.max(0, (356 - h) / 2.4);
   return {
     figure: { x: 200 - w / 2, y: top, w, h },
     area: { x: 6, y: top + h - tall * cover, w: 388, h: tall },
@@ -620,7 +638,7 @@ function stain(k: Kit) {
   const band = addStainBand(k, area, gap, bone);
   // As raizes dos espinhos descem dos lados: a frase entra entre elas.
   const isThorns = k.design.font === "thorns";
-  const end = addHandVerse(k, band ? band.y + band.h + (isThorns ? -2 : 5) : figure.y + figure.h - 30);
+  const end = addHandVerse(k, band ? band.y + band.h + (isThorns ? -2 : 5) : figure.y + figure.h - 30, false, getStainInks(k) !== undefined);
   addSignature(k, Math.min(471, end + 5), 5.5);
 }
 

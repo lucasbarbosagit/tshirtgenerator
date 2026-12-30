@@ -20,11 +20,12 @@ export type MetalLayout = (typeof METAL_LAYOUTS)[number]["id"];
 
 export const SUBJECTS = [
   { id: "skull", label: "Caveira" },
+  { id: "gargoyle", label: "Gárgula" },
   { id: "bat", label: "Morcego" },
   { id: "rose", label: "Rosa" },
   { id: "cross", label: "Cruz" },
   { id: "ankh", label: "Ankh" },
-  { id: "weeper", label: "Anjo chorando" },
+  { id: "weeper", label: "Anjo do coração" },
   { id: "mourner", label: "Anjo do túmulo" },
   { id: "scribe", label: "Anjo com livro" },
   { id: "youth", label: "Busto" },
@@ -51,11 +52,11 @@ export const SUBJECT_ROTATION: readonly SubjectId[] = [
   "skull",
   "blonde",
   "youth",
-  "mourner",
+  "gargoyle",
   "ankh",
 ];
 
-/** Estatuas de cemiterio: quem pede so "anjo" recebe as tres. */
+/** Anjos de luto: quem pede so "anjo" recebe os tres. */
 export const TOMB_ANGELS: readonly SubjectId[] = ["weeper", "mourner", "scribe"];
 
 /**
@@ -71,6 +72,13 @@ export const GIRL_FILES = {
 type GirlId = keyof typeof GIRL_FILES;
 export const isGirl = (subject: SubjectId): subject is GirlId =>
   subject in GIRL_FILES;
+
+/** Tudo que sai em tres tintas: na gargula a cor so acende os olhos. */
+export const INK_FILES: Partial<Record<SubjectId, { base: string; ratio: number }>> = {
+  ...GIRL_FILES,
+  weeper: { base: "/figures/angel-heart", ratio: 1367 / 2097 },
+  gargoyle: { base: "/figures/gargoyle", ratio: 1882 / 2052 },
+};
 export const GIRLS: readonly SubjectId[] = ["brunette", "redhead", "blonde"];
 
 /**
@@ -78,7 +86,7 @@ export const GIRLS: readonly SubjectId[] = ["brunette", "redhead", "blonde"];
  * altura. As outras, e a foto da pessoa, viram mancha na hora.
  */
 export const STAIN_FILES: Partial<Record<SubjectId, { base: string; ratio: number }>> = {
-  weeper: { base: "/figures/weeper-stain", ratio: 1635 / 1938 },
+  gargoyle: { base: "/figures/gargoyle-stain", ratio: 1797 / 1938 },
   bat: { base: "/figures/bat-stain", ratio: 2153 / 949 },
   mourner: { base: "/figures/mourner-stain", ratio: 1299 / 1938 },
   scribe: { base: "/figures/scribe-stain", ratio: 1554 / 1938 },
@@ -90,8 +98,9 @@ export const STAIN_FILES: Partial<Record<SubjectId, { base: string; ratio: numbe
   brunette: { base: "/figures/girl-dark-stain", ratio: 1904 / 1938 },
 };
 
-/** Estatua ou gravura: precisa sair grande, com o letreiro em cima. */
-export const isFigure = (subject: SubjectId) => subject in FIGURE_FILES;
+/** Estatua, gravura, anjo ou gargula: precisa sair grande, com o letreiro em cima. */
+export const isFigure = (subject: SubjectId) =>
+  subject in FIGURE_FILES || (subject in INK_FILES && !isGirl(subject));
 export const isEngraving = (subject: SubjectId) =>
   subject === "michael" || subject === "raphael";
 
@@ -108,7 +117,8 @@ export const getFittingMetalLayouts = (
       ? isEngraving(subject)
         ? ["icon", "moon", "icon", "frame"]
         : subject === "weeper"
-          ? ["moon", "stain", "icon", "inked", "crown"]
+          ? // Sai sempre grande: nas outras composicoes ela encolhe.
+            ["moon", "stain", "moon", "inked"]
           : ["icon", "stain", "moon", "inked", "frame", "crown", "stain"]
       : subject === "bat"
         ? ["moon", "stain", "altar", "inked", "ritual"]
@@ -275,7 +285,7 @@ const forGirls = (items: MetalCopy[]): Record<GirlId, MetalCopy[]> => {
   return { redhead: from(1), blonde: from(2), brunette: items };
 };
 
-// Tudo serio e com fonte: Biblia, Byron, Keats, Congreve, liturgia, epitafios, Shakespeare, Blake, Shelley, Gray, Poe, Stoker, Herrick,
+// Tudo serio e com fonte: Biblia, Dante, Milton, Byron, Keats, Congreve, liturgia, epitafios, Shakespeare, Blake, Shelley, Gray, Poe, Stoker, Herrick,
 // Dickinson, Catulo e Horacio. O texto combina com o desenho.
 const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
   english: {
@@ -317,6 +327,13 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Osiris", "Lord of the underworld"),
       copy("Book of dead", "Spells for going forth by day"),
       copy("Anubis", "Guardian of the tombs"),
+    ],
+    gargoyle: [
+      copy("Abandon hope", "Ye who enter here"),
+      copy("Legion", "For we are many"),
+      copy("Pandemonium", "The high capital of Satan and his peers"),
+      copy("Vigil", "Watchman, what of the night?"),
+      copy("Cathedral", "The stone shall cry out of the wall"),
     ],
     weeper: [
       copy("Lament", "Blessed are they that mourn"),
@@ -403,6 +420,12 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Non omnis", "Non omnis moriar"),
       copy("Lux aeterna", "Lux aeterna luceat eis, Domine"),
     ],
+    gargoyle: [
+      copy("Legio", "Quia multi sumus"),
+      copy("Vade retro", "Numquam suade mihi vana"),
+      copy("Ecclesia", "Lapis de pariete clamabit"),
+      copy("Vigilia", "Custos, quid de nocte?"),
+    ],
     weeper: [
       copy("De profundis", "De profundis clamavi ad te, Domine"),
       copy("Lacrimosa", "Lacrimosa dies illa"),
@@ -483,6 +506,12 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Necrópole", "Vale dos Reis, Egito"),
       copy("Osíris", "Senhor do mundo dos mortos"),
       copy("Anúbis", "Guardião dos túmulos"),
+    ],
+    gargoyle: [
+      copy("Legião", "Porque somos muitos"),
+      copy("Inferno", "Deixai toda esperança, vós que entrais"),
+      copy("Sentinela", "Guarda, que houve de noite?"),
+      copy("Catedral", "A pedra clamará da parede"),
     ],
     weeper: [
       copy("Lamento", "Bem-aventurados os que choram"),
@@ -570,16 +599,9 @@ export function suggestMetalCopy(design: MetalDesign, tone: MetalTone) {
 export const fitLayoutToBand = (layout: MetalLayout, band: string): MetalLayout =>
   layout === "frame" && !fillsFrame(band) ? "moon" : layout;
 
-/**
- * Letras que o sorteio usa. Em arco, os espinhos perdem as raizes; e o anjo
- * grande com letra lisa fica com cara de cartaz.
- */
-export const getFittingFonts = (subject: SubjectId, layout: MetalLayout) =>
-  getFontPool("gothic").filter((font) =>
-    layout === "frame"
-      ? font !== "thorns"
-      : !(subject === "weeper" && layout === "icon") || font === "thorns",
-  );
+/** Letras que o sorteio usa. Em arco, os espinhos perdem as raizes. */
+export const getFittingFonts = (layout: MetalLayout) =>
+  getFontPool("gothic").filter((font) => layout !== "frame" || font !== "thorns");
 
 /**
  * O titulo colorido precisa de cor; e a rosa, fora da mancha, de flor e folhas
@@ -637,7 +659,7 @@ export function pickMetalDesign(
     wings: subject === "skull" && random() < 0.6,
     // Vazada, a letra se perde no desenho que passa por tras dela.
     fill: layout === "logo" && random() < 0.3 ? "outline" : "solid",
-    font: current && keep("font") ? current.font : pick(getFittingFonts(subject, layout)),
+    font: current && keep("font") ? current.font : pick(getFittingFonts(layout)),
     palette: current && keep("palette") ? current.palette : palette,
     thorns: current?.thorns ?? 2,
     wear: current?.wear ?? 1,

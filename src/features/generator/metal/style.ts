@@ -72,9 +72,10 @@ const SUBJECT_WORDS: Vocabulary<SubjectId> = [
   ["michael", /\b(arcanjos?|(sao |anjo )?miguel|gravuras?)\b/],
   ["scribe", /\banj[oa]s? (com|lendo|escrevendo|segurando)( [a-z]+)? livros?\b/],
   ["mourner", /\banj[oa]s? d[aoe] (tumulo|lapide|cemiterio)\b/],
-  ["weeper", /\b(anj[oa]s? (chorando|triste|da morte|de luto)|azrael)\b/],
+  ["weeper", /\b(anj[oa]s? (chorando|triste|da morte|de luto|(com|do) coracao)|azrael)\b/],
   ["youth", /\b(estatuas?|esculturas?|bustos?|marmore)\b/],
   ["skull", /\b(caveiras?|cranios?|esqueletos?)\b/],
+  ["gargoyle", /\b(gargulas?|demonios?|monstros?)\b/],
   ["bat", /\b(morcegos?|vampir[oa]s?)\b/],
   ["ankh", /\b(ankh|ansata|egito|egipci[oa]s?)\b/],
   ["cross", /\b(cruz(es)?|crucifixos?)\b/],
@@ -216,7 +217,7 @@ export const metalStyle: StyleModule<MetalDesign> = {
       const layout = choices.layout ?? fitLayoutToBand(at(layouts), written.band);
       // Anda um a mais por volta: cada composicao passa por todas as letras e cores.
       const round = Math.floor(turn / layouts.length);
-      const fonts = getFittingFonts(subject, layout);
+      const fonts = getFittingFonts(layout);
       const font = fonts[(turn + round) % fonts.length];
       const palettes = standOut(getFittingPalettes(subject, layout));
       return {

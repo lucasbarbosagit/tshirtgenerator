@@ -5,7 +5,12 @@ Saida (public/figures): <nome>-shape, <nome>-tone e <nome>-light, em .webp,
 cada uma com uma copia pequena "-thumb".
 Pintar nessa ordem; assim a cor muda sem mexer no desenho.
 
-Uso: python scripts/cut-character.py entrada.webp nome "#c8321a"
+Uso: python scripts/cut-character.py entrada.webp nome "#c8321a" [fundo] [barra] [brilhos]
+"fundo" (0 a 1, padrao 0.045): brilho maximo do preto do fundo.
+"barra" (padrao 141): tamanho das falhas fechadas da cintura para baixo; menor
+para quem tem asa ou manga perto da saia.
+"brilhos" ("x,y,raio;x,y,raio", em pontos da entrada): so ali entra a cor, para
+desenho sem cor nenhuma acender os olhos.
 """
 
 import sys
@@ -23,7 +28,7 @@ def smooth(edge0, edge1, value):
     return t * t * (3 - 2 * t)
 
 
-def main(source, name, color):
+def main(source, name, color, ground="0.045", hem="141", glows=""):
     data = np.fromfile(source, np.uint8)
     image = cv2.imdecode(data, cv2.IMREAD_COLOR)[:, :, ::-1]
     image = cv2.resize(image, None, fx=SCALE, fy=SCALE, interpolation=cv2.INTER_LANCZOS4)
@@ -46,7 +51,7 @@ def main(source, name, color):
 
     # Fundo: preto ligado a borda da imagem.
     value = cv2.GaussianBlur(pixels.max(axis=2), (0, 0), 2.2)
-    solid = (value > 0.045).astype(np.uint8)
+    solid = (value > float(ground)).astype(np.uint8)
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25))
     solid = cv2.morphologyEx(solid, cv2.MORPH_CLOSE, kernel)
     count, labels, stats, _ = cv2.connectedComponentsWithStats(solid)
@@ -62,7 +67,10 @@ def main(source, name, color):
     rows = np.where(solid.any(axis=1))[0]
     waist = rows[0] + (rows[-1] - rows[0]) * 62 // 100
     body = fill(solid, 31)
-    body[waist:] = fill(solid, 141)[waist:]
+    body[waist:] = fill(solid, int(hem))[waist:]
+    # Furinho perdido na emenda vira um ponto claro na estampa.
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(1 - body, connectivity=4)
+    body[np.isin(labels, np.flatnonzero(stats[:, cv2.CC_STAT_AREA] < 1500))] = 1
     solid = body
     # Uma borda preta solta a personagem do que estiver atras.
     rim = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (19, 19))
@@ -73,6 +81,16 @@ def main(source, name, color):
     # A cor vai por baixo do claro: desconta o que ele cobre.
     light = smooth(0.1, 0.92, light)
     tone = smooth(0.06, 0.8, np.clip(tone / np.maximum(0.12, 1 - light * 0.95), 0, 1))
+
+    if glows:
+        light = only_light = smooth(0.1, 0.8, np.clip(only_light, 0, 1))
+        spots = np.zeros(light.shape, np.float32)
+        for spot in glows.split(";"):
+            x, y, r = (round(float(n) * SCALE) for n in spot.split(","))
+            cv2.circle(spots, (x, y), r, 1, cv2.FILLED)
+        spots = cv2.GaussianBlur(spots, (0, 0), 3)
+        tone = spots * smooth(0.35, 0.8, only_light)
+        light = light * (1 - tone)
 
     ys, xs = np.where(shape > 0.02)
     y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
@@ -88,4 +106,4 @@ def main(source, name, color):
             buffer.tofile(str(target))
 
 
-main(*sys.argv[1:4])
+main(*sys.argv[1:7])
