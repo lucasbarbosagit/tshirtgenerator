@@ -1,5 +1,7 @@
 # Pendências
 
+> **Agora (29/12/2026): só ajustar o que já existe.** Nada de estilo, figura ou composição nova até o Lucas aprovar os estilos atuais, um por vez. Ordem: Gravura, Só texto, bootleg, depois os que faltam opinião (Glitch, Anos 70, Anos 80).
+
 O que falta fazer no Estampaí. Item pronto sai da lista; o histórico fica no git.
 
 ## Propósito (a régua para decidir o que entra)
@@ -23,17 +25,17 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 ## Para fazer
 
 - [ ] Glitch: entrou em 29/12/2026 com quatro composições; falta a opinião do Lucas. Depois: rosto de perfil (não achei escultura boa em domínio público), objetos (computador, videogame) e boca.
-- [ ] **Pôster ilustrado** (referência "Stars Traveler"): título em blocos, linha fina, número e selos fixos, e uma ilustração central em 3 cores. O modelo é nosso; a ilustração muda. Começar com 3 ou 4 imagens geradas pelo Lucas.
+- [ ] **Pôster ilustrado** (referência "Stars Traveler"): título em blocos, linha fina, número e selos fixos, e uma ilustração central em 3 cores. O modelo é nosso; a ilustração muda. Começar com 3 ou 4 imagens geradas pelo Lucas; a primeira (ET em moto espacial, fundo preto) chegou em 29/12/2026.
 - [ ] Garotas góticas: três entraram em 28/12/2026. Para somar, imagem no mesmo padrão (preto, branco e uma cor, fundo preto liso, sem texto) e rodar `scripts/cut-character.py` e `scripts/make-stain.py` (composição Mancha). 
 - [ ] Look: escolher entre modelo masculino e feminino, quando as fotos chegarem.
 - [ ] Letras que faltam na coleção, vistas nas referências do gótico: gótica afiada e tribal simétrica. Melhorar a de espinhos em contorno.
 - [ ] Clima da arte: frase, figura e letra têm que combinar. A tabela de letras (`FITS` em `letters/titleFonts.ts`) já vale para Gravura, gótico e Só texto, e frase engraçada nunca sai em letra gótica. Falta estender para os outros estilos e para cores.
 - [ ] Gravura, das referências de streetwear (27/12): título deformado em onda e emblemas pequenos com globo e coordenadas. Já entraram: título dividido, selo redondo, letra misturada (no computador) e botões por cima das letras do arco.
-- [ ] Mais figuras coloridas de gravura antiga (pássaros, cobra, outras flores): as flores foram o que o Lucas mais gostou. Evitar figura branca, que some na camiseta branca.
+- [ ] Mais figuras coloridas de gravura antiga, só depois dos ajustes: a peônia é a que o Lucas mais gosta. Cobra, gaviões e a rosa não agradaram (29/12/2026). Evitar figura branca, que some na camiseta branca.
 - [ ] Levar a densidade nova (eco, anel, malha, selos) para os outros estilos.
 - [ ] Interface: ferramentas mais simples. No celular a camiseta já fica fixa; falta testar em aparelho de verdade.
 - [ ] Layouts novos dentro de cada estilo, sem perder a cara dele, começando pelo Neo-brutalismo. Primeiro com regras e embaralhando; com IA só mais para frente.
-- [ ] Refinar estilo por estilo com folhas numeradas de sorteios reais, que o Lucas marca pelo número. Neo-brutalismo e Anos 70 passaram por isso em 28/12/2026; faltam Gravura, gótico, Só texto e bootleg.
+- [ ] Refinar estilo por estilo com folhas numeradas de sorteios reais, que o Lucas marca pelo número. Neo-brutalismo e Anos 70 passaram por isso em 28/12/2026; gótico e Gravura em 29/12/2026; faltam Só texto e bootleg.
 - [ ] Anos 70: Pista, Raios e as paisagens novas entraram em 28/12/2026; falta a opinião dele.
 - [ ] Anos 80: Triângulo e Noite neon entraram em 28/12/2026; falta a opinião dele. Depois: Objetos (fita, rádio) e Cartão-postal.
 - [ ] Poucas fontes, bem escolhidas, para cada estilo.

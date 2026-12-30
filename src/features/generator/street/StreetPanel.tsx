@@ -24,6 +24,7 @@ import {
   type FigureId,
   type StreetPinKey,
 } from "./design";
+import { getFigureArch } from "../print/figures";
 import { STREET_FRAMES } from "./frames";
 
 const TONE_OPTIONS = toOptions(STREET_TONES);
@@ -111,7 +112,7 @@ export function StreetArt({
             value={design.photoId ? null : design.figure}
             onChange={chooseFigure}
           />
-          {design.layout === "emblem" && kind === "engraving" && !design.photoId && (
+          {design.layout === "emblem" && getFigureArch(design.figure) && !design.photoId && (
             <OptionGroup
               label="Moldura"
               options={FRAME_OPTIONS}

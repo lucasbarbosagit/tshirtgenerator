@@ -6,6 +6,10 @@ import { type Rect } from "./tone";
 export const FIGURE_FILES = {
   michael: "/figures/michael.webp",
   raphael: "/figures/raphael.webp",
+  // Soltos do fundo por scripts/cut-angel.py, sem arco nem cenario.
+  michaelFree: "/figures/michael-free.webp",
+  raphaelFree: "/figures/raphael-free.webp",
+  uriel: "/figures/uriel-free.webp",
   youth: "/figures/youth.webp",
   scribe: "/figures/angel-scribe.webp",
   weeper: "/figures/angel-weeper.webp",
@@ -16,10 +20,6 @@ export const FIGURE_FILES = {
   roses: "/figures/roses.webp",
 };
 export type FigureFile = keyof typeof FIGURE_FILES;
-
-/** Botao solto da mesma prancha, para passar por cima das letras. */
-export const getFigureBud = (id: string) =>
-  id === "roses" ? { href: "/figures/rose-bud.webp", ratio: 189 / 361 } : undefined;
 
 /**
  * Partes da gravura que levam a cor da arte (auréola, espada), em uma mascara

@@ -1,4 +1,4 @@
-import { getFigureAccent, getFigureArch, getFigureBud, paintMask } from "../print/figures";
+import { getFigureAccent, getFigureArch, paintMask } from "../print/figures";
 import { getLooseImage } from "../print/imagery";
 import { collectParts, type AddPart } from "../art";
 import {
@@ -51,7 +51,7 @@ interface Kit {
   code: [string, string];
   add: AddPart;
   draft: boolean;
-  /** Desenho pronto em tracos, impresso como veio. */
+  /** Arcanjo com cenario e moldura; so ele tem partes coloridas. */
   isEngraving: boolean;
   /** Imagem que ja vem pronta, sem reticula. */
   isReady: boolean;
@@ -275,7 +275,9 @@ const FOOT = 52;
 const BOTTOM = 474;
 
 function figureLayout(k: Kit) {
-  const title = setTitle(k, 184, 2);
+  // As maos somem embaixo de um titulo de duas linhas.
+  const isOneLine = k.design.figure === "hands" && k.design.hook.trim().length <= 16;
+  const title = setTitle(k, 184, isOneLine ? 1 : 2);
   const top = 8;
   const last = title.rows[title.rows.length - 1];
   const lastHeight = last.setting.cap * last.tall;
@@ -351,6 +353,49 @@ function setLine(k: Kit, width: number, maxCap: number, maxTall: number) {
     w: inkWidth(setting) * scale,
     h: (setting.bottom - setting.top) * tall,
   };
+}
+
+/** Centro da cabeca, em fracoes da figura; as outras ficam por volta disso. */
+const HEAD: Partial<Record<string, readonly [number, number]>> = {
+  michael: [0.585, 0.41],
+  raphael: [0.485, 0.3],
+  uriel: [0.52, 0.33],
+};
+
+/** Uma palavra enorme, a figura solta por cima e um disco de cor atras da cabeca. */
+function halo(k: Kit) {
+  const line = setLine(k, WIDTH, 150, 2);
+  const top = 8;
+  // Texto pequeno em duas linhas precisa de mais rodape.
+  const floor = k.design.passage.trim().length > 72 ? 412 : 424;
+  // Asa e espada cruzam a palavra, e a cabeca fica abaixo dela. A asa do
+  // Rafael e fechada e tapa mais: ele desce.
+  const figureTop = top + Math.max(20, line.h * (k.design.figure === "raphael" ? 0.45 : 0.26));
+  const figure = setFigure(k, { x: 10, y: figureTop, w: 380, h: floor - 4 - figureTop });
+  if (figure) {
+    const [hx, hy] = (k.design.photoId ? undefined : HEAD[k.design.figure]) ?? [0.5, 0.2];
+    const { x, y, w, h } = figure.rect;
+    const [cx, cy, r] = [x + w * hx, y + h * hy, 50];
+    k.add(
+      "sun",
+      "Disco",
+      { x: cx - r, y: cy - r, w: r * 2, h: r * 2 },
+      `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${k.inks.accent}"/>`,
+      undefined,
+      cutBy(figure, null),
+    );
+  }
+  k.add(
+    "hook",
+    "Título",
+    { x: CENTER - line.w / 2, y: top, w: line.w, h: line.h },
+    fill(drawText(line.setting, CENTER - line.w / 2, top - line.setting.top * line.tall, line.scale, line.tall), k.inks.main),
+    ["hook"],
+    cutBy(figure, null),
+  );
+  if (figure) k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main));
+  addLine(k, floor, 230);
+  addPassage(k, floor + 27, 330, 7);
 }
 
 /**
@@ -462,7 +507,7 @@ function portal(k: Kit) {
   const wide = isWide(k);
   const area = wide
     ? { x: CENTER - 126, y: centerY - 80, w: 252, h: 170 }
-    : { x: CENTER - 108, y: centerY - 88, w: 216, h: lineTop - 14 - (centerY - 88) };
+    : { x: CENTER - 116, y: centerY - 88, w: 232, h: lineTop - 14 - (centerY - 88) };
   const figure = setFigure(k, area);
   const outer = radius + setting.cap * scale;
   k.add(
@@ -474,17 +519,6 @@ function portal(k: Kit) {
     cutBy(figure, null),
   );
   if (figure) k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main));
-  const bud = k.design.photoId ? undefined : getFigureBud(k.design.figure);
-  if (bud) {
-    // Dois botoes por cima das letras, em alturas diferentes.
-    const draw = (x: number, y: number, h: number, turn: number) => {
-      const w = h * bud.ratio;
-      return `<image href="${bud.href}" x="${(x - w / 2).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" transform="rotate(${turn} ${x} ${y})"/>`;
-    };
-    const [left, right] = [CENTER - radius - 24, CENTER + radius + 8];
-    k.add("budLeft", "Botão, esquerda", { x: left - 26, y: foot - 78, w: 52, h: 78 }, draw(left, foot - 40, 74, -24));
-    k.add("budRight", "Botão, direita", { x: right - 28, y: centerY - 104, w: 56, h: 84 }, draw(right, centerY - 62, 80, 28));
-  }
   if (wide) {
     k.add(
       "sparkle",
@@ -544,7 +578,8 @@ function sides(k: Kit) {
         { x: CENTER - width / 2, y: middle - 100, w: width, h: Math.min(200, (width * k.map.height) / k.map.width) }
       : { x: CENTER - width / 2, y: top, w: width, h: floor - 12 - top },
   );
-  const cursive = setCursiveAbove(k, floor - 4, 320, 60);
+  // Cabe entre os dois titulos, sem riscar a ponta deles.
+  const cursive = setCursiveAbove(k, floor - 4, width - 4, 60);
   const radius = Math.min(112, inner - 4);
   // O sol aparece por cima da cabeca, como uma aureola.
   const sunY = figure && !wide ? Math.max(top + radius, figure.rect.y + radius * 0.3) : middle - 20;
@@ -962,6 +997,7 @@ function nape(k: Kit) {
 
 const COMPOSERS: Record<StreetLayout, (kit: Kit) => void> = {
   figure: figureLayout,
+  halo,
   echo,
   portal,
   sides,
@@ -981,15 +1017,16 @@ export function renderStreet({
   draft = false,
 }: StreetInput) {
   const palette = getStreetPalette(design.palette);
-  const source = getFigureSource(design.figure);
+  const source = getFigureSource(design.figure, design.layout);
   const map =
     photo ??
     (design.photoId === null && "image" in source ? getLooseImage(source.image) : null);
   const code = String(seed).padStart(5, "0");
   const { parts, add } = collectParts();
-  const isEngraving =
-    design.photoId === null && getFigureKind(design.figure) === "engraving";
-  const isPoster = isEngraving && design.layout === "emblem";
+  const isPoster =
+    design.photoId === null &&
+    getFigureKind(design.figure) === "engraving" &&
+    design.layout === "emblem";
   const compose = isPoster ? engraving : COMPOSERS[design.layout];
   compose({
     design,
@@ -999,7 +1036,7 @@ export function renderStreet({
     inks: palette[fabric],
     code: [brand.trim(), `Nº ${code}`],
     draft,
-    isEngraving,
+    isEngraving: isPoster,
     isReady: design.photoId === null && isPrintReady(design.figure),
     add,
   });

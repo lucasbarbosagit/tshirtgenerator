@@ -13,6 +13,7 @@ import { TREATMENTS } from "../print/tone";
 import { type StyleModule } from "../styleModule";
 import { find, labelOf, onlyAsked, type Vocabulary } from "../vocabulary";
 import {
+  countFigureTurns,
   FIGURE_ROTATION,
   FIGURES,
   getFigureSource,
@@ -49,6 +50,7 @@ const COLOR_WORDS: Vocabulary = [
 
 export const FIGURE_WORDS: Vocabulary<FigureId> = [
   ["scribe", /\banj[oa]s? (com|lendo|escrevendo|segurando)( [a-z]+)? livros?\b/],
+  ["uriel", /\b(sao |anjo |arcanjo )?uriel\b/],
   ["raphael", /\b(sao |anjo |arcanjo )?rafael\b/],
   ["michael", /\b(arcanjos?|(sao |anjo )?miguel|anj[oa]s?|querubi(m|ns))\b/],
   ["hands", /\b(maos?|oracao|orando|rezando|orar|rezar)\b/],
@@ -64,6 +66,7 @@ export const FIGURE_WORDS: Vocabulary<FigureId> = [
 const LAYOUT_WORDS: Vocabulary<StreetLayout> = [
   ["nape", /\b(nuca|discret[oa]s?|pequen[oa]s?|minimalistas?)\b/],
   ["emblem", /\b(emblemas?|brasao|brasoes|moldura|vitral|catedral|selo|circulo|redond[oa])\b/],
+  ["halo", /\b(aureolas?|halos?)\b/],
   ["echo", /\b(eco|repetid[oa]s?|repetindo)\b/],
   ["portal", /\b(portal|portico|ferradura)\b/],
   ["split", /\b(dividid[oa]|em cima e embaixo)\b/],
@@ -133,7 +136,7 @@ export const streetStyle: StyleModule<StreetDesign> = {
   getPhotoId: ({ photoId, figure, layout }) => {
     if (!hasFigure(layout)) return null;
     if (photoId) return photoId;
-    const source = getFigureSource(figure);
+    const source = getFigureSource(figure, layout);
     return "file" in source ? source.file : null;
   },
   getTitle: (design) => ({ font: design.font, theme: getStreetTheme(design) }),
@@ -173,14 +176,22 @@ export const streetStyle: StyleModule<StreetDesign> = {
       const { title, phrase, color, choices, pins } = wish;
       const figure = choices.figure ?? at(FIGURE_ROTATION);
       const tone = choices.tone ?? "serious";
+      const turns = choices.figure
+        ? { phrase: turn, layout: turn }
+        : countFigureTurns(figure, tone, turn);
       const texts = title
         ? { hook: title, cursive: phrase ?? "", passage: "" }
-        : pickStreetCopy(figure, tone, turn);
+        : pickStreetCopy(figure, tone, turns.phrase);
       const suited = getFittingPalettes(figure);
       const fitting = getFittingStreetLayouts(texts.hook, figure);
       // Quem citou uma figura quer ve-la em todas as opcoes.
       const layouts = choices.figure ? fitting.filter(hasFigure) : fitting;
-      const layout = choices.layout ?? at(layouts);
+      const layout = choices.layout ?? layouts[turns.layout % layouts.length];
+      // Anda um a mais por volta, para a figura passar por todas as cores (13 nao
+      // divide por 2, 3, 4 nem 6; rever se o rodizio mudar de tamanho).
+      const step = turn + Math.floor(turn / FIGURE_ROTATION.length);
+      const fonts = getFontPool(getStreetTheme({ layout, figure, tone, photoId: null }));
+      const palettes = standOut(STREET_PALETTES.filter(({ id }) => suited.includes(id)));
       return {
         ...pickStreetDesign(seed, base),
         ...texts,
@@ -188,10 +199,8 @@ export const streetStyle: StyleModule<StreetDesign> = {
         figure,
         layout,
         frame: "gothic",
-        font: at(getFontPool(getStreetTheme({ layout, figure, tone, photoId: null }))),
-        palette:
-          color ??
-          at(standOut(STREET_PALETTES.filter(({ id }) => suited.includes(id)))).id,
+        font: fonts[step % fonts.length],
+        palette: color ?? palettes[step % palettes.length].id,
         pinned: revivePins(pins, STREET_PIN_KEYS),
       };
     },

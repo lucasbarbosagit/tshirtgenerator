@@ -15,6 +15,7 @@ import { type StreetFrame } from "./frames";
 
 export const STREET_LAYOUTS = [
   { id: "figure", label: "Figura" },
+  { id: "halo", label: "Auréola" },
   { id: "echo", label: "Eco" },
   { id: "portal", label: "Portal" },
   { id: "split", label: "Dividido" },
@@ -49,6 +50,7 @@ export const FIGURES = [
   { id: "youth", label: "Busto", kind: "statue" },
   { id: "michael", label: "São Miguel", kind: "engraving" },
   { id: "raphael", label: "São Rafael", kind: "engraving" },
+  { id: "uriel", label: "Uriel", kind: "engraving" },
   { id: "roses", label: "Rosas", kind: "color" },
   { id: "peony", label: "Peônia", kind: "color" },
   { id: "moth", label: "Mariposa", kind: "symbol" },
@@ -67,31 +69,37 @@ export type FigureKind = (typeof FIGURE_KINDS)[number]["id"];
 export type FigureId = (typeof FIGURES)[number]["id"];
 
 /**
- * O que o sorteio usa. O anjo com livro, o busto e a caveira sao a cara do
- * gotico: aqui so saem para quem pedir.
+ * O que o sorteio usa. A peonia e a que o Lucas mais gosta e sai mais. O anjo
+ * com livro, o busto e a caveira sao a cara do gotico, e a rosa rende menos que
+ * a peonia: so saem para quem pedir.
  */
 export const FIGURE_ROTATION: readonly FigureId[] = [
-  "roses",
+  "peony",
   "michael",
   "hands",
   "peony",
+  "uriel",
   "moth",
-  "raphael",
-  "roses",
-  "hands",
-  "michael",
   "peony",
-  "moth",
   "raphael",
   "eye",
+  "peony",
+  "michael",
+  "hands",
 ];
 
+/** Miguel e Rafael tem uma gravura com cenario, que so aparece no Emblema. */
 export const getFigureSource = (
   id: FigureId,
-): { file: string } | { image: ImageId } =>
-  id === "skull" || id === "eye" || id === "flower"
-    ? { image: id }
-    : { file: FIGURE_FILES[id] };
+  layout: StreetLayout,
+): { file: string } | { image: ImageId } => {
+  if (id === "skull" || id === "eye" || id === "flower") return { image: id };
+  if (layout !== "emblem") {
+    if (id === "michael") return { file: FIGURE_FILES.michaelFree };
+    if (id === "raphael") return { file: FIGURE_FILES.raphaelFree };
+  }
+  return { file: FIGURE_FILES[id] };
+};
 
 export const getFigureKind = (id: FigureId): FigureKind =>
   FIGURES.find((figure) => figure.id === id)?.kind ?? "statue";
@@ -188,6 +196,8 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     peony: [
       copy("Primavera", "Antonio Vivaldi", "Concerto para violino em mi maior. Publicado em 1725."),
       copy("Rei das flores", "Paeonia suffruticosa", "É como a peônia é chamada na China."),
+      copy("Carpe diem", "colhe o dia", "E confia o mínimo possível no amanhã. Horácio, Odes, I, 11"),
+      copy("Amor fati", "ama o teu destino", "Friedrich Nietzsche, A Gaia Ciência, 276. 1882"),
     ],
     youth: [
       copy("Veni vidi vici", "vim, vi e venci", "Júlio César, depois da batalha de Zela. 47 a.C."),
@@ -195,12 +205,12 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Conhece-te", "a ti mesmo", "Inscrição na entrada do templo de Apolo, em Delfos."),
     ],
     michael: [
-      copy("Quis ut Deus", "Quem como Deus?", "São Miguel Arcanjo"),
-      copy("Arcanjo Miguel", "Príncipe da milícia", "Quis ut Deus"),
+      copy("Miguel", "Quis ut Deus", "Quem como Deus? É o que o nome Miguel quer dizer, em hebraico."),
+      copy("Espada", "São Miguel", "Príncipe da milícia celeste. Festa em 29 de setembro."),
     ],
     raphael: [
-      copy("Medicina Dei", "Deus cura", "São Rafael Arcanjo"),
-      copy("Arcanjo Rafael", "Guia dos viajantes", "Medicina Dei"),
+      copy("Rafael", "Medicina Dei", "Deus cura. É o que o nome Rafael quer dizer, em hebraico."),
+      copy("Rafael", "Tobias 5", "O anjo que acompanhou Tobias na estrada. Padroeiro dos viajantes."),
     ],
     scribe: [
       copy("Verba volant", "scripta manent", "As palavras voam, o que se escreve fica. Provérbio latino."),
@@ -218,6 +228,10 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     flower: [
       copy("Carpe diem", "colhe o dia", "E confia o mínimo possível no amanhã. Horácio, Odes, I, 11"),
       copy("Amor fati", "ama o teu destino", "Friedrich Nietzsche, A Gaia Ciência, 276. 1882"),
+    ],
+    uriel: [
+      copy("Uriel", "Fogo de Deus", "Um dos nomes de anjo mais antigos. Em hebraico, luz ou fogo de Deus."),
+      copy("Chama", "Uriel", "O anjo que responde às perguntas de Esdras. 2 Esdras 4:1"),
     ],
   },
   faith: {
@@ -244,14 +258,14 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Nada me faltará", "Salmo 23", "O Senhor é o meu pastor; nada me faltará. Salmos 23:1"),
     ],
     michael: [
-      copy("São Miguel", "Defendei-nos no combate", "Rogai por nós"),
-      copy("Batalha no céu", "Miguel e os seus anjos", "Apocalipse 12:7"),
-      copy("Não temerás", "Guardado pelos anjos", "Salmo 91"),
+      copy("Guarda", "São Miguel Arcanjo", "Defendei-nos no combate."),
+      copy("Batalha", "Apocalipse 12:7", "Miguel e os seus anjos batalhavam contra o dragão."),
+      copy("Amém", "Salmo 91:11", "Porque aos seus anjos dará ordem a teu respeito."),
     ],
     raphael: [
-      copy("São Rafael", "Guiai o nosso caminho", "Rogai por nós"),
-      copy("Deus cura", "Um dos sete anjos", "Tobias 12:15"),
-      copy("Boa viagem", "Um anjo vai contigo", "Tobias 5"),
+      copy("Amparo", "São Rafael Arcanjo", "Guiai o nosso caminho."),
+      copy("Deus cura", "Tobias 12:15", "Eu sou Rafael, um dos sete anjos."),
+      copy("Boa viagem", "Tobias 5", "Um anjo vai contigo."),
     ],
     scribe: [
       copy("Está escrito", "Mateus 4:4", "Nem só de pão viverá o homem, mas de toda a palavra que sai da boca de Deus."),
@@ -269,6 +283,10 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     flower: [
       copy("Lírios do campo", "Mateus 6:28", "Olhai para os lírios do campo, como eles crescem; não trabalham nem fiam."),
       copy("Para sempre", "Isaías 40:8", "Seca-se a erva, e cai a flor, porém a palavra de nosso Deus subsiste eternamente."),
+    ],
+    uriel: [
+      copy("Luz", "Gênesis 1:3", "E viu Deus que era boa a luz."),
+      copy("Fogo", "Salmo 104:4", "Faz dos seus anjos espíritos, dos seus ministros um fogo abrasador."),
     ],
   },
   english: {
@@ -294,12 +312,13 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Set in stone", "since day one", "Carved by hand. No undo."),
     ],
     michael: [
-      copy("Archangel Michael", "Defend us in battle", "Pray for us"),
-      copy("War in heaven", "Michael and his angels", "Revelation 12:7"),
+      copy("Michael", "Who is like God?", "That is what the name means in Hebrew."),
+      copy("Warrior", "Revelation 12:7", "Michael and his angels fought against the dragon."),
+      copy("Guardian", "Psalm 91:11", "For he shall give his angels charge over thee."),
     ],
     raphael: [
-      copy("Archangel Raphael", "Healer and guide", "God heals"),
-      copy("God heals", "One of the seven", "Tobit 12:15"),
+      copy("Raphael", "God heals", "That is what the name means in Hebrew."),
+      copy("Healer", "Tobit 12:15", "One of the seven holy angels."),
     ],
     scribe: [
       copy("Paradise lost", "Book I", "Better to reign in Hell, than serve in Heaven. John Milton, 1667"),
@@ -317,6 +336,10 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     flower: [
       copy("Rosebuds", "while ye may", "Gather ye rosebuds while ye may, Old Time is still a-flying. Robert Herrick, 1648"),
       copy("Late bloomer", "right on time", "Planted in spring. Flowers from midsummer to first frost."),
+    ],
+    uriel: [
+      copy("Uriel", "Fire of God", "That is what the name means in Hebrew."),
+      copy("On fire", "Psalm 104:4", "Who maketh his angels spirits; his ministers a flaming fire."),
     ],
   },
   humor: {
@@ -341,12 +364,12 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Cara de pau", "mas de mármore", "Mármore branco, século II. Continua devendo."),
     ],
     michael: [
-      copy("Hoje não", "Satanás", "Tente de novo amanhã"),
-      copy("Sai de baixo", "que ele tá armado", "Plantão 24 horas"),
+      copy("Hoje não", "Satanás", "Tente de novo amanhã."),
+      copy("Plantão", "24 horas", "Sem folga desde o Gênesis."),
     ],
     raphael: [
-      copy("Pesca milagrosa", "O peixe era deste tamanho", "Testemunha: um anjo"),
-      copy("Santo remédio", "Tomar com fé", "Agite antes de usar"),
+      copy("Remédio", "tomar com fé", "Agite antes de usar."),
+      copy("Pescaria", "era deste tamanho", "Testemunha: um anjo."),
     ],
     scribe: [
       copy("Tá anotado", "tudo", "Dia, hora e quem estava junto."),
@@ -363,6 +386,10 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     flower: [
       copy("Flor do asfalto", "nasceu sozinha", "Rachou a calçada da Rua Sete e ficou."),
       copy("Bem me quer", "mal me quer", "Resultado sujeito a nova contagem."),
+    ],
+    uriel: [
+      copy("Queimou", "o arroz", "Virou as costas um minuto."),
+      copy("Fogo alto", "vigiar a panela", "Quem mexeu no fogão?"),
     ],
   },
 };
@@ -417,35 +444,70 @@ export function replaceHook(current: StreetTexts, hook: string): StreetTexts {
 export const hasFigure = (layout: StreetLayout) =>
   layout !== "stack" && layout !== "nape";
 
+/**
+ * Vez da frase e da composicao quando a figura vem do rodizio: contadas pelas
+ * saidas dela, cada frase passa por todas as composicoes.
+ */
+export function countFigureTurns(figure: FigureId, tone: StreetTone, turn: number) {
+  const length = FIGURE_ROTATION.length;
+  const count = (items: readonly FigureId[]) => items.filter((id) => id === figure).length;
+  const shown =
+    Math.floor(turn / length) * count(FIGURE_ROTATION) +
+    count(FIGURE_ROTATION.slice(0, turn % length));
+  const phrases = COPY[tone][figure].length;
+  const phrase = shown % phrases;
+  // Cada figura comeca de uma composicao diferente.
+  const start = FIGURES.findIndex(({ id }) => id === figure);
+  return { phrase, layout: Math.floor(shown / phrases) + phrase + start };
+}
+
+/**
+ * Composicoes fracas com cada figura, vistas lado a lado em 29/12/2026. Fora do
+ * sorteio; quem escolhe na mao ainda pode usar.
+ */
+const WEAK_LAYOUTS: Partial<Record<FigureId, readonly StreetLayout[]>> = {
+  hands: ["split", "sides", "arch", "emblem", "portal", "stack"],
+  moth: ["echo", "split", "portal", "stack"],
+  eye: ["emblem", "portal", "stack"],
+};
+
 /** Composicoes que ficam boas com esse titulo e essa figura. */
 export function getFittingStreetLayouts(
   hook: string,
   figure: FigureId,
 ): StreetLayout[] {
   const text = hook.trim();
-  // A gravura e a estrela da arte: so onde ela sai grande e com moldura.
-  if (getFigureKind(figure) === "engraving") return ["emblem"];
+  // O arcanjo e o principal: sai sempre grande, na frente de uma palavra curta.
+  // No eco ele encolhe e perde a forca.
+  if (getFigureKind(figure) === "engraving") {
+    return text.length <= 10 ? ["halo"] : ["portal"];
+  }
   const words = text.split(/\s+/).length;
-  return [
-    "figure",
-    ...(text.length <= 14 ? (["echo", "echo"] as const) : []),
+  // Prancha colorida e alta: espremida embaixo ou no meio do titulo, encolhe.
+  const isPlate = getFigureKind(figure) === "color";
+  const layouts: StreetLayout[] = [
+    // Titulo longo nao cabe nas outras com figura.
+    ...(isPlate && text.length <= 24 ? [] : (["figure"] as const)),
+    ...(text.length <= 14 ? (["echo"] as const) : []),
+    ...(text.length <= 14 && isPlate ? (["echo"] as const) : []),
     // Entre os dois titulos em pe so cabe figura alta.
     ...(text.length <= 14 && figure !== "moth" && figure !== "eye" ? (["sides"] as const) : []),
     // Pouca letra nao da a volta no arco.
-    ...(text.length >= 10 && text.length <= 24 ? (["portal", "portal"] as const) : []),
-    // O galho comprido das rosas deixaria os lados vazios.
-    ...(words > 1 && words < 5 && figure !== "roses" ? (["split", "split"] as const) : []),
+    ...(text.length >= 12 && text.length <= 24 ? (["portal", "portal"] as const) : []),
+    ...(words > 1 && words < 5 && (!isPlate || figure === "peony") ? (["split", "split"] as const) : []),
     ...(words > 1 ? (["stack"] as const) : []),
     ...(text.length <= 16 ? (["arch"] as const) : []),
     ...(text.length >= 6 && text.length <= 18 ? (["emblem", "emblem"] as const) : []),
-    "nape",
+    // Discreta: aparece pouco, com as figuras que mais pedem.
+    ...(figure === "moth" || figure === "hands" ? (["nape"] as const) : []),
   ];
+  return layouts.filter((layout) => !WEAK_LAYOUTS[figure]?.includes(layout));
 }
 
 const ANY_PALETTES: readonly string[] = STREET_PALETTES.map(({ id }) => id);
 
-/** Gravura pede letra pesada de epoca e cor sobria. */
-const ENGRAVING_PALETTES: readonly string[] = ["gold", "gold", "red", "mono"];
+/** A cor do arcanjo e o disco atras da cabeca: em uma cor so ele some. */
+const ENGRAVING_PALETTES: readonly string[] = ["gold", "red", "blue", "pink"];
 
 /** Cores que o sorteio pode usar com essa figura; quem repete sai mais. */
 export const getFittingPalettes = (figure: FigureId) =>
