@@ -70,7 +70,7 @@ const SUBJECT_WORDS: Vocabulary<SubjectId> = [
   ["brunette", /\bmorenas?\b/],
   ["raphael", /\b(sao |anjo |arcanjo )?rafael\b/],
   ["michael", /\b(arcanjos?|(sao |anjo )?miguel|gravuras?)\b/],
-  ["scribe", /\banj[oa]s? (com|lendo|escrevendo|segurando)( [a-z]+)? livros?\b/],
+  ["chained", /\b(anj[oa]s? (acorrentad[oa]s?|caid[oa]s?|com correntes?)|lucifer)\b/],
   ["mourner", /\b(anj[oa]s? (d[aoe] (tumulo|lapide|cemiterio)|chorando|triste|da morte|de luto)|azrael)\b/],
   ["youth", /\b(estatuas?|esculturas?|bustos?|marmore)\b/],
   ["skull", /\b(caveiras?|cranios?|esqueletos?)\b/],
@@ -98,7 +98,8 @@ const OLD_LAYOUTS: Partial<Record<string, MetalLayout>> = { chest: "icon" };
 const OLD_SUBJECTS: Partial<Record<string, SubjectId>> = {
   eye: "bat",
   flower: "rose",
-  weeper: "mourner",
+  weeper: "chained",
+  scribe: "chained",
 };
 
 export const metalStyle: StyleModule<MetalDesign> = {
@@ -158,7 +159,7 @@ export const metalStyle: StyleModule<MetalDesign> = {
 
   prompt: {
     colors: COLOR_WORDS,
-    words: [LAYOUT_WORDS, SUBJECT_WORDS, [["scribe", ANY_ANGEL]], [["brunette", ANY_GIRL]], TONE_WORDS],
+    words: [LAYOUT_WORDS, SUBJECT_WORDS, [["chained", ANY_ANGEL]], [["brunette", ANY_GIRL]], TONE_WORDS],
     titleField: "band",
     phraseField: "verse",
     shirts: [
