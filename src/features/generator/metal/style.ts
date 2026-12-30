@@ -216,10 +216,10 @@ export const metalStyle: StyleModule<MetalDesign> = {
         ...(title ? {} : pickMetalCopy(subject, choices.tone ?? start.tone, turn)),
       };
       const layouts = getFittingMetalLayouts(subject);
-      const layout = choices.layout ?? fitLayoutToBand(at(layouts), written.band);
+      const layout = choices.layout ?? fitLayoutToBand(at(layouts), written.band, subject);
       // Anda um a mais por volta: cada composicao passa por todas as letras e cores.
       const round = Math.floor(turn / layouts.length);
-      const fonts = getFittingFonts(layout);
+      const fonts = getFittingFonts(layout, subject);
       const font = fonts[(turn + round) % fonts.length];
       const palettes = standOut(getFittingPalettes(subject, layout));
       return {

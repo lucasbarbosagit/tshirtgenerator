@@ -121,9 +121,11 @@ export const getFittingMetalLayouts = (
           ? // Com o titulo em cima ele encolhe.
             ["moon", "stain", "icon", "inked", "frame"]
           : subject === "chained"
-            ? // Alto e estreito: embaixo do titulo ele fica pequeno.
-              ["moon", "stain", "moon", "inked", "frame"]
-            : ["icon", "stain", "moon", "inked", "frame", "crown", "stain"]
+            ? // De pe, so cresce onde nao divide a altura com o titulo.
+              ["icon", "moon", "icon"]
+            : subject === "mourner"
+              ? ["moon", "stain", "moon", "inked"]
+              : ["icon", "stain", "moon", "inked", "frame", "crown", "stain"]
       : subject === "bat"
         ? ["moon", "stain", "altar", "inked", "ritual"]
         : subject === "skull" || subject === "rose"
@@ -354,10 +356,10 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Annabel Lee", "In her tomb by the sounding sea"),
     ],
     chained: [
-      copy("Paradise lost", "Better to reign in Hell, than serve in Heaven"),
-      copy("Fallen angel", "How art thou fallen from heaven, O Lucifer"),
-      copy("Everlasting", "Reserved in chains under darkness"),
-      copy("Seraphim", "Holy, holy, holy"),
+      copy("Paradise", "Better to reign in Hell, than serve in Heaven"),
+      copy("Lucifer", "How art thou fallen from heaven"),
+      copy("Eternal", "Reserved in chains under darkness"),
+      copy("Seraphim", "Each one had six wings"),
       copy("Chains", "Bound in affliction and iron"),
     ],
     youth: [
@@ -441,13 +443,13 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("In paradisum", "In paradisum deducant te angeli"),
       copy("Pie Jesu", "Dona eis requiem"),
       copy("Libera me", "Libera me, Domine, de morte aeterna"),
-      copy("Vale", "Ave atque vale"),
+      copy("In pace", "Ave atque vale"),
     ],
     chained: [
       copy("Lucifer", "Quomodo cecidisti de caelo"),
       copy("Caligo", "Vinculis aeternis"),
       copy("Sanctus", "Pleni sunt caeli et terra gloria tua"),
-      copy("Gloria", "Gloria in excelsis Deo"),
+      copy("Seraphim", "Sex alae uni, et sex alae alteri"),
     ],
     youth: [
       copy("Sic transit", "Sic transit gloria mundi"),
@@ -529,10 +531,10 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Adeus", "Que voos de anjos te levem ao descanso"),
     ],
     chained: [
-      copy("Paraíso perdido", "Melhor reinar no inferno que servir no céu"),
-      copy("Caído", "Como caíste do céu, ó estrela da manhã"),
+      copy("Paraíso", "Melhor reinar no inferno que servir no céu"),
+      copy("Lúcifer", "Como caíste do céu, ó estrela da manhã"),
       copy("Correntes", "Presos em aflição e em ferros"),
-      copy("Serafim", "Santo, santo, santo"),
+      copy("Serafim", "Cada um deles tinha seis asas"),
     ],
     youth: [
       copy("Ruína", "Assim passa a glória do mundo"),
@@ -595,13 +597,34 @@ export function suggestMetalCopy(design: MetalDesign, tone: MetalTone) {
   return { tone, ...pickMetalCopy(design.subject, tone, shown + 1) };
 }
 
-/** Troca o arco duplo pela lua quando o letreiro nao enche as duas linhas. */
-export const fitLayoutToBand = (layout: MetalLayout, band: string): MetalLayout =>
-  layout === "frame" && !fillsFrame(band) ? "moon" : layout;
+/** De pe e com asas abertas: em "Figura", o titulo passa por tras das asas. */
+export const isStanding = ({ subject, photoId }: Pick<MetalDesign, "subject" | "photoId">) =>
+  photoId === null && subject === "chained";
 
-/** Letras que o sorteio usa. Em arco, os espinhos perdem as raizes. */
-export const getFittingFonts = (layout: MetalLayout) =>
-  getFontPool("gothic").filter((font) => layout !== "frame" || font !== "thorns");
+/**
+ * Troca pela lua o arco duplo que o letreiro nao enche, e o titulo atras das
+ * asas quando ele e comprido demais para sair enorme.
+ */
+export const fitLayoutToBand = (
+  layout: MetalLayout,
+  band: string,
+  subject: SubjectId,
+): MetalLayout =>
+  (layout === "frame" && !fillsFrame(band)) ||
+  (layout === "icon" && subject === "chained" && band.trim().length > 9)
+    ? "moon"
+    : layout;
+
+/**
+ * Letras que o sorteio usa. Em arco, os espinhos perdem as raizes; atras das
+ * asas, a primeira letra deles some.
+ */
+export const getFittingFonts = (layout: MetalLayout, subject: SubjectId) =>
+  getFontPool("gothic").filter(
+    (font) =>
+      font !== "thorns" ||
+      (layout !== "frame" && !(layout === "icon" && subject === "chained")),
+  );
 
 /**
  * O titulo colorido precisa de cor; e a rosa, fora da mancha, de flor e folhas
@@ -643,7 +666,7 @@ export function pickMetalDesign(
   const layout =
     current && keep("layout")
       ? current.layout
-      : fitLayoutToBand(at(getFittingMetalLayouts(subject), forLayout), band);
+      : fitLayoutToBand(at(getFittingMetalLayouts(subject), forLayout), band, subject);
   // Vermelho e osso sao a cara do estilo: saem mais.
   const palettes = getFittingPalettes(subject, layout);
   const palette = pick([...palettes.slice(0, 2), ...palettes]).id;
@@ -659,7 +682,7 @@ export function pickMetalDesign(
     wings: subject === "skull" && random() < 0.6,
     // Vazada, a letra se perde no desenho que passa por tras dela.
     fill: layout === "logo" && random() < 0.3 ? "outline" : "solid",
-    font: current && keep("font") ? current.font : pick(getFittingFonts(layout)),
+    font: current && keep("font") ? current.font : pick(getFittingFonts(layout, subject)),
     palette: current && keep("palette") ? current.palette : palette,
     thorns: current?.thorns ?? 2,
     wear: current?.wear ?? 1,

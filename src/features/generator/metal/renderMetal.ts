@@ -16,6 +16,7 @@ import { type Fabric } from "../shirtColors";
 import {
   getMetalPalette,
   INK_FILES,
+  isStanding,
   hasWings,
   isEngraving,
   splitBand,
@@ -366,8 +367,71 @@ function altar(k: Kit) {
   addSignature(k, Math.min(468, end + 1));
 }
 
+/** Frase em dois blocos pequenos, um de cada lado dos pes da figura. */
+function addSideVerse(k: Kit, y: number) {
+  const words = k.design.verse.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return;
+  const size = 11.5;
+  const wrap = (part: string[]) => {
+    const rows: string[] = [];
+    for (const word of part) {
+      const last = rows.at(-1);
+      const joined = last === undefined ? word : `${last} ${word}`;
+      if (last !== undefined && textRatio(joined, "gothic", 26) * size <= 102) {
+        rows[rows.length - 1] = joined;
+      } else rows.push(word);
+    }
+    return rows;
+  };
+  const total = words.join(" ").length;
+  let half = 0;
+  for (let used = 0; half < words.length && used < total / 2; half += 1) {
+    used += words[half].length + 1;
+  }
+  let markup = "";
+  let rowCount = 0;
+  [wrap(words.slice(0, half)), wrap(words.slice(half))].forEach((rows, side) => {
+    rowCount = Math.max(rowCount, rows.length);
+    rows.forEach((row, i) => {
+      const w = Math.min(102, textRatio(row, "gothic", 26) * size);
+      const center = side === 0 ? 8 + w / 2 : 392 - w / 2;
+      markup += line(row, center, y + i * size * 1.6, size, 102, k.colors.bone).markup;
+    });
+  });
+  k.add("verse", "Frase", { x: 6, y: y - 5, w: 388, h: rowCount * size * 1.6 + 6 }, markup, ["verse"]);
+}
+
+/**
+ * Titulo enorme atras das asas, disco de cor atras da cabeca e a figura solta
+ * por cima, na altura toda: ninguem divide espaco com ninguem.
+ */
+function behind(k: Kit) {
+  const { bone, dim, logo } = k.colors;
+  const isThorns = k.design.font === "thorns";
+  const h = 404;
+  const w = h * (INK_FILES[k.design.subject]?.ratio ?? 0.7);
+  const x = 200 - w * 0.54;
+  const top = 60;
+  addLogo(k, { x: 2, y: isThorns ? 0 : -36, w: 400, h: isThorns ? 176 : 210 }, bone);
+  // A cabeca, em fracao da figura.
+  const [cx, cy, r] = [x + w * 0.55, top + h * 0.255, 46];
+  k.add(
+    "moon",
+    "Disco",
+    { x: cx - r, y: cy - r, w: r * 2, h: r * 2 },
+    `<circle cx="${f(cx)}" cy="${f(cy)}" r="${r}" fill="${logo === bone ? dim : logo}"/>`,
+  );
+  addSubject(k, { x, y: top, w, h });
+  addSideVerse(k, 392);
+  addSignature(k, 469, 5.5);
+}
+
 /** Letreiro em cima e a figura grande embaixo, um pouco atras dele. */
 function icon(k: Kit) {
+  if (isStanding(k.design)) {
+    behind(k);
+    return;
+  }
   const floor = 426;
   const area = { x: 6, y: 6, w: 388, h: 168 };
   // Letra sem raizes e mais baixa: sobe, e a figura cresce com o que sobrou.
@@ -504,7 +568,13 @@ function moon(k: Kit) {
     `<circle cx="200" cy="${cy}" r="${r}" fill="${logo === bone ? k.colors.dim : logo}"/>`,
   );
   if (isBat) addSubject(k, getArea(k, cy - 18, 260));
-  else addSubject(k, { x: 16, y: 12, w: 368, h: 344 }, true);
+  else {
+    // Quem esta de pe e estreito: cresce, e o pe some atras do letreiro.
+    const isMourner = k.design.photoId === null && k.design.subject === "mourner";
+    const isTall = isStanding(k.design) || isMourner;
+    // O pe dela cai para a direita e sairia de tras do letreiro.
+    addSubject(k, { x: isMourner ? 0 : 16, y: isTall ? 4 : 12, w: 368, h: isTall ? 392 : 344 }, true);
+  }
   const isThorns = k.design.font === "thorns";
   const title = addLogo(k, { x: 8, y: isThorns ? 296 : 290, w: 384, h: isThorns ? 134 : 146 }, bone);
   const end = addVerse(k, Math.min(438, title.y + title.h + 14), 11);
