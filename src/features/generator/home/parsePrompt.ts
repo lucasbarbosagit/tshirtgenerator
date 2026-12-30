@@ -59,7 +59,7 @@ const STYLE_NAMES: Vocabulary<StyleId> = [
   ["brutal", /\b(neo[- ]?brutalis[mt][oa]?|brutalis[mt][oa]?|brutal)\b/],
   ["bootleg", /\bbootleg\b/],
   ["glitch", /\b(glitch(ado|ed)?|falha digital|distorcid[oa]s?|distorcao|corrompid[oa]s?|cyber|cyberpunk|pixelad[oa]s?|bugad[oa]s?|hacker)\b/],
-  ["metal", /\b(gotic[oa]s?|metal|death|black metal|rock|banda|satanic[oa]|demonios?|demon|gargulas?|trevas|turne|heavy|hardcore|espinhos?|anime|manga|e-?girls?)\b/],
+  ["metal", /\b(gotic[oa]s?|metal|death|black metal|rock|banda|satanic[oa]|demonios?|demon|gargulas?|corvos?|trevas|turne|heavy|hardcore|espinhos?|anime|manga|e-?girls?)\b/],
   ["eighties", /\b(anos 80|80s|oitentista|synthwave|outrun|vaporwave|retrowave|neon|fliperama|fita cassete)\b/],
   ["retro", /\b(vintage|anos (60|70)|setentista|por do sol|sunset|verao)\b/],
   // Por ultimo: "gotico com gravura" e gotico.

@@ -21,11 +21,11 @@ export type MetalLayout = (typeof METAL_LAYOUTS)[number]["id"];
 export const SUBJECTS = [
   { id: "skull", label: "Caveira" },
   { id: "gargoyle", label: "Gárgula" },
+  { id: "raven", label: "Corvo" },
   { id: "bat", label: "Morcego" },
   { id: "rose", label: "Rosa" },
   { id: "cross", label: "Cruz" },
   { id: "ankh", label: "Ankh" },
-  { id: "weeper", label: "Anjo do coração" },
   { id: "mourner", label: "Anjo do túmulo" },
   { id: "scribe", label: "Anjo com livro" },
   { id: "youth", label: "Busto" },
@@ -42,7 +42,7 @@ export type SubjectId = (typeof SUBJECTS)[number]["id"];
  * guerreiro em pose de vitoria e streetwear, aqui o clima e de luto.
  */
 export const SUBJECT_ROTATION: readonly SubjectId[] = [
-  "weeper",
+  "raven",
   "rose",
   "brunette",
   "mourner",
@@ -56,8 +56,8 @@ export const SUBJECT_ROTATION: readonly SubjectId[] = [
   "ankh",
 ];
 
-/** Anjos de luto: quem pede so "anjo" recebe os tres. */
-export const TOMB_ANGELS: readonly SubjectId[] = ["weeper", "mourner", "scribe"];
+/** Anjos de luto: quem pede so "anjo" recebe um destes. */
+export const TOMB_ANGELS: readonly SubjectId[] = ["mourner", "scribe"];
 
 /**
  * Personagens em tres tintas (scripts/cut-character.py): silhueta, cor e claro.
@@ -73,11 +73,11 @@ type GirlId = keyof typeof GIRL_FILES;
 export const isGirl = (subject: SubjectId): subject is GirlId =>
   subject in GIRL_FILES;
 
-/** Tudo que sai em tres tintas: na gargula a cor so acende os olhos. */
+/** Tudo que sai em tres tintas: na gargula e no corvo a cor so acende os olhos. */
 export const INK_FILES: Partial<Record<SubjectId, { base: string; ratio: number }>> = {
   ...GIRL_FILES,
-  weeper: { base: "/figures/angel-heart", ratio: 1367 / 2097 },
   gargoyle: { base: "/figures/gargoyle", ratio: 1882 / 2052 },
+  raven: { base: "/figures/raven", ratio: 1758 / 1840 },
 };
 export const GIRLS: readonly SubjectId[] = ["brunette", "redhead", "blonde"];
 
@@ -87,6 +87,7 @@ export const GIRLS: readonly SubjectId[] = ["brunette", "redhead", "blonde"];
  */
 export const STAIN_FILES: Partial<Record<SubjectId, { base: string; ratio: number }>> = {
   gargoyle: { base: "/figures/gargoyle-stain", ratio: 1797 / 1938 },
+  raven: { base: "/figures/raven-stain", ratio: 1862 / 1938 },
   bat: { base: "/figures/bat-stain", ratio: 2153 / 949 },
   mourner: { base: "/figures/mourner-stain", ratio: 1299 / 1938 },
   scribe: { base: "/figures/scribe-stain", ratio: 1554 / 1938 },
@@ -116,9 +117,9 @@ export const getFittingMetalLayouts = (
     : isFigure(subject)
       ? isEngraving(subject)
         ? ["icon", "moon", "icon", "frame"]
-        : subject === "weeper"
-          ? // Sai sempre grande: nas outras composicoes ela encolhe.
-            ["moon", "stain", "moon", "inked"]
+        : subject === "raven"
+          ? // Com o titulo em cima ele encolhe.
+            ["moon", "stain", "icon", "inked", "frame"]
           : ["icon", "stain", "moon", "inked", "frame", "crown", "stain"]
       : subject === "bat"
         ? ["moon", "stain", "altar", "inked", "ritual"]
@@ -335,12 +336,12 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Vigil", "Watchman, what of the night?"),
       copy("Cathedral", "The stone shall cry out of the wall"),
     ],
-    weeper: [
-      copy("Lament", "Blessed are they that mourn"),
-      copy("O death", "Where is thy sting?"),
-      copy("Tears", "By the rivers of Babylon, there we sat down"),
-      copy("Sorrow", "Weeping may endure for a night"),
-      copy("Grave", "O grave, where is thy victory?"),
+    raven: [
+      copy("Nevermore", "Once upon a midnight dreary"),
+      copy("Omen", "Take thy beak from out my heart"),
+      copy("Midnight", "Deep into that darkness peering"),
+      copy("Carrion", "Ghastly grim and ancient raven"),
+      copy("Shadow", "On the night's Plutonian shore"),
     ],
     mourner: [
       copy("Silence", "The rest is silence"),
@@ -426,12 +427,11 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Ecclesia", "Lapis de pariete clamabit"),
       copy("Vigilia", "Custos, quid de nocte?"),
     ],
-    weeper: [
-      copy("De profundis", "De profundis clamavi ad te, Domine"),
-      copy("Lacrimosa", "Lacrimosa dies illa"),
-      copy("Stabat mater", "Stabat mater dolorosa"),
-      copy("Dies illa", "Dies irae, dies illa"),
-      copy("Miserere", "Miserere mei, Deus"),
+    raven: [
+      copy("Omen", "Corvus oculum corvi non eruit"),
+      copy("Nox", "Nox est perpetua una dormienda"),
+      copy("Tenebrae", "Nox atra cava circumvolat umbra"),
+      copy("Memento", "Omnia mors aequat"),
     ],
     mourner: [
       copy("Requiem", "Et lux perpetua luceat eis"),
@@ -513,12 +513,11 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Sentinela", "Guarda, que houve de noite?"),
       copy("Catedral", "A pedra clamará da parede"),
     ],
-    weeper: [
-      copy("Lamento", "Bem-aventurados os que choram"),
-      copy("Pranto", "Das profundezas clamo a ti, Senhor"),
-      copy("Lágrimas", "O choro pode durar uma noite"),
-      copy("Luto", "Há tempo de prantear"),
-      copy("Morte", "Onde está, ó morte, o teu aguilhão?"),
+    raven: [
+      copy("Nunca mais", "Numa meia-noite agreste"),
+      copy("Agouro", "Tira o vulto de meu peito"),
+      copy("Corvo", "À hora da meia-noite que apavora"),
+      copy("Penumbra", "A treva enorme fitando"),
     ],
     mourner: [
       copy("Silêncio", "O resto é silêncio"),

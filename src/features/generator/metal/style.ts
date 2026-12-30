@@ -71,10 +71,10 @@ const SUBJECT_WORDS: Vocabulary<SubjectId> = [
   ["raphael", /\b(sao |anjo |arcanjo )?rafael\b/],
   ["michael", /\b(arcanjos?|(sao |anjo )?miguel|gravuras?)\b/],
   ["scribe", /\banj[oa]s? (com|lendo|escrevendo|segurando)( [a-z]+)? livros?\b/],
-  ["mourner", /\banj[oa]s? d[aoe] (tumulo|lapide|cemiterio)\b/],
-  ["weeper", /\b(anj[oa]s? (chorando|triste|da morte|de luto|(com|do) coracao)|azrael)\b/],
+  ["mourner", /\b(anj[oa]s? (d[aoe] (tumulo|lapide|cemiterio)|chorando|triste|da morte|de luto)|azrael)\b/],
   ["youth", /\b(estatuas?|esculturas?|bustos?|marmore)\b/],
   ["skull", /\b(caveiras?|cranios?|esqueletos?)\b/],
+  ["raven", /\bcorvos?\b/],
   ["gargoyle", /\b(gargulas?|demonios?|monstros?)\b/],
   ["bat", /\b(morcegos?|vampir[oa]s?)\b/],
   ["ankh", /\b(ankh|ansata|egito|egipci[oa]s?)\b/],
@@ -98,6 +98,7 @@ const OLD_LAYOUTS: Partial<Record<string, MetalLayout>> = { chest: "icon" };
 const OLD_SUBJECTS: Partial<Record<string, SubjectId>> = {
   eye: "bat",
   flower: "rose",
+  weeper: "mourner",
 };
 
 export const metalStyle: StyleModule<MetalDesign> = {

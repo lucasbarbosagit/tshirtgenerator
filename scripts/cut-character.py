@@ -5,12 +5,13 @@ Saida (public/figures): <nome>-shape, <nome>-tone e <nome>-light, em .webp,
 cada uma com uma copia pequena "-thumb".
 Pintar nessa ordem; assim a cor muda sem mexer no desenho.
 
-Uso: python scripts/cut-character.py entrada.webp nome "#c8321a" [fundo] [barra] [brilhos]
+Uso: python scripts/cut-character.py entrada.webp nome "#c8321a" [fundo] [barra] [brilhos] [luz]
 "fundo" (0 a 1, padrao 0.045): brilho maximo do preto do fundo.
 "barra" (padrao 141): tamanho das falhas fechadas da cintura para baixo; menor
 para quem tem asa ou manga perto da saia.
 "brilhos" ("x,y,raio;x,y,raio", em pontos da entrada): so ali entra a cor, para
 desenho sem cor nenhuma acender os olhos.
+"luz" (padrao 1): quanto clarear, para bicho preto nao sumir na camiseta preta.
 """
 
 import sys
@@ -28,7 +29,7 @@ def smooth(edge0, edge1, value):
     return t * t * (3 - 2 * t)
 
 
-def main(source, name, color, ground="0.045", hem="141", glows=""):
+def main(source, name, color, ground="0.045", hem="141", glows="", gain="1"):
     data = np.fromfile(source, np.uint8)
     image = cv2.imdecode(data, cv2.IMREAD_COLOR)[:, :, ::-1]
     image = cv2.resize(image, None, fx=SCALE, fy=SCALE, interpolation=cv2.INTER_LANCZOS4)
@@ -83,7 +84,7 @@ def main(source, name, color, ground="0.045", hem="141", glows=""):
     tone = smooth(0.06, 0.8, np.clip(tone / np.maximum(0.12, 1 - light * 0.95), 0, 1))
 
     if glows:
-        light = only_light = smooth(0.1, 0.8, np.clip(only_light, 0, 1))
+        light = only_light = smooth(0.1, 0.8, np.clip(only_light * float(gain), 0, 1))
         spots = np.zeros(light.shape, np.float32)
         for spot in glows.split(";"):
             x, y, r = (round(float(n) * SCALE) for n in spot.split(","))
@@ -106,4 +107,4 @@ def main(source, name, color, ground="0.045", hem="141", glows=""):
             buffer.tofile(str(target))
 
 
-main(*sys.argv[1:7])
+main(*sys.argv[1:8])

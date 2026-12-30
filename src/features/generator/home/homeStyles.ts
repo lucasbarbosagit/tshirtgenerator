@@ -30,9 +30,9 @@ const HOME_STYLES: HomeStyle[] = [
   {
     id: "metal",
     name: "Gótico",
-    about: "Letra de banda com anjos de cemitério, rosas e morcegos",
+    about: "Letra de banda com corvo, gárgula, anjos e morcegos",
     prompt: "gótico",
-    example: { prompt: "Gótico branco com anjo chorando, camiseta oversized preta", seed: 28440 },
+    example: { prompt: "Gótico vermelho com corvo e lua, camiseta oversized preta", seed: 28440 },
   },
   {
     id: "glitch",
