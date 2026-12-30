@@ -244,19 +244,3 @@ export function wrapMicro(text: string, width: number, size: number) {
   if (current) lines.push(current);
   return lines;
 }
-
-export function microBlock(
-  text: string,
-  rect: Rect,
-  size: number,
-  fill: string,
-  leading = 1.35,
-) {
-  const maxLines = Math.floor(rect.h / (size * leading));
-  return wrapMicro(text, rect.w, size)
-    .slice(0, maxLines)
-    .map((line, i) =>
-      micro(line, rect.x, rect.y + size + i * size * leading, size, fill),
-    )
-    .join("");
-}

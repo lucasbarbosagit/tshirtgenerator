@@ -28,18 +28,11 @@ import {
 } from "./design";
 import { SCREENS } from "./computer";
 import { toOptions } from "../toOptions";
-import { type ImageId } from "../print/imagery";
+import { BRUTAL_IMAGES } from "./images";
 import { TextFields } from "../TextFields";
 import { type BrutalFont } from "./type";
 
-const IMAGES: { value: ImageId; label: string }[] = [
-  { value: "skull", label: "Caveira" },
-  { value: "tower", label: "Prédio" },
-  { value: "eye", label: "Olho" },
-  { value: "flower", label: "Flor" },
-  { value: "chain", label: "Corrente" },
-  { value: "peaks", label: "Montanha" },
-];
+const IMAGES = toOptions(BRUTAL_IMAGES);
 
 const SCREEN_OPTIONS = toOptions(SCREENS);
 
@@ -286,14 +279,17 @@ export function BrutalArt({ generator, onMessage }: PanelProps) {
 
 /** Icones que cada composicao mostra. */
 const ICON_FIELDS: Record<CompositionId, string[]> = {
-  monolito: ["icons.0"],
-  poster: ["icons.0"],
-  grade: ["icons.0", "icons.1"],
+  monolito: [],
+  poster: [],
+  grade: [],
   tela: ["icons.0"],
   eco: [],
   torre: ["icons.0"],
   alerta: ["icons"],
 };
+
+/** So quando a pessoa tira a assinatura. */
+const USES_SEAL: CompositionId[] = ["poster", "eco"];
 
 export function BrutalText({ generator }: { generator: GeneratorController }) {
   const { design, patch, togglePin } = generator.getStyle("brutal");
@@ -331,7 +327,7 @@ export function BrutalText({ generator }: { generator: GeneratorController }) {
               : [
                   "brand",
                   "note",
-                  ...(design.composition === "tela" ? [] : ["seal"]),
+                  ...(USES_SEAL.includes(design.composition) ? ["seal"] : []),
                   ...ICON_FIELDS[design.composition],
                 ]
           }

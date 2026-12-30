@@ -36,7 +36,7 @@ Styles live in groups. Asking for a group by name ("streetwear", "retrô") bring
 
 #### Neo-brutalism
 
-Seven compositions with heavy typography, halftone images and solid color blocks. In one of them an old computer complains in half script, half heavy letters, with a face on its screen; it can also show one of the images or your own photo.
+Seven compositions with heavy typography, solid color blocks and one large halftone figure that often breaks out of its frame and over the title: a marble head, an eye, a skull, praying hands, a steel chain or a concrete tower. The small text is a fact about the figure. In one of them an old computer complains in half script, half heavy letters, with a face on its screen; it can also show one of the images or your own photo.
 
 ![Neo-brutalism designs on shirts](docs/neo-brutalism.jpg)
 
@@ -214,6 +214,7 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Glitch marble heads, public domain (CC0) from The Cleveland Museum of Art: [*Portrait Head of a Noble or Official*](https://clevelandart.org/art/1952.260) and [*Idealized Head*](https://clevelandart.org/art/1924.125)
 - Glitch skull: [photo](https://commons.wikimedia.org/wiki/File:CRANE_sec.jpg) by Michel Royon, public domain (CC0)
 - Glitch heart: [photo of an anatomical model](https://commons.wikimedia.org/wiki/File:Heart_frontally_PDA.jpg), public domain
+- Neo-brutalism marble heads, heart and hands: the same sources as the glitch and engraving figures; chain and tower are 3D models computed by `scripts/make-brutal.py`
 - Glitch car, hands and girls: the 80s sports car, the engraving hands and the gothic girls above. All figures prepared with `scripts/make-glitch.py`
 - Glitch outlines: Dela Gothic One, Goldman and Silkscreen (SIL OFL 1.1)
 - 80s outlines: Knewave, Racing Sans One and Monoton (SIL OFL 1.1)

@@ -1,4 +1,4 @@
-import { type ImageId } from "./print/imagery";
+import { type BrutalImage } from "./brutal/images";
 
 /** Palavras que levam a cada escolha; a primeira que aparecer vence. */
 export type Vocabulary<T extends string = string> = readonly (readonly [
@@ -22,20 +22,10 @@ export function onlyAsked<T extends Record<string, unknown>>(choices: T) {
   ) as { [K in keyof T]?: NonNullable<T[K]> };
 }
 
-export const IMAGES: Vocabulary<ImageId> = [
+export const IMAGES: Vocabulary<BrutalImage> = [
   ["skull", /\b(caveiras?|cranios?|esqueletos?)\b/],
   ["tower", /\b(predios?|torres?|cidades?|concreto|arquitetura|edificios?|urban[oa]s?)\b/],
   ["eye", /\b(olhos?|olhar|visao)\b/],
   ["flower", /\b(flor(es)?|dalias?|floral)\b/],
   ["chain", /\b(correntes?|elos?)\b/],
-  ["peaks", /\b(montanhas?|picos?|serras?|lua)\b/],
 ];
-
-export const IMAGE_LABELS: Record<ImageId, string> = {
-  skull: "Caveira",
-  tower: "Prédio",
-  eye: "Olho",
-  flower: "Flor",
-  chain: "Corrente",
-  peaks: "Montanha",
-};

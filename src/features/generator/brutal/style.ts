@@ -9,26 +9,26 @@ import {
   text,
 } from "../revive";
 import { ICON_IDS } from "../print/icons";
-import { IMAGE_IDS } from "../print/imagery";
 import { TREATMENTS, type Treatment } from "../print/tone";
 import { type StyleModule } from "../styleModule";
 import {
   find,
-  IMAGE_LABELS,
   labelOf,
   onlyAsked,
   type Vocabulary,
 } from "../vocabulary";
 import {
   BACKDROPS,
+  COMPOSITION_ROTATION,
   COMPOSITIONS,
   DEFAULT_ICONS,
   DEFAULT_TEXTS,
   getCutPhoto,
   getPalette,
+  hasFace,
+  isWeakPair,
   needsCutout,
   PALETTES,
-  isWeakPair,
   pickCopy,
   pickDesign,
   PIN_KEYS,
@@ -38,6 +38,12 @@ import {
   type CompositionId,
 } from "./design";
 import { SCREENS } from "./computer";
+import {
+  BRUTAL_IMAGES,
+  getImageFile,
+  IMAGE_ROTATION,
+  type BrutalImage,
+} from "./images";
 import { renderBrutal } from "./renderBrutal";
 import { BRUTAL_FONTS } from "./type";
 
@@ -70,6 +76,14 @@ export const TREATMENT_WORDS: Vocabulary<Treatment> = [
   ["lines", /\b(linhas|listras)\b/],
   ["pixels", /\b(xerox|pixels?|pixelad[oa])\b/],
   ["none", /\bsem (efeito|reticula|filtro|pontos)\b/],
+];
+
+/** Figuras que outros estilos tambem tem: sozinhas nao escolhem este. */
+const FIGURE_WORDS: Vocabulary<BrutalImage> = [
+  ["goddess", /\b(deusas?|musas?)\b/],
+  ["verus", /\b(estatuas?|esculturas?|bustos?|marmore|greg[oa]s?|roman[oa]s?|imperador(es)?)\b/],
+  ["heart", /\b(coracao|coracoes)\b/],
+  ["hands", /\b(maos?|oracao|orando|rezando|orar|rezar)\b/],
 ];
 
 const TREATMENT_LABELS: Record<Treatment, string> = {
@@ -126,7 +140,7 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
         oneOf(icons[i], [...ICON_IDS, "none" as const], icon),
       ),
       composition: oneOf(raw.composition, ids(COMPOSITIONS), base.composition),
-      image: oneOf(raw.image, IMAGE_IDS, base.image),
+      image: oneOf(raw.image, ids(BRUTAL_IMAGES), base.image),
       // Arte salva antes das caras mostrava a imagem.
       screen: oneOf(raw.screen, ids(SCREENS), raw.image ? "image" : base.screen),
       photoId: revivePhotoId(raw.photoId),
@@ -145,7 +159,8 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
     };
   },
 
-  getPhotoId: (design) => design.photoId,
+  getPhotoId: (design) =>
+    design.photoId ?? (hasFace(design) ? null : getImageFile(design.image)),
   getCutouts: (design) => {
     const photo = needsCutout(design) ? getCutPhoto(design) : null;
     return photo && [photo];
@@ -159,10 +174,11 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
 
   prompt: {
     colors: COLOR_WORDS,
-    words: [COMPOSITION_WORDS, TREATMENT_WORDS],
+    words: [COMPOSITION_WORDS, TREATMENT_WORDS, FIGURE_WORDS],
     titleField: "title",
     phraseField: "phrase",
-    read: (request, { image }) => {
+    read: (request, context) => {
+      const image = context.image ?? find(request, FIGURE_WORDS);
       const composition = find(request, COMPOSITION_WORDS);
       const treatment = find(request, TREATMENT_WORDS);
       const wantsMissingColor =
@@ -176,7 +192,7 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
           ...(treatment ? ["treatment"] : []),
         ],
         labels: [
-          image && IMAGE_LABELS[image],
+          labelOf(BRUTAL_IMAGES, image),
           treatment && TREATMENT_LABELS[treatment],
           labelOf(COMPOSITIONS, composition),
         ],
@@ -198,17 +214,20 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
         : base;
       const design: BrutalDesign = {
         ...start,
-        composition: at(COMPOSITIONS).id,
+        composition: at(COMPOSITION_ROTATION),
+        image: at(IMAGE_ROTATION),
         palette: color ?? at(standOut(PALETTES)).id,
         ...choices,
         ...(choices.image ? { screen: "image" } : {}),
         pinned: revivePins(pins, PIN_KEYS),
       };
       if (design.photoId === null && isWeakPair(design.composition, design.image)) {
-        if (choices.image && !choices.composition) design.composition = "poster";
-        else if (!choices.image) design.image = "skull";
+        if (choices.image && !choices.composition) design.composition = "eco";
+        else if (!choices.image) design.image = "goddess";
       }
-      return title ? design : { ...design, ...pickCopy(design, seed) };
+      const copy = pickCopy(design, seed);
+      // O texto pequeno fala da figura, mesmo com o titulo da pessoa.
+      return title ? { ...design, note: copy.note } : { ...design, ...copy };
     },
   },
 };

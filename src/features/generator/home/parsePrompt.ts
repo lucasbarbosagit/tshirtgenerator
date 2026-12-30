@@ -1,4 +1,4 @@
-import { type ImageId } from "../print/imagery";
+import { type BrutalImage } from "../brutal/images";
 import { COMPOSITION_WORDS, TREATMENT_WORDS } from "../brutal/style";
 import { PLACEMENTS, type Placement } from "../presets";
 import { SCENE_WORDS } from "../retro/style";
@@ -135,7 +135,7 @@ function findPlacement(text: string): Placement | null {
 /** Estilo citado pelo nome vence; depois o grupo; senao, o assunto do pedido. */
 function findStyle(
   text: string,
-  image: ImageId | null,
+  image: BrutalImage | null,
   hasTitle: boolean,
 ): StyleId | StyleGroup {
   const named = find(text, STYLE_NAMES);

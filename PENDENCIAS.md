@@ -38,6 +38,7 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 - [ ] Refinar estilo por estilo com folhas numeradas de sorteios reais, que o Lucas marca pelo número. Neo-brutalismo e Anos 70 passaram por isso em 28/12/2026; gótico e Gravura em 29/12/2026; faltam Só texto e bootleg.
 - [ ] Anos 70: Pista, Raios e as paisagens novas entraram em 28/12/2026; falta a opinião dele.
 - [ ] Anos 80: Triângulo e Noite neon entraram em 28/12/2026; falta a opinião dele. Depois: Objetos (fita, rádio) e Cartão-postal.
+- [ ] Neo-brutalismo: figuras novas (deusa, mãos, corrente e prédio refeitos), figura saindo do quadro e menos enfeite em 30/12/2026. Coração e estátua romana rejeitados (só por pedido); prédio "mais ou menos", ele vai ver no site.
 - [ ] Poucas fontes, bem escolhidas, para cada estilo.
 
 ## Antes de vender

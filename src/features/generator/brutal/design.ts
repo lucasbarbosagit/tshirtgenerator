@@ -1,7 +1,7 @@
 import { createRandom } from "../random";
 import { findPalette } from "../customColor";
 import { type PartEdit } from "../types";
-import { IMAGE_IDS, type ImageId } from "../print/imagery";
+import { IMAGE_ROTATION, isWholeOnly, type BrutalImage } from "./images";
 import { type IconId } from "../print/icons";
 import { SCREENS as DOT_SCREENS, type Treatment } from "../print/tone";
 import { type BootPhoto } from "../bootleg/design";
@@ -18,6 +18,22 @@ export const COMPOSITIONS = [
   { id: "alerta", label: "Alerta" },
 ] as const;
 export type CompositionId = (typeof COMPOSITIONS)[number]["id"];
+
+/**
+ * O que o sorteio usa. O Lucas prefere Grade, Monolito e Poster, que saem mais;
+ * Vertical e Alerta deixam a figura pequena e so saem para quem pedir.
+ */
+export const COMPOSITION_ROTATION: readonly CompositionId[] = [
+  "monolito",
+  "grade",
+  "poster",
+  "tela",
+  "monolito",
+  "poster",
+  "grade",
+  "eco",
+  "tela",
+];
 
 export interface Palette {
   id: string;
@@ -94,7 +110,7 @@ export interface BrutalDesign {
   /** Icones da arte, na ordem em que aparecem. */
   icons: (IconId | "none")[];
   composition: CompositionId;
-  image: ImageId;
+  image: BrutalImage;
   /** Cara do computador, ou a imagem dentro da tela dele. */
   screen: ScreenId;
   /** Foto enviada; quando existe, substitui a imagem do gerador. */
@@ -125,10 +141,29 @@ interface Copy {
 // Textos presos ao que a imagem mostra: fatos, avisos e expressoes que existem.
 // O titulo e lido sozinho: nome de lugar que parece outra coisa fica de fora
 // ("Dedo de Deus" soava gospel). Evitar frase de efeito: "o caminho aparece andando" nao diz nada a ninguem.
-const COPY: Record<ImageId, Copy[]> = {
+const COPY: Record<BrutalImage, Copy[]> = {
+  verus: [
+    { title: "Persona", phrase: "Máscara, em latim" },
+    { title: "Império", phrase: "Caiu no ano 476" },
+    { title: "Roma", phrase: "Não foi feita em um dia" },
+    { title: "Museu", phrase: "Fechado às segundas" },
+  ],
+  goddess: [
+    { title: "Mármore", phrase: "Favor não tocar na obra" },
+    { title: "Musa", phrase: "Eram nove irmãs" },
+    { title: "Clássica", phrase: "Acervo permanente" },
+  ],
+  heart: [
+    { title: "Coração", phrase: "Do tamanho de um punho fechado" },
+    { title: "Arritmia", phrase: "Fora do compasso" },
+    { title: "Taquicardia", phrase: "Acima de 100 por minuto" },
+  ],
+  hands: [
+    { title: "Amém", phrase: "Assim seja" },
+    { title: "Vigília", phrase: "Até o sol nascer" },
+  ],
   skull: [
     { title: "Memento mori", phrase: "Lembra que vai morrer" },
-    { title: "206 ossos", phrase: "Conferidos um por um" },
     { title: "Finados", phrase: "2 de novembro, feriado nacional" },
     { title: "Osso", phrase: "Cálcio, fósforo e teimosia" },
   ],
@@ -154,11 +189,19 @@ const COPY: Record<ImageId, Copy[]> = {
     { title: "Carga máxima", phrase: "Não ultrapasse 750 kg" },
     { title: "Cadeado", phrase: "Perdi a chave em 2009" },
   ],
-  peaks: [
-    { title: "Serra", phrase: "Neblina e curva nos próximos 8 km" },
-    { title: "Pico da Neblina", phrase: "Amazonas, 2.995 m" },
-    { title: "Altitude", phrase: "Ar rarefeito acima de 2.500 m" },
-  ],
+};
+
+// Texto pequeno: um fato sobre a figura.
+const NOTES: Record<BrutalImage, string> = {
+  verus: "Os romanos pintavam suas estátuas. O branco veio com o tempo.",
+  goddess: "Em estátua antiga, o nariz costuma ser o primeiro a quebrar.",
+  heart: "Bate cerca de cem mil vezes por dia.",
+  hands: "Albrecht Dürer, 1508. Pincel sobre papel azul.",
+  chain: "Uma corrente é tão forte quanto o elo mais fraco.",
+  tower: "Concreto aparente, em francês béton brut. Daí vem brutalismo.",
+  skull: "O crânio adulto tem 22 ossos. Só a mandíbula se mexe.",
+  eye: "Uma pessoa pisca umas quinze vezes por minuto.",
+  flower: "A dália é um buquê: cada pétala de fora é uma flor inteira.",
 };
 
 // O computador reclama: a ultima palavra de cada frase sai em letra pesada, e
@@ -205,13 +248,23 @@ export const hasFace = ({
 type Subjects = Pick<BrutalDesign, "composition" | "screen" | "photoId" | "image">;
 
 /** Texto que combina com a arte; a mesma seed da sempre o mesmo. */
-export function pickCopy(subject: Subjects, seed: number): Copy {
+export function pickCopy(
+  subject: Subjects,
+  seed: number,
+): Copy & { note: string } {
   const options =
     subject.screen !== "image" && hasFace(subject)
       ? FACE_COPY[subject.screen]
       : COPY[subject.image];
-  return options[seed % options.length];
+  return {
+    ...options[seed % options.length],
+    note: hasFace(subject) ? DEFAULT_TEXTS.note : NOTES[subject.image],
+  };
 }
+
+const NOTE_LIST = Object.values(NOTES);
+const isSuggestedNote = (note: string) =>
+  note === DEFAULT_TEXTS.note || NOTE_LIST.includes(note);
 
 /** Parte da frase em letra cursiva e parte em letra pesada. */
 export function splitVoice(text: string): [string, string] {
@@ -247,6 +300,7 @@ export function followArt(
     phrase: all.some((copy) => copy.phrase === current.phrase)
       ? next.phrase
       : current.phrase,
+    note: isSuggestedNote(current.note) ? next.note : current.note,
   };
 }
 
@@ -271,9 +325,9 @@ const LONG_TITLE = 11;
 /** Letra larga da a forca que o computador pede. */
 const COMPUTER_FONT: BrutalFont = "archivo";
 
-/** Solto e pequeno no Alerta, o predio perde a forma. */
-export const isWeakPair = (composition: CompositionId, image: ImageId) =>
-  composition === "alerta" && image === "tower";
+/** A Grade corta a figura em quadros. */
+export const isWeakPair = (composition: CompositionId, image: BrutalImage) =>
+  composition === "grade" && isWholeOnly(image);
 
 /** Escolhe uma combinacao coerente; a mesma seed da sempre o mesmo resultado. */
 export function pickDesign(seed: number, current?: BrutalDesign): BrutalDesign {
@@ -284,8 +338,8 @@ export function pickDesign(seed: number, current?: BrutalDesign): BrutalDesign {
   const keep = (key: PinKey) => current !== undefined && pinned.includes(key);
 
   // Todos os sorteios acontecem sempre, para fixar um item nao mudar os outros.
-  const randomComposition = pick(COMPOSITIONS).id;
-  const randomImage = pick(IMAGE_IDS);
+  const randomComposition = pick(COMPOSITION_ROTATION);
+  const randomImage = pick(IMAGE_ROTATION);
   const palette = pick(PALETTES).id;
   const anyFont = pick(BRUTAL_FONTS);
   const treatment = pick([...DOT_SCREENS, "dots"] as const);
@@ -296,9 +350,9 @@ export function pickDesign(seed: number, current?: BrutalDesign): BrutalDesign {
   const photoId = current?.photoId ?? null;
   const isWeak = photoId === null && isWeakPair(drawn, wished);
   // Muda o que a pessoa nao fixou; se fixou os dois, vale a escolha dela.
-  const image = isWeak && !keep("image") ? "skull" : wished;
+  const image = isWeak && !keep("image") ? "goddess" : wished;
   const composition =
-    isWeak && keep("image") && !keep("composition") ? "poster" : drawn;
+    isWeak && keep("image") && !keep("composition") ? "eco" : drawn;
   // Quem fixou a imagem quer ve-la na tela tambem.
   const screen = keep("image") && current ? current.screen : pickFace(seed);
   const copy = pickCopy({ composition, screen, photoId, image }, seed);
@@ -310,7 +364,7 @@ export function pickDesign(seed: number, current?: BrutalDesign): BrutalDesign {
   return {
     title,
     phrase: keep("text") && current ? current.phrase : copy.phrase,
-    note: current?.note ?? DEFAULT_TEXTS.note,
+    note: current && !isSuggestedNote(current.note) ? current.note : copy.note,
     seal: current?.seal ?? DEFAULT_TEXTS.seal,
     labels: current?.labels ?? DEFAULT_TEXTS.labels,
     icons: current?.icons ?? DEFAULT_ICONS,

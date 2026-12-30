@@ -11,17 +11,16 @@ import { type CutoutImage } from "../bootleg/renderBootleg";
 import { getContrast } from "../customColor";
 import { drawIcon } from "../print/icons";
 import { drawPair, warpedGrid } from "../print/graphics";
-import { getImage, getLooseImage } from "../print/imagery";
 import { LETTERS } from "../letters";
 import { drawText, inkWidth, setText } from "../letters/setText";
 import { drawComputer, drawFace, type FaceId } from "./computer";
+import { fitCutout, getFocus, getFramed, getLoose, isWholeOnly } from "./images";
 import {
   barcode,
   block,
   checker,
   frame,
   hazard,
-  plusRow,
   rule,
   tag,
 } from "./marks";
@@ -38,7 +37,6 @@ import {
   fitText,
   lineOfHeight,
   micro,
-  microBlock,
   microWidth,
   wrapMicro,
   type TypeStyle,
@@ -59,6 +57,8 @@ export interface BrutalInput {
 
 interface Kit {
   title: string;
+  /** Linhas que o titulo pode ter: palavra curta sozinha sairia enorme. */
+  titleLines: number;
   phrase: string;
   /** Titulo e frase como a pessoa escreveu, para a letra manuscrita. */
   titleText: string;
@@ -79,19 +79,19 @@ interface Kit {
     rect: Rect,
     color: string,
     ink: "light" | "dark",
-    options?: { extraZoom?: number; shiftY?: number; shape?: CutShape; pitch?: number },
+    options?: { extraZoom?: number; shape?: CutShape; pitch?: number },
   ) => string;
   cutout: (rect: Rect, color: string, shape?: CutShape) => string;
+  /** Figura inteira em duas tintas, com a clara cobrindo o que esta atras. */
+  figure: (rect: Rect) => string;
   /** Foto com fundo, que ocupa o quadro inteiro. */
   isPhoto: boolean;
   /** Foto da pessoa, ja sem fundo. */
   isCutout: boolean;
-  /** Enquadramento da imagem em quadro deitado: a montanha sobe e fecha. */
-  closeUp: { extraZoom?: number; shiftY?: number };
+  /** Figura que comeca no canto de cima, e nao no meio. */
+  isCornered: boolean;
   /** Desenho deitado, que pede a largura toda. */
   isWide: boolean;
-  /** Desenho fino, que precisa de fundo. */
-  isThin: boolean;
   /** Variacao sorteada pela seed: 0 ou 1. */
   flip: boolean;
   /** Cor clara demais para ficar solta no tecido branco. */
@@ -108,48 +108,66 @@ interface Kit {
 
 function monolito(k: Kit) {
   const { colors: c } = k;
-  const titleRect = { x: 18, y: 16, w: 364, h: 160 };
-  const title = fitText(k.title, 2, titleRect, k.type(c.light), {
+  // A figura solta invade o titulo; no quadro cheio ela aparece de perto.
+  const isLoose = !k.isPhoto && !k.flip;
+  const titleRect = { x: 18, y: 16, w: 364, h: isLoose ? 128 : 160 };
+  const title = fitText(k.title, k.titleLines, titleRect, k.type(c.light), {
     maxTall: 1.7,
   });
   k.add("title", "Título", { ...titleRect, h: title.height }, title.markup, ["title"]);
 
   const top = titleRect.y + title.height + 12;
-  const imageRect = { x: 18, y: top, w: 364, h: 402 - top };
-  // Desenho fino solto no tecido fica fraco: a corrente pede o bloco de cor.
-  const onColor = k.flip || k.isThin;
-  k.add(
-    "image",
-    "Imagem",
-    imageRect,
-    onColor
-      ? k.accentBlock(imageRect) + k.imageOnAccent(imageRect, k.closeUp)
-      : k.image(imageRect, c.light, "light", k.closeUp),
-  );
+  const imageRect = { x: 18, y: top, w: 364, h: 412 - top };
+  if (isLoose) {
+    k.add("block", "Bloco de cor", imageRect, block(imageRect.x, imageRect.y, imageRect.w, imageRect.h, c.accent));
+    const rise = 12 + Math.min(34, title.height * 0.3);
+    const figureRect = { ...imageRect, y: top - rise, h: imageRect.h + rise };
+    k.add("image", "Imagem", figureRect, k.figure(figureRect));
+  } else {
+    k.add(
+      "image",
+      "Imagem",
+      imageRect,
+      k.flip
+        ? k.accentBlock(imageRect) + k.imageOnAccent(imageRect)
+        : k.image(imageRect, c.light, "light"),
+    );
+  }
 
-  const bar = { x: 18, y: 374, w: 262, h: 38 };
+  const bar = { x: 18, y: 384, w: 262, h: 38 };
+  const isLightBar = k.flip || isLoose;
   k.addPhrase(
     bar,
-    block(bar.x, bar.y, bar.w, bar.h, onColor ? c.light : c.accent) +
+    block(bar.x, bar.y, bar.w, bar.h, isLightBar ? c.light : c.accent) +
       fitBlock(
         [k.phrase],
         { x: bar.x + 10, y: bar.y + 11, w: bar.w - 20, h: 16 },
-        k.type(onColor ? c.dark : k.onAccent, { font: "archivo" }),
+        k.type(isLightBar ? c.dark : k.onAccent, { font: "archivo" }),
         { maxTall: 1.4 },
       ).markup,
   );
+  footer(k, 18, 434);
+}
 
-  k.add("barcode", "Código de barras", { x: 18, y: 424, w: 96, h: 28 }, barcode(18, 424, 96, 28, c.light, k.code));
-  k.add("code", "Número", { x: 18, y: 455, w: 60, h: 10 }, micro(`Nº ${k.code}`, 18, 463, 8, c.light));
-  k.add("note", "Texto pequeno", { x: 128, y: 422, w: 140, h: 42 }, microBlock(k.note, { x: 128, y: 422, w: 140, h: 42 }, 7, c.light), ["note"]);
-  k.add("icon", "Ícone", { x: 282, y: 424, w: 36, h: 36 }, k.icon(0, 300, 442, 18, k.isPale ? c.light : c.accent), ["icons.0"]);
-  k.add("brand", "Assinatura", { x: 326, y: 434, w: 56, h: 22 }, lineOfHeight(k.brand, 382, 453, 15, 56, k.type(c.light), "end"), ["brand"]);
+/** Texto pequeno em ate tres linhas parecidas. */
+const noteLines = (text: string, x: number, y: number, w: number, size: number, fill: string) =>
+  balanceNote(text, w, size, 3)
+    .map((line, i) => micro(line, x, y + size + i * size * 1.35, size, fill))
+    .join("");
+
+/** Rodape curto: o fato sobre a figura de um lado, a assinatura do outro. */
+function footer(k: Kit, x: number, y: number) {
+  const { light } = k.colors;
+  const right = 400 - x;
+  k.add("note", "Texto pequeno", { x, y, w: 212, h: 32 }, noteLines(k.note, x, y, 212, 7.6, light), ["note"]);
+  k.add("brand", "Assinatura", { x: right - 100, y, w: 100, h: 17 }, lineOfHeight(k.brand, right, y + 16, 15, 100, k.type(light), "end"), ["brand"]);
+  k.add("code", "Número", { x: right - 60, y: y + 20, w: 60, h: 10 }, micro(`Nº ${k.code}`, right, y + 28, 8, light, "end"));
 }
 
 function poster(k: Kit) {
   const { colors: c } = k;
   const paper = { x: 36, y: 14, w: 328, h: 452 };
-  const lines = balanceLines(k.title, 2);
+  const lines = balanceLines(k.title, k.titleLines);
   const titleRect = {
     x: paper.x + 12,
     y: lines.length > 1 ? 336 : 366,
@@ -159,22 +177,26 @@ function poster(k: Kit) {
   const title = fitBlock(lines, titleRect, k.type(c.dark), { maxFlat: 0.45 });
   // Sem frase, a imagem ocupa a lateral tambem.
   const imageRect = { x: 48, y: 46, w: k.phrase ? 244 : 304, h: titleRect.y - 58 };
+  // Solta, a figura passa por cima da moldura e o papel aparece nos claros.
+  const isLoose = !k.isPhoto && !k.flip && !k.isWide;
+  // As maos comecam no canto, em cima do numero: ficam dentro da moldura.
+  const rise = isLoose && !k.isCornered ? 24 : 0;
+  const figureRect = { x: imageRect.x, y: imageRect.y - rise, w: imageRect.w, h: imageRect.h + rise };
 
   k.add("paper", "Papel", paper, block(paper.x, paper.y, paper.w, paper.h, c.light));
+  k.add("code", "Número", { x: 48, y: 24, w: 80, h: 14 }, micro(`Nº ${k.code}`, 48, 35, 10, c.dark));
+  k.add("brand", "Assinatura", { x: 252, y: 24, w: 100, h: 14 }, micro(k.brand || k.seal, 352, 35, 10, c.dark, "end"), k.brand ? ["brand"] : ["seal", "brand"]);
+  const border = frame(imageRect.x, imageRect.y, imageRect.w, imageRect.h, c.dark, 2);
+  const base =
+    c.accent === c.light
+      ? ""
+      : block(imageRect.x, imageRect.y, imageRect.w, imageRect.h, c.accent);
   k.add(
     "image",
     "Imagem",
-    imageRect,
-      (c.accent === c.light
-        ? ""
-        : block(imageRect.x, imageRect.y, imageRect.w, imageRect.h, c.accent)) +
-      k.imageOnAccent(imageRect) +
-      frame(imageRect.x, imageRect.y, imageRect.w, imageRect.h, c.dark, 2),
+    figureRect,
+    isLoose ? base + border + k.figure(figureRect) : base + k.imageOnAccent(imageRect) + border,
   );
-
-  k.add("code", "Número", { x: 48, y: 24, w: 80, h: 14 }, micro(`Nº ${k.code}`, 48, 35, 10, c.dark));
-  k.add("brand", "Assinatura", { x: 192, y: 24, w: 100, h: 14 }, micro(k.brand || k.seal, 292, 35, 10, c.dark, "end"), k.brand ? ["brand"] : ["seal", "brand"]);
-  k.add("icon", "Ícone", { x: 318, y: 22, w: 20, h: 20 }, k.icon(0, 328, 32, 9, c.dark), ["icons.0"]);
 
   // Coluna lateral: frase na vertical, como lombada de revista.
   const spine = { x: 300, y: 46, w: 52, h: imageRect.h };
@@ -201,42 +223,37 @@ function poster(k: Kit) {
   );
   const footH = 456 - footY;
   k.add("rule", "Fio", { x: 48, y: footY - 2, w: 304, h: 4 }, rule(48, footY, 352, footY, c.dark, 2.5));
-  k.add("note", "Texto pequeno", { x: 48, y: footY + 5, w: 184, h: footH - 3 }, microBlock(k.note, { x: 48, y: footY + 5, w: 184, h: footH }, 6.6, c.dark), ["note"]);
+  k.add("note", "Texto pequeno", { x: 48, y: footY + 5, w: 184, h: footH - 3 }, noteLines(k.note, 48, footY + 5, 190, 6.6, c.dark), ["note"]);
   k.add("barcode", "Código de barras", { x: 250, y: footY + 8, w: 102, h: Math.min(24, 452 - footY) }, barcode(250, footY + 8, 102, Math.min(24, 452 - footY), c.dark, k.code));
 }
 
 function grade(k: Kit) {
   const { colors: c } = k;
   const lines = balanceLines(k.title, 1);
-  const titleRect = { x: 24, y: 16, w: 352, h: 70 };
+  const titleRect = { x: 24, y: 16, w: 352, h: 84 };
   const title = fitBlock(lines, titleRect, k.type(c.light), { maxTall: 1.6 });
   k.add("title", "Título", { ...titleRect, h: title.height }, title.markup, ["title"]);
 
-  const phraseY = titleRect.y + title.height + 8;
-  k.addPhrase(
-    { x: 24, y: phraseY, w: 352, h: 16 },
-    micro(k.phrase.toUpperCase(), 24, phraseY + 11, Math.min(10.5, 340 / (Math.max(1, k.phrase.length) * 0.612)), c.light),
-  );
-
-  const top = k.phrase ? phraseY + 24 : phraseY + 4;
+  const top = titleRect.y + title.height + 12;
   const gap = 7;
   const cols = 3;
   const rows = 3;
-  const cellW = (352 - gap * (cols - 1)) / cols;
-  const cellH = (432 - top - gap * (rows - 1)) / rows;
-  const area = { x: 24, y: top, w: 352, h: 432 - top };
-  // Duas celulas viram blocos graficos; as outras formam a imagem inteira.
-  const solid = k.flip ? [2, 6] : [0, 8];
-  const tiles: { x: number; y: number; first: boolean }[] = [];
+  const area = { x: 24, y: top, w: 352, h: 426 - top };
+  const cellW = (area.w - gap * (cols - 1)) / cols;
+  const cellH = (area.h - gap * (rows - 1)) / rows;
+  const cell = (index: number): Rect => ({
+    x: area.x + (index % cols) * (cellW + gap),
+    y: area.y + Math.floor(index / cols) * (cellH + gap),
+    w: cellW,
+    h: cellH,
+  });
+  // Um quadro mostra o detalhe na cor e outro leva a frase; o resto e a imagem.
+  const [detailAt, phraseAt] = k.flip ? [2, 6] : [0, 8];
   let clip = "";
   for (let i = 0; i < cols * rows; i += 1) {
-    const x = area.x + (i % cols) * (cellW + gap);
-    const y = area.y + Math.floor(i / cols) * (cellH + gap);
-    if (!solid.includes(i)) {
-      clip += block(x, y, cellW, cellH, "#fff");
-      continue;
-    }
-    tiles.push({ x, y, first: i === solid[0] });
+    if (i === detailAt || (i === phraseAt && k.phrase)) continue;
+    const { x, y, w, h } = cell(i);
+    clip += block(x, y, w, h, "#fff");
   }
   const clipId = `grade${k.code}`;
   k.add(
@@ -246,24 +263,28 @@ function grade(k: Kit) {
     `<defs><clipPath id="${clipId}">${clip}</clipPath></defs>` +
       `<g clip-path="url(#${clipId})">${
         k.isPhoto ? "" : block(area.x, area.y, area.w, area.h, c.light)
-      }${k.isPhoto ? k.image(area, c.light, "light") : k.image(area, c.dark, "dark", k.closeUp)}</g>`,
+      }${k.isPhoto ? k.image(area, c.light, "light") : k.image(area, c.dark, "dark")}</g>`,
   );
-  tiles.forEach(({ x, y, first }, i) =>
-    k.add(
-      `tile${i}`,
-      `Quadro ${i + 1}`,
-      { x, y, w: cellW, h: cellH },
-      block(x, y, cellW, cellH, first ? c.accent : c.light) +
-        k.icon(i, x + cellW / 2, y + cellH / 2, Math.min(cellW, cellH) * 0.36, first ? k.onAccent : c.dark),
-      [`icons.${i}`],
-    ),
+  const detail = cell(detailAt);
+  k.add(
+    "tile0",
+    "Detalhe da imagem",
+    detail,
+    // Em uma cor so, o detalhe se separa por sair invertido.
+    c.accent === c.light && !k.isPhoto
+      ? k.image(detail, c.light, "light", { extraZoom: 1.7 }) +
+          frame(detail.x + 1, detail.y + 1, detail.w - 2, detail.h - 2, c.light, 2)
+      : k.accentBlock(detail) + k.imageOnAccent(detail, { extraZoom: 1.7 }),
   );
-
-  k.add("barcode", "Código de barras", { x: 24, y: 443, w: 80, h: 20 }, barcode(24, 443, 80, 20, c.light, k.code));
-  k.add("code", "Número", { x: 114, y: 444, w: 50, h: 9 }, micro(`Nº ${k.code}`, 114, 451, 8, c.light));
-  k.add("seal", "Selo", { x: 114, y: 455, w: 80, h: 9 }, micro(k.seal, 114, 462, 8, c.light), ["seal"]);
-  k.add("marks", "Cruzetas", { x: 207, y: 448, w: 62, h: 10 }, plusRow(212, 453, 5, 13, c.accent));
-  k.add("brand", "Assinatura", { x: 286, y: 442, w: 90, h: 22 }, lineOfHeight(k.brand, 376, 462, 17, 90, k.type(c.light), "end"), ["brand"]);
+  const note = cell(phraseAt);
+  const inner = { x: note.x + 9, y: note.y + 9, w: note.w - 18, h: note.h - 18 };
+  const phrase = fitText(k.phrase, 4, inner, k.type(c.dark, { font: "archivo" }), { gap: 4, maxTall: 1.5, maxFlat: 0.6 });
+  k.addPhrase(
+    note,
+    block(note.x, note.y, note.w, note.h, c.light) +
+      `<g transform="translate(0,${((inner.h - phrase.height) / 2).toFixed(2)})">${phrase.markup}</g>`,
+  );
+  footer(k, 24, 436);
 }
 
 /**
@@ -391,8 +412,8 @@ const cutOut = (id: string, markup: string, halo: string) =>
     : markup;
 
 /** Linhas parecidas, sem palavra sozinha na ultima. */
-function balanceNote(text: string, width: number, size: number) {
-  let lines = wrapMicro(text, width, size).slice(0, 2);
+function balanceNote(text: string, width: number, size: number, max = 2) {
+  let lines = wrapMicro(text, width, size).slice(0, max);
   for (let w = width - 10; w > 120; w -= 10) {
     const next = wrapMicro(text, w, size);
     if (next.length > lines.length) break;
@@ -431,7 +452,9 @@ function eco(k: Kit) {
   const floor = top + (rows - 1) * (rowH + gap);
   const imageRect = k.isWide
     ? { x: 22, y: 64, w: 356, h: 304 }
-    : { x: 62, y: 64, w: 276, h: k.isCutout ? floor - 64 : 304 };
+    : k.isPhoto
+      ? { x: 62, y: 64, w: 276, h: 304 }
+      : { x: 40, y: 50, w: 320, h: floor + (k.isCutout ? 0 : 22) - 50 };
   const shape: CutShape = k.isPhoto ? "circle" : "rect";
   k.add(
     "image",
@@ -463,7 +486,7 @@ function torre(k: Kit) {
   const isShort = k.title.length <= 6;
   const title = fitText(
     k.title,
-    isShort ? 1 : 2,
+    isShort ? 1 : k.titleLines,
     { x: 0, y: 0, w: column.h, h: column.w },
     k.type(c.light, isShort ? { font: "archivo" } : {}),
     { gap: 6, maxTall: 1.5, maxFlat: isShort ? 0.4 : 0.5 },
@@ -541,11 +564,11 @@ function alerta(k: Kit) {
     { x: 18, y: 16, w: 364, h: 18 },
     hazard(18, 16, 364, 18, c.accent, 20),
   );
-  const lines = balanceLines(k.title, 2);
+  const lines = balanceLines(k.title, k.titleLines);
   const panel = { x: 18, y: 42, w: 364, h: lines.length > 1 ? 156 : 122 };
   const title = fitText(
     k.title,
-    2,
+    k.titleLines,
     { x: 32, y: panel.y + 14, w: 336, h: panel.h - 28 },
     k.type(k.onAccent),
     { maxFlat: 0.5 },
@@ -636,24 +659,6 @@ function invertPalette({ id, label, light, accent, dark }: Palette): Palette {
   };
 }
 
-const fitted = new WeakMap<ToneMap, ToneMap>();
-
-/** Sempre o mesmo objeto por recorte, para a reticula pronta valer de novo. */
-function fitCutout({ tone, cuts }: CutoutImage): ToneMap {
-  let map = fitted.get(tone);
-  if (!map) {
-    map = { ...tone, fit: cuts.bottom ? "bottom" : "center" };
-    fitted.set(tone, map);
-  }
-  return map;
-}
-
-/** Solta por cima das letras ou dentro de um quadro, a imagem muda de corte. */
-const getOwnImage = ({ image, composition }: BrutalDesign) =>
-  composition === "eco" || composition === "alerta"
-    ? getLooseImage(image)
-    : getImage(image);
-
 export function renderBrutal({
   design,
   seed,
@@ -663,8 +668,20 @@ export function renderBrutal({
   fabric,
   draft = false,
 }: BrutalInput): StyleArt {
-  const cut = photo ? cutouts.at(0) : undefined;
-  const map = cut ? fitCutout(cut) : (photo ?? getOwnImage(design));
+  const cut = design.photoId && photo ? cutouts.at(0) : undefined;
+  // Sem foto da pessoa, `photo` traz o arquivo da figura.
+  const isOwn = design.photoId === null;
+  const own = design.image;
+  const map = isOwn ? getFramed(own, photo) : (photo ?? getFramed("skull", null));
+  const loose = isOwn
+    ? getLoose(own, photo)
+    : cut
+      ? fitCutout(cut.tone, cut.cuts.bottom)
+      : map;
+  const isLooseLayout =
+    design.composition === "eco" || design.composition === "alerta";
+  const main = cut || (isOwn && isLooseLayout) ? loose : map;
+  const focus = isOwn ? getFocus(own) : 0;
   const palette = getPalette(design.palette);
   const isLight = fabric === "light";
   const colors = isLight ? invertPalette(palette) : palette;
@@ -674,12 +691,14 @@ export function renderBrutal({
   const isBlackOnAccent =
     isLight && getContrast(colors.accent, "#ffffff") < 2.6;
 
+  const title = design.title.trim().toUpperCase() || "SEM TÍTULO";
   const kit: Kit = {
-    title: design.title.trim().toUpperCase() || "SEM TÍTULO",
+    title,
+    titleLines: balanceLines(title, 2).some((line) => line.length < 4) ? 1 : 2,
     phrase: design.phrase.trim().toUpperCase(),
     titleText: design.title.trim() || "Sem título",
     script: design.phrase.trim(),
-    face: photo || design.screen === "image" ? null : design.screen,
+    face: !isOwn || design.screen === "image" ? null : design.screen,
     brand: brand.trim().toUpperCase(),
     note: design.note.trim(),
     seal: design.seal.trim().toUpperCase(),
@@ -693,10 +712,10 @@ export function renderBrutal({
     type: (fill, extra) => ({ font: design.font, fill, ...extra }),
     image: (rect, color, ink, options = {}) =>
       // Nos pontos, preto e falta de tinta: o fundo mantido viraria tecido.
-      (photo && !cut && design.backdrop === "keep" && ink === "light" && options.shape !== "circle"
+      (!isOwn && photo && !cut && design.backdrop === "keep" && ink === "light" && options.shape !== "circle"
         ? block(rect.x + 0.8, rect.y + 0.8, rect.w - 1.6, rect.h - 1.6, colors.dark)
         : "") +
-      screenPrint(map, rect, {
+      screenPrint(main, rect, {
         color,
         // As tintas trocaram de papel: sem isto a imagem sairia em negativo.
         ink: isLight === (ink === "light") ? "dark" : "light",
@@ -707,31 +726,47 @@ export function renderBrutal({
         crop: {
           zoom: design.imageZoom * (options.extraZoom ?? 1),
           x: design.imageX,
-          y: design.imageY || (options.shiftY ?? 0),
+          y: design.imageY || focus,
         },
       }),
     cutout: (rect, color, shape) =>
       silhouette(
-        map,
+        main,
         rect,
         color,
         { zoom: design.imageZoom, x: design.imageX, y: design.imageY },
         shape,
       ),
-    isPhoto: photo !== null && !cut,
+    figure: (rect) => {
+      const crop = { zoom: design.imageZoom, x: design.imageX, y: design.imageY };
+      // No tecido claro as tintas trocam: o papel da figura e sempre o claro.
+      const [paper, ink] = isLight
+        ? [colors.dark, colors.light]
+        : [colors.light, colors.dark];
+      return (
+        silhouette(loose, rect, paper, crop) +
+        screenPrint(loose, rect, {
+          color: ink,
+          ink: "dark",
+          treatment: design.treatment,
+          pitch: 2.2 * (draft ? 1.8 : 1),
+          isDraft: draft,
+          crop,
+        })
+      );
+    },
+    isPhoto: !isOwn && photo !== null && !cut,
     isCutout: cut !== undefined,
-    closeUp:
-      !photo && design.image === "peaks" && design.imageZoom === 1
-        ? { extraZoom: 1.45, shiftY: 0.75 }
-        : {},
-    isWide: !photo && map.width > map.height,
-    isThin: !photo && design.image === "chain",
-    flip: ((seed * 7919) >>> 3) % 2 === 1,
+    isCornered: isOwn && own === "hands",
+    isWide: isOwn && loose.width > loose.height,
+    flip:
+      ((seed * 7919) >>> 3) % 2 === 1 &&
+      !(isOwn && isWholeOnly(own) && design.composition !== "grade"),
     isPale: isLight && getContrast(colors.accent, "#ffffff") < 1.7,
     onAccent: isBlackOnAccent ? colors.light : colors.dark,
     accentBlock: ({ x, y, w, h }) => {
       // A foto cobre tudo: um fundo do mesmo tamanho vazaria como contorno.
-      const isFull = photo ? !cut : design.image === "eye";
+      const isFull = isOwn ? own === "eye" : !cut;
       const inset = isFull ? 0.8 : 0;
       return block(x + inset, y + inset, w - inset * 2, h - inset * 2, colors.accent);
     },

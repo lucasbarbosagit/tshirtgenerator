@@ -3,7 +3,7 @@ import { type CutoutImage } from "./bootleg/renderBootleg";
 import { type BootPhoto } from "./bootleg/design";
 import { type Theme, type TitleFont } from "./letters/titleFonts";
 import { type ToneMap } from "./print/tone";
-import { type ImageId } from "./print/imagery";
+import { type BrutalImage } from "./brutal/images";
 import { type Raw } from "./revive";
 import { type Fabric, type ShirtColorId, type ShirtFit } from "./shirtColors";
 import { type PartEdit } from "./types";
@@ -124,7 +124,7 @@ export interface StyleModule<D extends StyleDesign> {
     phraseField: string;
     read: (
       text: string,
-      context: { image: ImageId | null; title: string | null; phrase: string | null },
+      context: { image: BrutalImage | null; title: string | null; phrase: string | null },
     ) => Reading<D>;
     compose: (base: D, wish: Wish<D>, tools: ComposeTools) => D;
     /** Camisetas que se revezam quando o pedido nao cita uma. */
