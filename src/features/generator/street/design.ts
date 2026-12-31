@@ -11,7 +11,6 @@ import { type ImageId } from "../print/imagery";
 import { type Treatment } from "../print/tone";
 import { type Fabric } from "../shirtColors";
 import { type PartEdit } from "../types";
-import { type StreetFrame } from "./frames";
 
 export const STREET_LAYOUTS = [
   { id: "figure", label: "Figura" },
@@ -88,16 +87,10 @@ export const FIGURE_ROTATION: readonly FigureId[] = [
   "hands",
 ];
 
-/** Miguel e Rafael tem uma gravura com cenario, que so aparece no Emblema. */
 export const getFigureSource = (
   id: FigureId,
-  layout: StreetLayout,
 ): { file: string } | { image: ImageId } => {
   if (id === "skull" || id === "eye" || id === "flower") return { image: id };
-  if (layout !== "emblem") {
-    if (id === "michael") return { file: FIGURE_FILES.michaelFree };
-    if (id === "raphael") return { file: FIGURE_FILES.raphaelFree };
-  }
   return { file: FIGURE_FILES[id] };
 };
 
@@ -141,7 +134,6 @@ export const STREET_PIN_KEYS = [
   "figure",
   "font",
   "palette",
-  "frame",
 ] as const;
 export type StreetPinKey = (typeof STREET_PIN_KEYS)[number];
 
@@ -164,7 +156,6 @@ export interface StreetDesign extends StreetTexts {
   font: TitleFont;
   script: StreetScript;
   /** Moldura da composicao Emblema. */
-  frame: StreetFrame;
   palette: string;
   wear: number;
   pinned: StreetPinKey[];
@@ -206,7 +197,7 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     ],
     michael: [
       copy("Miguel", "Quis ut Deus", "Quem como Deus? É o que o nome Miguel quer dizer, em hebraico."),
-      copy("Espada", "São Miguel", "Príncipe da milícia celeste. Festa em 29 de setembro."),
+      copy("Honra", "São Miguel", "Príncipe da milícia celeste. Festa em 29 de setembro."),
     ],
     raphael: [
       copy("Rafael", "Medicina Dei", "Deus cura. É o que o nome Rafael quer dizer, em hebraico."),
@@ -259,8 +250,8 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     ],
     michael: [
       copy("Guarda", "São Miguel Arcanjo", "Defendei-nos no combate."),
+      copy("Salmo 91", "São Miguel Arcanjo", "Porque aos seus anjos dará ordem a teu respeito."),
       copy("Batalha", "Apocalipse 12:7", "Miguel e os seus anjos batalhavam contra o dragão."),
-      copy("Amém", "Salmo 91:11", "Porque aos seus anjos dará ordem a teu respeito."),
     ],
     raphael: [
       copy("Amparo", "São Rafael Arcanjo", "Guiai o nosso caminho."),
@@ -313,8 +304,9 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
     ],
     michael: [
       copy("Michael", "Who is like God?", "That is what the name means in Hebrew."),
-      copy("Warrior", "Revelation 12:7", "Michael and his angels fought against the dragon."),
       copy("Guardian", "Psalm 91:11", "For he shall give his angels charge over thee."),
+      copy("Warrior", "Revelation 12:7", "Michael and his angels fought against the dragon."),
+      copy("Fight", "1 Timothy 6:12", "Fight the good fight of faith."),
     ],
     raphael: [
       copy("Raphael", "God heals", "That is what the name means in Hebrew."),
@@ -364,8 +356,9 @@ const COPY: Record<StreetTone, Record<FigureId, StreetTexts[]>> = {
       copy("Cara de pau", "mas de mármore", "Mármore branco, século II. Continua devendo."),
     ],
     michael: [
-      copy("Hoje não", "Satanás", "Tente de novo amanhã."),
       copy("Plantão", "24 horas", "Sem folga desde o Gênesis."),
+      copy("Segurança", "nome na lista?", "Portaria do céu, entrada só com convite."),
+      copy("Hoje não", "Satanás", "Tente de novo amanhã."),
     ],
     raphael: [
       copy("Remédio", "tomar com fé", "Agite antes de usar."),
@@ -429,10 +422,14 @@ export function followStreetLayout(design: StreetDesign, layout: StreetLayout) {
 
 /** Troca a figura; o texto acompanha enquanto for uma sugestao nossa. */
 export function followFigure(design: StreetDesign, figure: FigureId, seed: number) {
+  const isSmall =
+    getFigureKind(figure) === "engraving" && SMALL_FOR_ANGEL.includes(design.layout);
+  const layout = isSmall ? "halo" : design.layout;
   return {
     figure,
+    layout,
     photoId: null,
-    ...(findOurs(design) ? pickStreetCopy({ ...design, figure }, seed) : {}),
+    ...(findOurs(design) ? pickStreetCopy({ ...design, figure, layout }, seed) : {}),
   };
 }
 
@@ -494,6 +491,19 @@ const WEAK_LAYOUTS: Partial<Record<FigureId, readonly StreetLayout[]>> = {
   eye: ["emblem", "portal", "stack"],
 };
 
+/** Nestas o titulo toma o espaco e o arcanjo, que tem de ser grande, encolhe. */
+const SMALL_FOR_ANGEL: readonly StreetLayout[] = ["portal", "split", "arch", "emblem"];
+
+/** Composicoes oferecidas no painel; a atual fica, para nunca faltar a marcada. */
+export const getStreetLayoutOptions = ({
+  figure,
+  photoId,
+  layout,
+}: Pick<StreetDesign, "figure" | "photoId" | "layout">) =>
+  photoId || getFigureKind(figure) !== "engraving"
+    ? STREET_LAYOUTS
+    : STREET_LAYOUTS.filter(({ id }) => id === layout || !SMALL_FOR_ANGEL.includes(id));
+
 /** Composicoes que ficam boas com esse titulo e essa figura. */
 export function getFittingStreetLayouts(
   hook: string,
@@ -503,7 +513,8 @@ export function getFittingStreetLayouts(
   // O arcanjo e o principal: sai sempre grande, na frente de uma palavra curta.
   // No eco ele encolhe e perde a forca.
   if (getFigureKind(figure) === "engraving") {
-    return text.length <= 10 ? ["halo"] : ["portal"];
+    if (text.length <= 10) return ["halo"];
+    return text.length <= 18 ? ["sides"] : ["figure"];
   }
   const words = text.split(/\s+/).length;
   // Prancha colorida e alta: espremida embaixo ou no meio do titulo, encolhe.
@@ -529,8 +540,8 @@ export function getFittingStreetLayouts(
 
 const ANY_PALETTES: readonly string[] = STREET_PALETTES.map(({ id }) => id);
 
-/** A cor do arcanjo e o disco atras da cabeca: em uma cor so ele some. */
-const ENGRAVING_PALETTES: readonly string[] = ["gold", "red", "blue", "pink"];
+/** Asas e disco do arcanjo levam a cor da arte. Ouro e a cor do desenho. */
+const ENGRAVING_PALETTES: readonly string[] = ["gold", "red", "gold", "blue", "pink"];
 
 /** Cores que o sorteio pode usar com essa figura; quem repete sai mais. */
 export const getFittingPalettes = (figure: FigureId) =>
@@ -589,7 +600,6 @@ export function pickStreetDesign(
         ? current.font
         : pick(getFontPool(getStreetTheme({ layout, photoId, figure, tone })), rolls[3]),
     script: current?.script ?? "script",
-    frame: current && keep("frame") ? current.frame : "gothic",
     palette:
       current && keep("palette")
         ? current.palette

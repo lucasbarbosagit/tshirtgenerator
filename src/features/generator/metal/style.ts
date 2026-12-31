@@ -68,8 +68,6 @@ const SUBJECT_WORDS: Vocabulary<SubjectId> = [
   ["redhead", /\bruivas?\b/],
   ["blonde", /\bloiras?\b/],
   ["brunette", /\bmorenas?\b/],
-  ["raphael", /\b(sao |anjo |arcanjo )?rafael\b/],
-  ["michael", /\b(arcanjos?|(sao |anjo )?miguel|gravuras?)\b/],
   ["chained", /\b(anj[oa]s? (acorrentad[oa]s?|caid[oa]s?|com correntes?)|lucifer)\b/],
   ["mourner", /\b(anj[oa]s? (d[aoe] (tumulo|lapide|cemiterio)|chorando|triste|da morte|de luto)|azrael)\b/],
   ["youth", /\b(estatuas?|esculturas?|bustos?|marmore)\b/],
@@ -82,7 +80,7 @@ const SUBJECT_WORDS: Vocabulary<SubjectId> = [
   ["rose", /\b(rosas|(uma|com) rosa|flor(es)?|floral)\b/],
 ];
 
-const ANY_ANGEL = /\b(anj[oa]s?|querubi(m|ns))\b/;
+const ANY_ANGEL = /\b(anj[oa]s?|arcanjos?|miguel|rafael|querubi(m|ns))\b/;
 const ANY_GIRL = /\b(garotas?|mulher(es)?|anime|manga|bruxas?|e-?girls?)\b/;
 
 const TONE_WORDS: Vocabulary<MetalTone> = [
@@ -100,6 +98,8 @@ const OLD_SUBJECTS: Partial<Record<string, SubjectId>> = {
   flower: "rose",
   weeper: "chained",
   scribe: "chained",
+  michael: "chained",
+  raphael: "chained",
 };
 
 export const metalStyle: StyleModule<MetalDesign> = {

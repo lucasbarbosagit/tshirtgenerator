@@ -29,8 +29,6 @@ export const SUBJECTS = [
   { id: "mourner", label: "Anjo do túmulo" },
   { id: "chained", label: "Anjo acorrentado" },
   { id: "youth", label: "Busto" },
-  { id: "michael", label: "São Miguel" },
-  { id: "raphael", label: "São Rafael" },
   { id: "redhead", label: "Ruiva" },
   { id: "blonde", label: "Loira" },
   { id: "brunette", label: "Morena" },
@@ -38,8 +36,8 @@ export const SUBJECTS = [
 export type SubjectId = (typeof SUBJECTS)[number]["id"];
 
 /**
- * O que o sorteio usa. A cruz, o ankh e os arcanjos gravados so saem para quem pedir:
- * guerreiro em pose de vitoria e streetwear, aqui o clima e de luto.
+ * O que o sorteio usa. A cruz e o ankh so saem para quem pedir. Arcanjo
+ * guerreiro e do streetwear: aqui o clima e de luto.
  */
 export const SUBJECT_ROTATION: readonly SubjectId[] = [
   "raven",
@@ -99,11 +97,9 @@ export const STAIN_FILES: Partial<Record<SubjectId, { base: string; ratio: numbe
   brunette: { base: "/figures/girl-dark-stain", ratio: 1904 / 1938 },
 };
 
-/** Estatua, gravura, anjo ou gargula: precisa sair grande, com o letreiro em cima. */
+/** Estatua, anjo ou gargula: precisa sair grande, com o letreiro em cima. */
 export const isFigure = (subject: SubjectId) =>
   subject in FIGURE_FILES || (subject in INK_FILES && !isGirl(subject));
-export const isEngraving = (subject: SubjectId) =>
-  subject === "michael" || subject === "raphael";
 
 /** Figura em mancha com o letreiro e a frase escrita a mao. */
 export const isStain = (layout: MetalLayout) =>
@@ -115,17 +111,15 @@ export const getFittingMetalLayouts = (
   isGirl(subject)
     ? ["frame", "stain", "moon", "inked", "crown"]
     : isFigure(subject)
-      ? isEngraving(subject)
-        ? ["icon", "moon", "icon", "frame"]
-        : subject === "raven"
-          ? // Com o titulo em cima ele encolhe.
-            ["moon", "stain", "icon", "inked", "frame"]
-          : subject === "chained"
-            ? // De pe, so cresce onde nao divide a altura com o titulo.
-              ["icon", "moon", "icon"]
-            : subject === "mourner"
-              ? ["moon", "stain", "moon", "inked"]
-              : ["icon", "stain", "moon", "inked", "frame", "crown", "stain"]
+      ? subject === "raven"
+        ? // Com o titulo em cima ele encolhe.
+          ["moon", "stain", "icon", "inked", "frame"]
+        : subject === "chained"
+          ? // De pe, so cresce onde nao divide a altura com o titulo.
+            ["icon", "moon", "icon"]
+          : subject === "mourner"
+            ? ["moon", "stain", "moon", "inked"]
+            : ["icon", "stain", "moon", "inked", "frame", "crown", "stain"]
       : subject === "bat"
         ? ["moon", "stain", "altar", "inked", "ritual"]
         : subject === "skull" || subject === "rose"
@@ -369,18 +363,6 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Empire", "The lone and level sands stretch far away"),
       copy("Immortal", "Cowards die many times before their deaths"),
     ],
-    michael: [
-      copy("Archangel", "Defend us in battle"),
-      copy("Fallen", "There was war in heaven"),
-      copy("Warrior", "Who is like unto God?"),
-      copy("Dragon slayer", "And the great dragon was cast out"),
-    ],
-    raphael: [
-      copy("Raphael", "One of the seven holy angels"),
-      copy("Guardian", "Pray for us"),
-      copy("Healer", "God heals"),
-      copy("Pilgrim", "The angel of the Lord encampeth round about"),
-    ],
     ...forGirls([
       copy("Pleasing devil", "The devil hath power to assume a pleasing shape"),
       copy("Woman scorned", "Heaven has no rage like love to hatred turned"),
@@ -458,16 +440,6 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Sunt lacrimae", "Sunt lacrimae rerum"),
       copy("Tempus", "Tempus edax rerum"),
     ],
-    michael: [
-      copy("Quis ut Deus", "Sancte Michael, defende nos in proelio"),
-      copy("Princeps", "Princeps militiae caelestis"),
-      copy("Proelium", "Factum est proelium in caelo"),
-    ],
-    raphael: [
-      copy("Medicina Dei", "Sancte Raphael, ora pro nobis"),
-      copy("Raphael", "Unus ex septem"),
-      copy("Angelus Dei", "Angele Dei, qui custos es mei"),
-    ],
     ...forGirls([
       copy("Odi et amo", "Nescio, sed fieri sentio et excrucior"),
       copy("Nox perpetua", "Cum semel occidit brevis lux"),
@@ -541,18 +513,6 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Mármore", "A arte é longa, a vida é breve"),
       copy("Império", "Nada mais resta ao redor da ruína"),
       copy("Pedra", "Não ficará pedra sobre pedra"),
-    ],
-    michael: [
-      copy("Arcanjo", "Defendei-nos no combate"),
-      copy("Batalha", "Houve batalha no céu"),
-      copy("Dragão", "E foi precipitado o grande dragão"),
-      copy("São Miguel", "Quem como Deus?"),
-    ],
-    raphael: [
-      copy("Rafael", "Deus cura"),
-      copy("Guardião", "Guiai o nosso caminho"),
-      copy("Peregrino", "O anjo do Senhor acampa-se ao redor"),
-      copy("Cura", "Rogai por nós"),
     ],
     ...forGirls([
       copy("Bela dama", "Secou o junco, e nenhum pássaro canta"),

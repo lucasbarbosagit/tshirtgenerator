@@ -490,7 +490,6 @@ function renderScript({ design, seed, brand, fabric, draft }: TypoInput) {
       tone: "serious",
       font: design.font,
       script: "script",
-      frame: "gothic",
       palette: color,
       wear: 0,
       pinned: [],

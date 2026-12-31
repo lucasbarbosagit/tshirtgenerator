@@ -17,7 +17,7 @@ import {
   isPrintReady,
   followFigure,
   followStreetLayout,
-  STREET_LAYOUTS,
+  getStreetLayoutOptions,
   STREET_PALETTES,
   STREET_SCRIPTS,
   STREET_TONES,
@@ -25,12 +25,9 @@ import {
   type FigureId,
   type StreetPinKey,
 } from "./design";
-import { getFigureArch } from "../print/figures";
-import { STREET_FRAMES } from "./frames";
 
 const TONE_OPTIONS = toOptions(STREET_TONES);
 const KIND_OPTIONS = toOptions(FIGURE_KINDS);
-const FRAME_OPTIONS = toOptions(STREET_FRAMES);
 
 interface PanelProps {
   generator: GeneratorController;
@@ -60,7 +57,7 @@ export function StreetArt({
       <Section title="Visual">
         <LayoutPicker
           state={generator.state}
-          options={STREET_LAYOUTS}
+          options={getStreetLayoutOptions(design)}
           value={design.layout}
           action={pin("layout", "composição")}
           onChange={(layout) => patch(followStreetLayout(design, layout), { pin: "layout" })}
@@ -113,15 +110,6 @@ export function StreetArt({
             value={design.photoId ? null : design.figure}
             onChange={chooseFigure}
           />
-          {design.layout === "emblem" && getFigureArch(design.figure) && !design.photoId && (
-            <OptionGroup
-              label="Moldura"
-              options={FRAME_OPTIONS}
-              value={design.frame}
-              action={pin("frame", "moldura")}
-              onChange={(frame) => patch({ frame }, { pin: "frame" })}
-            />
-          )}
           <PhotoPicker
             photoId={design.photoId}
             onChange={(photoId) => patch({ photoId })}

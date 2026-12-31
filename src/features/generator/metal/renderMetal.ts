@@ -1,9 +1,9 @@
+import { paintMask } from "../print/figures";
 import { HAND_FACES } from "../letters/handFaces";
 import { drawText, inkWidth, setText } from "../letters/setText";
 import { drawLettering } from "../letters/thorns";
 import { setTitleText } from "../letters/titleFonts";
 import { textRatio, warpText } from "../letters/warpText";
-import { getFigureAccent, paintMask } from "../print/figures";
 import { getImage } from "../print/imagery";
 import { collectParts, type AddPart } from "../art";
 import {
@@ -18,7 +18,6 @@ import {
   INK_FILES,
   isStanding,
   hasWings,
-  isEngraving,
   splitBand,
   STAIN_FILES,
   type MetalDesign,
@@ -192,14 +191,13 @@ function addSubject(k: Kit, area: Rect, isLow = false) {
   const h = isOwnPhoto ? area.h : map.height * scale;
   const box = { x: area.x + (area.w - w) / 2, y: area.y + (area.h - h) / (isLow ? 1 : 2), w, h };
   const { logo, bone, gap } = k.colors;
-  const isLines = !isOwnPhoto && isEngraving(subject);
   const print = (color: string) =>
-    !isOwnPhoto && map.source && !isLines
+    !isOwnPhoto && map.source
       ? printPlate(k, map.source, box, color)
       : screenPrint(map, box, {
       color,
       ink: k.fabric === "light" ? "dark" : "light",
-      treatment: isLines ? "none" : "pixels",
+      treatment: "pixels",
       pitch: k.draft ? 5 : 1.8,
       shape,
     });
@@ -226,8 +224,6 @@ function addSubject(k: Kit, area: Rect, isLow = false) {
       )
       .join("");
   }
-  const accent = isLines ? getFigureAccent(subject) : undefined;
-  if (accent) art += paintMask("figure-accent", accent, box, logo);
   k.add("subject", "Desenho", box, art);
 }
 

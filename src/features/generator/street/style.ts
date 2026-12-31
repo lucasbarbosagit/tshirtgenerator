@@ -37,7 +37,6 @@ import {
   type StreetLayout,
   type StreetTone,
 } from "./design";
-import { STREET_FRAMES } from "./frames";
 import { renderStreet } from "./renderStreet";
 
 const COLOR_WORDS: Vocabulary = [
@@ -127,7 +126,6 @@ export const streetStyle: StyleModule<StreetDesign> = {
     tone: oneOf(raw.tone, ids(STREET_TONES), base.tone),
     font: oneOf(raw.font, ids(TITLE_FONTS), base.font),
     script: oneOf(raw.script, ids(STREET_SCRIPTS), base.script),
-    frame: oneOf(raw.frame, ids(STREET_FRAMES), base.frame),
     palette: reviveColor(raw.palette, STREET_PALETTES, base.palette),
     wear: num(raw.wear, 0, 0, 3),
     pinned: revivePins(raw.pinned, STREET_PIN_KEYS),
@@ -137,7 +135,7 @@ export const streetStyle: StyleModule<StreetDesign> = {
   getPhotoId: ({ photoId, figure, layout }) => {
     if (!hasFigure(layout)) return null;
     if (photoId) return photoId;
-    const source = getFigureSource(figure, layout);
+    const source = getFigureSource(figure);
     return "file" in source ? source.file : null;
   },
   getTitle: (design) => ({ font: design.font, theme: getStreetTheme(design) }),
@@ -200,7 +198,6 @@ export const streetStyle: StyleModule<StreetDesign> = {
         tone,
         figure,
         layout,
-        frame: "gothic",
         font: fonts[step % fonts.length],
         palette: color ?? palettes[step % palettes.length].id,
         pinned: revivePins(pins, STREET_PIN_KEYS),

@@ -1,4 +1,4 @@
-import { getFigureAccent, getFigureArch, paintMask } from "../print/figures";
+import { getFigureAccent, paintMask } from "../print/figures";
 import { getLooseImage } from "../print/imagery";
 import { collectParts, type AddPart } from "../art";
 import {
@@ -16,7 +16,6 @@ import { drawOrbit, drawPair } from "../print/graphics";
 import { stripedSun } from "../print/landscape";
 import { drawText, inkWidth, setText, type Setting } from "../letters/setText";
 import { setTitleText, type TitleFont } from "../letters/titleFonts";
-import { letterWear } from "./letterWear";
 import {
   getFigureSource,
   getFigureKind,
@@ -51,8 +50,6 @@ interface Kit {
   code: [string, string];
   add: AddPart;
   draft: boolean;
-  /** Arcanjo com cenario e moldura; so ele tem partes coloridas. */
-  isEngraving: boolean;
   /** Imagem que ja vem pronta, sem reticula. */
   isReady: boolean;
 }
@@ -196,9 +193,10 @@ function setCursiveAbove(k: Kit, floor: number, maxWidth: number, maxCap: number
   return setCursive(k, floor - (y + h), maxWidth, maxCap);
 }
 
-/** Partes coloridas da gravura, com a cor da arte. */
+/** Partes coloridas do arcanjo, com a cor da arte. */
 function drawAccent(k: Kit, rect: Rect) {
-  const href = k.isEngraving ? getFigureAccent(k.design.figure) : undefined;
+  if (k.design.photoId) return "";
+  const href = getFigureAccent(k.design.figure);
   return href ? paintMask("engraving-accent", href, rect, k.inks.accent) : "";
 }
 
@@ -361,18 +359,21 @@ function setLine(k: Kit, width: number, maxCap: number, maxTall: number) {
 
 /** Centro da cabeca, em fracoes da figura; as outras ficam por volta disso. */
 const HEAD: Partial<Record<string, readonly [number, number]>> = {
-  michael: [0.585, 0.41],
-  raphael: [0.485, 0.3],
-  uriel: [0.52, 0.33],
+  michael: [0.523, 0.175],
+  raphael: [0.507, 0.168],
+  uriel: [0.504, 0.166],
 };
 
-/** Altura do arcanjo e largura dos textos, que ocupam os cantos livres do pe. */
-const TALL: Partial<Record<string, { top: number; h: number; column: number }>> = {
-  michael: { top: 50, h: 417, column: 92 },
-  uriel: { top: 66, h: 401, column: 84 },
-  // De joelhos, o manto toma os cantos: os textos ficam embaixo dele.
-  raphael: { top: 66, h: 374, column: 172 },
+/** Onde comecam as asas de cada arcanjo na Aureola; acima delas a palavra le. */
+const ANGEL_TOP: Partial<Record<string, number>> = {
+  michael: 84,
+  uriel: 84,
+  raphael: 84,
 };
+/** Altura da palavra atras do arcanjo, com acento e tudo. */
+const ANGEL_WORD = 158;
+/** Largura dos textos, que ocupam os cantos livres do pe. */
+const CORNER = 84;
 
 /** Textos nos dois cantos de baixo, para a figura descer ate o pe da arte. */
 function addCorners(k: Kit, column: number) {
@@ -431,24 +432,11 @@ function addCorners(k: Kit, column: number) {
  * O arcanjo na altura toda: a palavra fica mais baixa, atras das asas, e nada
  * divide a altura com ele.
  */
-function tallHalo(k: Kit, { top, h, column }: { top: number; h: number; column: number }) {
-  const line = setLine(k, WIDTH, 128, 2);
-  // Sem os textos dos cantos, a figura vai sempre ate o pe.
-  const isClean = !k.design.cursive.trim() && !k.design.passage.trim();
-  const figure = setFigure(k, { x: 4, y: top, w: 392, h: isClean ? 467 - top : h });
-  if (figure) {
-    const [hx, hy] = HEAD[k.design.figure] ?? [0.5, 0.2];
-    const { rect } = figure;
-    const [cx, cy, r] = [rect.x + rect.w * hx, rect.y + rect.h * hy, 60];
-    k.add(
-      "sun",
-      "Disco",
-      { x: cx - r, y: cy - r, w: r * 2, h: r * 2 },
-      `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${k.inks.accent}"/>`,
-      undefined,
-      cutBy(figure, null),
-    );
-  }
+function tallHalo(k: Kit, top: number) {
+  const probe = setHook(k, k.design.hook.trim() || "—");
+  const maxCap = (ANGEL_WORD * probe.cap) / (probe.bottom - probe.top);
+  const line = setLine(k, WIDTH, maxCap, 2);
+  const figure = setFigure(k, { x: 4, y: top, w: 392, h: 467 - top });
   k.add(
     "hook",
     "Título",
@@ -457,14 +445,28 @@ function tallHalo(k: Kit, { top, h, column }: { top: number; h: number; column: 
     ["hook"],
     cutBy(figure, null),
   );
-  if (figure) k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main));
-  addCorners(k, column);
+  if (figure) {
+    // Na frente da palavra, como aureola: atras dela so sobrariam pedacos.
+    const [hx, hy] = HEAD[k.design.figure] ?? [0.5, 0.2];
+    const { rect } = figure;
+    const [cx, cy, r] = [rect.x + rect.w * hx, rect.y + rect.h * hy, 46];
+    k.add(
+      "sun",
+      "Disco",
+      { x: cx - r, y: cy - r, w: r * 2, h: r * 2 },
+      `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${k.inks.accent}"/>`,
+      undefined,
+      cutBy(figure, null),
+    );
+    k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main));
+  }
+  addCorners(k, CORNER);
   addSignature(k, 471);
 }
 
 /** Uma palavra enorme, a figura solta por cima e um disco de cor atras da cabeca. */
 function halo(k: Kit) {
-  const tall = k.design.photoId ? undefined : TALL[k.design.figure];
+  const tall = k.design.photoId ? undefined : ANGEL_TOP[k.design.figure];
   if (tall) {
     tallHalo(k, tall);
     return;
@@ -473,9 +475,8 @@ function halo(k: Kit) {
   const top = 8;
   // Texto pequeno em duas linhas precisa de mais rodape.
   const floor = k.design.passage.trim().length > 72 ? 412 : 424;
-  // Asa e espada cruzam a palavra, e a cabeca fica abaixo dela. A asa do
-  // Rafael e fechada e tapa mais: ele desce.
-  const figureTop = top + Math.max(20, line.h * (k.design.figure === "raphael" ? 0.45 : 0.26));
+  // A figura cruza a palavra, e a cabeca fica abaixo dela.
+  const figureTop = top + Math.max(20, line.h * 0.26);
   const figure = setFigure(k, { x: 10, y: figureTop, w: 380, h: floor - 4 - figureTop });
   if (figure) {
     const [hx, hy] = (k.design.photoId ? undefined : HEAD[k.design.figure]) ?? [0.5, 0.2];
@@ -673,8 +674,11 @@ function sides(k: Kit) {
   const inner = CENTER - 14 - line.h;
   const side = (turn: number) =>
     `<path transform="translate(${CENTER + (turn > 0 ? inner : -inner)},${middle}) rotate(${turn})" d="${flat}" fill="${k.inks.main}"/>`;
-  // Encosta nas letras sem esconder a palavra.
-  const width = inner * 2 + 4;
+  // Encosta nas letras sem esconder a palavra; o arcanjo passa um pouco por
+  // cima, para sair grande.
+  const gap = inner * 2 + 4;
+  const isAngel = !k.design.photoId && getFigureKind(k.design.figure) === "engraving";
+  const width = gap + (isAngel ? 44 : 0);
   const wide = isWide(k);
   const figure = setFigure(
     k,
@@ -684,7 +688,7 @@ function sides(k: Kit) {
       : { x: CENTER - width / 2, y: top, w: width, h: floor - 12 - top },
   );
   // Cabe entre os dois titulos, sem riscar a ponta deles.
-  const cursive = setCursiveAbove(k, floor - 4, width - 4, 60);
+  const cursive = setCursiveAbove(k, floor - 4, gap - 4, 60);
   const radius = Math.min(112, inner - 4);
   // O sol aparece por cima da cabeca, como uma aureola.
   const sunY = figure && !wide ? Math.max(top + radius, figure.rect.y + radius * 0.3) : middle - 20;
@@ -947,139 +951,6 @@ function emblem(k: Kit) {
   addPassage(k, cy + lower + 24, 240);
 }
 
-/**
- * Titulo sobre um circulo, com as letras girando junto, encolhido ate as pontas
- * caberem na largura.
- */
-function setCurve(k: Kit, top: number, width: number, maxCap: number, sag: number) {
-  const setting = setHook(k, k.design.hook.trim() || "—");
-  const ink = inkWidth(setting);
-  // Titulo curto alarga um pouco; o longo ganha altura.
-  const scale = Math.min((width * 0.94) / ink, (maxCap * 1.45) / setting.cap);
-  const tall = Math.min(maxCap / setting.cap, scale * 1.5);
-  const half = (ink * scale) / 2;
-  const drop = sag * Math.min(1, (half * 2) / width);
-  const radius = (half ** 2 + drop ** 2) / (2 * drop);
-  const base = top - setting.top * tall;
-  const flat = drawText(setting, -half, 0, scale, tall);
-  const path = flat.replace(
-    /(-?[\d.]+) (-?[\d.]+)/g,
-    (_, x: string, y: string) => {
-      const angle = Number(x) / radius;
-      const reach = radius - Number(y);
-      return `${(CENTER + Math.sin(angle) * reach).toFixed(2)} ${(base + radius - Math.cos(angle) * reach).toFixed(2)}`;
-    },
-  );
-  const w = 2 * Math.sin(half / radius) * (radius - setting.top * tall);
-  return { path, base, box: { x: CENTER - w / 2, y: top, w, h: base - top + drop } };
-}
-
-/**
- * Gravura: ela ocupa quase toda a largura, o titulo gira por cima do arco e o
- * rodape tem duas linhas, com a assinatura dividida nos lados da segunda.
- */
-function engraving(k: Kit) {
-  const worn = (path: string, color: string) =>
-    `<g mask="url(#letter-wear)">${fill(path, color)}</g>`;
-  const title = setCurve(k, 6, 340, 52, 27);
-
-  // O rodape sobe a partir da borda de baixo.
-  const face = LETTERS.engraved;
-  const small = k.design.passage.trim().toUpperCase();
-  // Frase que nao cabe em uma linha diminui e ocupa mais largura.
-  const isLong = inkWidth(setText(small, face, 20)) * (9.5 / face.cap) > 200;
-  const cap = isLong ? 7 : 9.5;
-  const unit = cap / face.cap;
-  const measure = (line: string) => inkWidth(setText(line, face, 20)) * unit;
-  const lines = small ? wrap(small, 250, measure) : [];
-  const leading = cap * 1.5;
-  const smallTop = BOTTOM - cap - Math.max(0, lines.length - 1) * leading;
-  const line = k.design.cursive.trim().toUpperCase();
-  const setting = setText(line || "—", face, 10);
-  const scale = Math.min(290 / inkWidth(setting), 19 / setting.cap);
-  const lineH = line ? setting.cap * scale : 0;
-  const lineTop = smallTop - 7 - lineH;
-
-  // O arco da gravura passa da cabeca dela e acompanha a curva do titulo.
-  const arch =
-    k.design.frame === "gothic" ? getFigureArch(k.design.figure) : undefined;
-  const top = title.base + (arch ? 4 : 12);
-  const floor = lineTop - 8;
-  const figureTop = arch ? floor - (floor - top) / (1 - arch.y) : top;
-  const figure = setFigure(k, { x: 18, y: figureTop, w: 364, h: floor - figureTop });
-  if (arch && figure) {
-    const { x, y, w, h } = figure.rect;
-    const frame = { x: x + arch.x * w, y: y + arch.y * h, w: arch.w * w, h: arch.h * h };
-    k.add(
-      "frame",
-      "Moldura",
-      frame,
-      paintMask("arch-lines", arch.lines, frame, k.inks.main) +
-        paintMask("arch-accent", arch.accent, frame, k.inks.accent),
-      undefined,
-      cutBy(figure, null),
-    );
-  }
-  if (figure) {
-    k.add("figure", "Figura", figure.rect, figure.markup(k.inks.main));
-  }
-  k.add("hook", "Título", title.box, worn(title.path, k.inks.main), ["hook"]);
-  if (line) {
-    const w = inkWidth(setting) * scale;
-    k.add(
-      "cursive",
-      "Segunda linha",
-      { x: CENTER - w / 2 - 3, y: lineTop - 3, w: w + 6, h: lineH + 6 },
-      worn(drawText(setting, CENTER - w / 2, lineTop + lineH, scale), k.inks.main),
-      ["cursive"],
-    );
-  }
-  const widest = Math.max(0, ...lines.map(measure));
-  if (small) {
-    k.add(
-      "passage",
-      "Texto pequeno",
-      { x: CENTER - widest / 2 - 3, y: smallTop - 3, w: widest + 6, h: BOTTOM - smallTop + 6 },
-      worn(
-        lines
-          .map((text, i) =>
-            drawText(
-              setText(text, face, 20),
-              CENTER - measure(text) / 2,
-              smallTop + cap + i * leading,
-              unit,
-            ),
-          )
-          .join(""),
-        k.inks.main,
-      ),
-      ["passage"],
-    );
-  }
-  addSides(k, widest / 2 + 14);
-}
-
-/** Assinatura e numero da peca, um de cada lado do centro. */
-function addSides(k: Kit, gap: number) {
-  const [name, number] = k.code;
-  const unit = 5.6 / LETTERS.condensed.cap;
-  const set = (text: string) => setText(text.toUpperCase(), LETTERS.condensed, 60);
-  const width = (text: string) => inkWidth(set(text)) * unit;
-  const side = Math.max(width(name), width(number));
-  const y = BOTTOM - 2;
-  k.add(
-    "brand",
-    "Assinatura",
-    { x: CENTER - gap - side - 3, y: y - 9, w: (gap + side + 3) * 2, h: 12 },
-    fill(
-      (name ? drawText(set(name), CENTER - gap - width(name), y, unit) : "") +
-        drawText(set(number), CENTER + gap, y, unit),
-      k.inks.accent,
-    ),
-    ["brand"],
-  );
-}
-
 /** So uma marca entre os ombros; o resto das costas fica vazio. */
 function nape(k: Kit) {
   const title = setTitle(k, 46, 1, 230);
@@ -1122,18 +993,13 @@ export function renderStreet({
   draft = false,
 }: StreetInput) {
   const palette = getStreetPalette(design.palette);
-  const source = getFigureSource(design.figure, design.layout);
+  const source = getFigureSource(design.figure);
   const map =
     photo ??
     (design.photoId === null && "image" in source ? getLooseImage(source.image) : null);
   const code = String(seed).padStart(5, "0");
   const { parts, add } = collectParts();
-  const isPoster =
-    design.photoId === null &&
-    getFigureKind(design.figure) === "engraving" &&
-    design.layout === "emblem";
-  const compose = isPoster ? engraving : COMPOSERS[design.layout];
-  compose({
+  COMPOSERS[design.layout]({
     design,
     seed,
     fabric,
@@ -1141,14 +1007,12 @@ export function renderStreet({
     inks: palette[fabric],
     code: [brand.trim(), `Nº ${code}`],
     draft,
-    isEngraving: isPoster,
     isReady: design.photoId === null && isPrintReady(design.figure),
     add,
   });
 
   return {
     parts,
-    defs: isPoster ? letterWear("letter-wear", seed) : "",
     wear: draft ? 0 : design.wear,
   };
 }
