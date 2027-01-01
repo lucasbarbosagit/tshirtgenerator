@@ -15,8 +15,9 @@ import {
 import { type Fabric } from "../shirtColors";
 import {
   getMetalPalette,
+  BOARD_FILE,
   INK_FILES,
-  isStanding,
+  isWinged,
   hasWings,
   splitBand,
   STAIN_FILES,
@@ -398,34 +399,64 @@ function addSideVerse(k: Kit, y: number) {
 }
 
 /**
- * Titulo enorme atras das asas, disco de cor atras da cabeca e a figura solta
- * por cima, na altura toda: ninguem divide espaco com ninguem.
+ * Titulo enorme atras das asas e a figura solta por cima, na largura toda. Ela
+ * ja tem aureola: um disco atras da cabeca brigaria com as asas.
  */
 function behind(k: Kit) {
-  const { bone, dim, logo } = k.colors;
+  const { bone } = k.colors;
   const isThorns = k.design.font === "thorns";
-  const h = 404;
-  const w = h * (INK_FILES[k.design.subject]?.ratio ?? 0.7);
-  const x = 200 - w * 0.54;
-  const top = 60;
+  const w = 352;
+  const h = w / (INK_FILES[k.design.subject]?.ratio ?? 0.9);
+  const x = 200 - w / 2;
+  const top = 74;
   addLogo(k, { x: 2, y: isThorns ? 0 : -36, w: 400, h: isThorns ? 176 : 210 }, bone);
-  // A cabeca, em fracao da figura.
-  const [cx, cy, r] = [x + w * 0.55, top + h * 0.255, 46];
-  k.add(
-    "moon",
-    "Disco",
-    { x: cx - r, y: cy - r, w: r * 2, h: r * 2 },
-    `<circle cx="${f(cx)}" cy="${f(cy)}" r="${r}" fill="${logo === bone ? dim : logo}"/>`,
-  );
   addSubject(k, { x, y: top, w, h });
   addSideVerse(k, 392);
   addSignature(k, 469, 5.5);
 }
 
+/**
+ * Tabua espirita inteira, com o letreiro em arco no lugar do titulo dela. No
+ * tecido branco vai com o fundo preto: em negativo, a lua e a mariposa somem.
+ */
+function board(k: Kit) {
+  const { logo } = k.colors;
+  const isLight = k.fabric === "light";
+  const h = 446;
+  const box = { x: 200 - (h * BOARD_FILE.ratio) / 2, y: 2, w: h * BOARD_FILE.ratio, h };
+  const part = (name: string, color: string) =>
+    paintMask(`board-${name}`, `${BOARD_FILE.base}-${name}${k.draft ? "-thumb" : ""}.webp`, box, color);
+  const plate = { x: box.x - 7, y: box.y - 2, w: box.w + 14, h: box.h + 4 };
+  const light = isLight ? "#ffffff" : k.colors.bone;
+  // So a cor original: escurecida para o branco, ela some no fundo preto.
+  const tone = isLight ? getMetalPalette(k.design.palette, "dark").logo : logo;
+  k.add(
+    "subject",
+    "Desenho",
+    isLight ? plate : box,
+    (isLight
+      ? `<rect x="${f(plate.x)}" y="${f(plate.y)}" width="${f(plate.w)}" height="${f(plate.h)}" rx="9" fill="#0b0b0b"/>`
+      : "") +
+      part("tone", tone) +
+      part("light", light),
+  );
+  const text = k.design.band.trim();
+  if (text) {
+    const row = bendRow(k, text, 48, { width: 156, height: 50, rise: 13 }, false);
+    k.add("band", "Letreiro", row.box, `<path d="${row.path}" fill="${tone}"/>`, ["band"]);
+  }
+  const end = addVerse(k, 455, 8.5, 380);
+  addSignature(k, Math.min(472, end), 4.5);
+}
+
 /** Letreiro em cima e a figura grande embaixo, um pouco atras dele. */
 function icon(k: Kit) {
-  if (isStanding(k.design)) {
+  if (isWinged(k.design)) {
     behind(k);
+    return;
+  }
+  if (k.design.photoId === null && k.design.subject === "board") {
+    board(k);
     return;
   }
   const floor = 426;
@@ -555,21 +586,20 @@ function frame(k: Kit) {
 function moon(k: Kit) {
   const { logo, bone } = k.colors;
   const isBat = k.design.photoId === null && k.design.subject === "bat";
+  // As asas dela ja levam a cor: a lua fica neutra, para nao virar um borrao so.
+  const isAngel = isWinged(k.design);
   const cy = 176;
   const r = 158;
   k.add(
     "moon",
     "Lua",
     { x: 200 - r, y: cy - r, w: r * 2, h: r * 2 },
-    `<circle cx="200" cy="${cy}" r="${r}" fill="${logo === bone ? k.colors.dim : logo}"/>`,
+    `<circle cx="200" cy="${cy}" r="${r}" fill="${logo === bone || isAngel ? k.colors.dim : logo}"/>`,
   );
   if (isBat) addSubject(k, getArea(k, cy - 18, 260));
   else {
-    // Quem esta de pe e estreito: cresce, e o pe some atras do letreiro.
-    const isMourner = k.design.photoId === null && k.design.subject === "mourner";
-    const isTall = isStanding(k.design) || isMourner;
-    // O pe dela cai para a direita e sairia de tras do letreiro.
-    addSubject(k, { x: isMourner ? 0 : 16, y: isTall ? 4 : 12, w: 368, h: isTall ? 392 : 344 }, true);
+    // O anjo cresce, e o pe some atras do letreiro.
+    addSubject(k, { x: 16, y: isAngel ? 4 : 12, w: 368, h: isAngel ? 400 : 344 }, true);
   }
   const isThorns = k.design.font === "thorns";
   const title = addLogo(k, { x: 8, y: isThorns ? 296 : 290, w: 384, h: isThorns ? 134 : 146 }, bone);
@@ -679,9 +709,9 @@ function placeStain(k: Kit) {
 
 /** Figura colorida, letreiro vazado e frase escrita a mao embaixo. */
 function stain(k: Kit) {
-  const { logo, bone, dim, gap } = k.colors;
+  const { logo, bone, gap } = k.colors;
   const { figure, area } = placeStain(k);
-  addStain(k, figure, logo === bone ? dim : logo);
+  addStain(k, figure, logo);
   const band = addStainBand(k, area, gap, bone);
   // As raizes dos espinhos descem dos lados: a frase entra entre elas.
   const isThorns = k.design.font === "thorns";
@@ -691,9 +721,9 @@ function stain(k: Kit) {
 
 /** Figura clara, letreiro colorido e a frase encostando no pe dele. */
 function inked(k: Kit) {
-  const { logo, bone, dim, gap } = k.colors;
+  const { logo, bone, gap } = k.colors;
   const { figure, area } = placeStain(k);
-  addStain(k, figure, logo === bone ? dim : bone);
+  addStain(k, figure, bone);
   const band = addStainBand(k, area, logo, gap);
   // So as hastes da escrita cruzam as letras: o titulo continua legivel.
   const reach = k.design.font === "thorns" ? 0.8 : 0.93;
@@ -703,7 +733,7 @@ function inked(k: Kit) {
 
 /** Letreiro vazado no alto e a figura colorida embaixo dele. */
 function crown(k: Kit) {
-  const { logo, bone, dim, gap } = k.colors;
+  const { logo, bone, gap } = k.colors;
   const isThorns = k.design.font === "thorns";
   const ratio = getStainRatio(k);
   const area = { x: 6, y: isThorns ? 4 : -4, w: 388, h: isThorns ? 142 : 130 };
@@ -715,7 +745,7 @@ function crown(k: Kit) {
   const h = w / ratio;
   // Figura baixa, como o morcego: o conjunto desce para o meio.
   const drop = (388 - top - h) / 2.4;
-  addStain(k, { x: 200 - w / 2, y: top + drop, w, h }, logo === bone ? dim : logo);
+  addStain(k, { x: 200 - w / 2, y: top + drop, w, h }, logo);
   addStainBand(k, { ...area, y: area.y + drop }, gap, bone);
   const end = addHandVerse(k, top + drop + h - 12);
   addSignature(k, Math.min(471, end + 5), 5.5);

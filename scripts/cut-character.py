@@ -1,6 +1,7 @@
 """Separa uma personagem em tres tintas: silhueta, cor e claro.
 
-Entrada: desenho em preto, branco e uma cor, sobre fundo preto liso.
+Entrada: desenho em preto, branco e uma cor, sobre fundo preto liso ou
+transparente.
 Saida (public/figures): <nome>-shape, <nome>-tone e <nome>-light, em .webp,
 cada uma com uma copia pequena "-thumb".
 Pintar nessa ordem; assim a cor muda sem mexer no desenho.
@@ -31,7 +32,13 @@ def smooth(edge0, edge1, value):
 
 def main(source, name, color, ground="0.045", hem="141", glows="", gain="1"):
     data = np.fromfile(source, np.uint8)
-    image = cv2.imdecode(data, cv2.IMREAD_COLOR)[:, :, ::-1]
+    image = cv2.imdecode(data, cv2.IMREAD_UNCHANGED)
+    cutout = None
+    if image.shape[2] == 4:
+        cutout = image[:, :, 3].astype(np.float32) / 255
+        image = (image[:, :, :3] * cutout[:, :, None]).astype(np.uint8)
+        cutout = cv2.resize(cutout, None, fx=SCALE, fy=SCALE, interpolation=cv2.INTER_CUBIC)
+    image = image[:, :, ::-1]
     image = cv2.resize(image, None, fx=SCALE, fy=SCALE, interpolation=cv2.INTER_LANCZOS4)
     pixels = image.astype(np.float32) / 255
     ink = np.array([int(color[i : i + 2], 16) for i in (1, 3, 5)], np.float32) / 255
@@ -72,7 +79,8 @@ def main(source, name, color, ground="0.045", hem="141", glows="", gain="1"):
     # Furinho perdido na emenda vira um ponto claro na estampa.
     _, labels, stats, _ = cv2.connectedComponentsWithStats(1 - body, connectivity=4)
     body[np.isin(labels, np.flatnonzero(stats[:, cv2.CC_STAT_AREA] < 1500))] = 1
-    solid = body
+    # Recorte pronto: a transparencia ja diz o que e personagem.
+    solid = body if cutout is None else (cutout > 0.5).astype(np.uint8)
     # Uma borda preta solta a personagem do que estiver atras.
     rim = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (19, 19))
     shape = cv2.GaussianBlur(cv2.dilate(solid, rim).astype(np.float32), (0, 0), 2)

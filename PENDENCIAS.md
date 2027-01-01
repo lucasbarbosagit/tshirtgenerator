@@ -44,6 +44,7 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 - [ ] Textos: todo estilo mistura sério, inglês e um pouco de humor (30/12/2026: neo-brutalismo, Só texto, Anos 70 e Anos 80 completados). Evitar ditado popular batido ("Olho gordo"). Gótico fica sem humor, de propósito.
 - [x] Arcanjos novos: pose de frente e compacta, como a do Rafael (a preferida dele em 30/12/2026); voo na diagonal com a perna esticada perde peso.
   - 31/12/2026: Miguel, Rafael e Uriel novos, corpo e manto claros (referência: MCD) e asas em ouro que seguem a cor da arte. Arco, Dividido, Portal e Emblema saíram das opções dos arcanjos. As gravuras antigas de Miguel e Rafael saíram também do gótico. Miguel atacando foi testado e ficou de fora: corpo menor e destoa dos outros.
+  - 01/01/2027, gótico: a estátua do túmulo virou a tábua espírita (sem a palavra "Ouija", marca registrada da Hasbro: o título é da própria arte) e o anjo acorrentado virou a anja caída. Mancha na cor Osso agora sai clara.
 - [ ] Só texto: em "Fiado só amanhã", a cursiva cobre o acento e se lê "SO".
 - [ ] Poucas fontes, bem escolhidas, para cada estilo.
 

@@ -26,8 +26,8 @@ export const SUBJECTS = [
   { id: "rose", label: "Rosa" },
   { id: "cross", label: "Cruz" },
   { id: "ankh", label: "Ankh" },
-  { id: "mourner", label: "Anjo do túmulo" },
-  { id: "chained", label: "Anjo acorrentado" },
+  { id: "fallen", label: "Anjo caído" },
+  { id: "board", label: "Tábua espírita" },
   { id: "youth", label: "Busto" },
   { id: "redhead", label: "Ruiva" },
   { id: "blonde", label: "Loira" },
@@ -43,18 +43,15 @@ export const SUBJECT_ROTATION: readonly SubjectId[] = [
   "raven",
   "rose",
   "brunette",
-  "mourner",
+  "board",
   "bat",
   "redhead",
-  "chained",
+  "fallen",
   "skull",
   "blonde",
   "youth",
   "gargoyle",
 ];
-
-/** Anjos de luto: quem pede so "anjo" recebe um destes. */
-export const TOMB_ANGELS: readonly SubjectId[] = ["chained", "mourner"];
 
 /**
  * Personagens em tres tintas (scripts/cut-character.py): silhueta, cor e claro.
@@ -70,13 +67,17 @@ type GirlId = keyof typeof GIRL_FILES;
 export const isGirl = (subject: SubjectId): subject is GirlId =>
   subject in GIRL_FILES;
 
-/** Tudo que sai em tres tintas: na gargula e no corvo a cor so acende os olhos; no anjo, a corrente. */
+/** Tudo que sai em tres tintas: na gargula, no corvo e no ponteiro a cor so acende os olhos; no anjo, as asas. */
 export const INK_FILES: Partial<Record<SubjectId, { base: string; ratio: number }>> = {
   ...GIRL_FILES,
   gargoyle: { base: "/figures/gargoyle", ratio: 1882 / 2052 },
   raven: { base: "/figures/raven", ratio: 1758 / 1840 },
-  chained: { base: "/figures/angel-chain", ratio: 1786 / 2494 },
+  fallen: { base: "/figures/fallen", ratio: 1979 / 2228 },
+  // Solto, e so o ponteiro; a tabua inteira sai em "Figura".
+  board: { base: "/figures/planchette", ratio: 1420 / 1670 },
 };
+/** Tabua espirita inteira, sem o titulo (scripts/cut-board.py). */
+export const BOARD_FILE = { base: "/figures/board", ratio: 788 / 1080 };
 export const GIRLS: readonly SubjectId[] = ["brunette", "redhead", "blonde"];
 
 /**
@@ -87,8 +88,8 @@ export const STAIN_FILES: Partial<Record<SubjectId, { base: string; ratio: numbe
   gargoyle: { base: "/figures/gargoyle-stain", ratio: 1797 / 1938 },
   raven: { base: "/figures/raven-stain", ratio: 1862 / 1938 },
   bat: { base: "/figures/bat-stain", ratio: 2153 / 949 },
-  mourner: { base: "/figures/mourner-stain", ratio: 1299 / 1938 },
-  chained: { base: "/figures/angel-chain-stain", ratio: 1455 / 1938 },
+  fallen: { base: "/figures/fallen-stain", ratio: 1513 / 1938 },
+  board: { base: "/figures/planchette-stain", ratio: 1684 / 1938 },
   youth: { base: "/figures/youth-stain", ratio: 1577 / 1938 },
   skull: { base: "/figures/skull-stain", ratio: 1655 / 1938 },
   rose: { base: "/figures/rose-stain", ratio: 1613 / 1938 },
@@ -114,11 +115,11 @@ export const getFittingMetalLayouts = (
       ? subject === "raven"
         ? // Com o titulo em cima ele encolhe.
           ["moon", "stain", "icon", "inked", "frame"]
-        : subject === "chained"
-          ? // De pe, so cresce onde nao divide a altura com o titulo.
+        : subject === "fallen"
+          ? // Em mancha ela sai pequena e perde o rosto.
             ["icon", "moon", "icon"]
-          : subject === "mourner"
-            ? ["moon", "stain", "moon", "inked"]
+          : subject === "board"
+            ? ["icon", "icon", "moon"]
             : ["icon", "stain", "moon", "inked", "frame", "crown", "stain"]
       : subject === "bat"
         ? ["moon", "stain", "altar", "inked", "ritual"]
@@ -295,7 +296,7 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Mortal", "Remember you must die"),
       copy("Vanity", "Vanity of vanities; all is vanity"),
       copy("Dust", "Unto dust shalt thou return"),
-      copy("Alas", "Alas, poor Yorick! I knew him, Horatio"),
+      copy("Yorick", "A fellow of infinite jest"),
     ],
     bat: [
       copy("Nocturne", "Darkness there and nothing more"),
@@ -342,19 +343,19 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Carrion", "Ghastly grim and ancient raven"),
       copy("Shadow", "On the night's Plutonian shore"),
     ],
-    mourner: [
-      copy("Silence", "The rest is silence"),
-      copy("Farewell", "Flights of angels sing thee to thy rest"),
-      copy("Elegy", "The paths of glory lead but to the grave"),
-      copy("Eternal sleep", "To sleep, perchance to dream"),
-      copy("Annabel Lee", "In her tomb by the sounding sea"),
+    board: [
+      copy("Séance", "Is there anybody there?"),
+      copy("Spirits", "I can call spirits from the vasty deep"),
+      copy("Beyond", "From whose bourn no traveller returns"),
+      copy("Ghost", "Adieu, adieu, adieu. Remember me"),
+      copy("Undead", "More things in heaven and earth, Horatio"),
     ],
-    chained: [
+    fallen: [
       copy("Paradise", "Better to reign in Hell, than serve in Heaven"),
       copy("Lucifer", "How art thou fallen from heaven"),
-      copy("Eternal", "Reserved in chains under darkness"),
-      copy("Seraphim", "Each one had six wings"),
-      copy("Chains", "Bound in affliction and iron"),
+      copy("Exile", "Farewell happy fields, where joy for ever dwells"),
+      copy("Banished", "Hurled headlong flaming from the ethereal sky"),
+      copy("Seraph", "The mind is its own place"),
     ],
     youth: [
       copy("Ozymandias", "Look on my works, ye Mighty, and despair"),
@@ -420,18 +421,17 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Tenebrae", "Nox atra cava circumvolat umbra"),
       copy("Memento", "Omnia mors aequat"),
     ],
-    mourner: [
-      copy("Requiem", "Et lux perpetua luceat eis"),
-      copy("In paradisum", "In paradisum deducant te angeli"),
-      copy("Pie Jesu", "Dona eis requiem"),
-      copy("Libera me", "Libera me, Domine, de morte aeterna"),
-      copy("In pace", "Ave atque vale"),
+    board: [
+      copy("Manes", "Letum non omnia finit"),
+      copy("Spiritus", "Spiritus ubi vult spirat"),
+      copy("Profundis", "Clamavi ad te, Domine"),
+      copy("Umbra", "Pulvis et umbra sumus"),
     ],
-    chained: [
+    fallen: [
       copy("Lucifer", "Quomodo cecidisti de caelo"),
-      copy("Caligo", "Vinculis aeternis"),
-      copy("Sanctus", "Pleni sunt caeli et terra gloria tua"),
-      copy("Seraphim", "Sex alae uni, et sex alae alteri"),
+      copy("Ruina", "Sicut fulgur de caelo cadentem"),
+      copy("Lux", "Lux in tenebris lucet"),
+      copy("Exsul", "De profundis clamavi ad te"),
     ],
     youth: [
       copy("Sic transit", "Sic transit gloria mundi"),
@@ -495,18 +495,17 @@ const COPY: Record<MetalTone, Record<SubjectId, MetalCopy[]>> = {
       copy("Corvo", "À hora da meia-noite que apavora"),
       copy("Penumbra", "A treva enorme fitando"),
     ],
-    mourner: [
-      copy("Silêncio", "O resto é silêncio"),
-      copy("Réquiem", "Que os anjos te conduzam ao paraíso"),
-      copy("Repouso", "Descanse em paz"),
-      copy("Elegia", "Os caminhos da glória levam ao túmulo"),
-      copy("Adeus", "Que voos de anjos te levem ao descanso"),
+    board: [
+      copy("Sessão", "Tem alguém aí?"),
+      copy("Espíritos", "Posso chamar espíritos das profundezas"),
+      copy("Além", "Há mais coisas entre o céu e a terra, Horácio"),
+      copy("Espectro", "Adeus, adeus, adeus. Lembra-te de mim"),
     ],
-    chained: [
+    fallen: [
       copy("Paraíso", "Melhor reinar no inferno que servir no céu"),
       copy("Lúcifer", "Como caíste do céu, ó estrela da manhã"),
-      copy("Correntes", "Presos em aflição e em ferros"),
-      copy("Serafim", "Cada um deles tinha seis asas"),
+      copy("Exílio", "Adeus, campos felizes, onde a alegria mora"),
+      copy("Queda", "Eu via Satanás, como raio, cair do céu"),
     ],
     youth: [
       copy("Ruína", "Assim passa a glória do mundo"),
@@ -557,9 +556,9 @@ export function suggestMetalCopy(design: MetalDesign, tone: MetalTone) {
   return { tone, ...pickMetalCopy(design.subject, tone, shown + 1) };
 }
 
-/** De pe e com asas abertas: em "Figura", o titulo passa por tras das asas. */
-export const isStanding = ({ subject, photoId }: Pick<MetalDesign, "subject" | "photoId">) =>
-  photoId === null && subject === "chained";
+/** Com asas abertas: em "Figura", o titulo passa por tras delas. */
+export const isWinged = ({ subject, photoId }: Pick<MetalDesign, "subject" | "photoId">) =>
+  photoId === null && subject === "fallen";
 
 /**
  * Troca pela lua o arco duplo que o letreiro nao enche, e o titulo atras das
@@ -571,30 +570,32 @@ export const fitLayoutToBand = (
   subject: SubjectId,
 ): MetalLayout =>
   (layout === "frame" && !fillsFrame(band)) ||
-  (layout === "icon" && subject === "chained" && band.trim().length > 9)
+  (layout === "icon" && subject === "fallen" && band.trim().length > 9)
     ? "moon"
     : layout;
 
 /**
  * Letras que o sorteio usa. Em arco, os espinhos perdem as raizes; atras das
- * asas, a primeira letra deles some.
+ * asas, a primeira letra deles some; na tabua, o titulo e pequeno demais.
  */
 export const getFittingFonts = (layout: MetalLayout, subject: SubjectId) =>
   getFontPool("gothic").filter(
     (font) =>
       font !== "thorns" ||
-      (layout !== "frame" && !(layout === "icon" && subject === "chained")),
+      (layout !== "frame" && !(layout === "icon" && (subject === "fallen" || subject === "board"))),
   );
 
 /**
  * O titulo colorido precisa de cor; e a rosa, fora da mancha, de flor e folhas
- * em tons diferentes.
+ * em tons diferentes. As asas do anjo, na frente da lua neutra, tambem.
  */
 export const getFittingPalettes = (
   subject: SubjectId,
   layout: MetalLayout,
 ): readonly MetalPalette[] =>
-  layout === "inked" || (subject === "rose" && !isStain(layout) && layout !== "logo")
+  layout === "inked" ||
+  (subject === "fallen" && layout === "moon") ||
+  (subject === "rose" && !isStain(layout) && layout !== "logo")
     ? METAL_PALETTES.filter(({ id }) => id !== "bone" && id !== "steel")
     : METAL_PALETTES;
 

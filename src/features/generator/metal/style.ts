@@ -25,7 +25,6 @@ import {
   getMetalPhotoId,
   GIRLS,
   isFigure,
-  isGirl,
   LOGO_FILLS,
   METAL_LAYOUTS,
   METAL_PALETTES,
@@ -36,7 +35,6 @@ import {
   pickMetalDesign,
   SIGILS,
   SUBJECTS,
-  TOMB_ANGELS,
   type MetalDesign,
   type MetalLayout,
   type MetalTone,
@@ -68,8 +66,7 @@ const SUBJECT_WORDS: Vocabulary<SubjectId> = [
   ["redhead", /\bruivas?\b/],
   ["blonde", /\bloiras?\b/],
   ["brunette", /\bmorenas?\b/],
-  ["chained", /\b(anj[oa]s? (acorrentad[oa]s?|caid[oa]s?|com correntes?)|lucifer)\b/],
-  ["mourner", /\b(anj[oa]s? (d[aoe] (tumulo|lapide|cemiterio)|chorando|triste|da morte|de luto)|azrael)\b/],
+  ["board", /\b(ouija|tabua|tabuleiro|espiritas?|espiritos?|fantasmas?)\b/],
   ["youth", /\b(estatuas?|esculturas?|bustos?|marmore)\b/],
   ["skull", /\b(caveiras?|cranios?|esqueletos?)\b/],
   ["raven", /\bcorvos?\b/],
@@ -78,9 +75,10 @@ const SUBJECT_WORDS: Vocabulary<SubjectId> = [
   ["ankh", /\b(ankh|ansata|egito|egipci[oa]s?)\b/],
   ["cross", /\b(cruz(es)?|crucifixos?)\b/],
   ["rose", /\b(rosas|(uma|com) rosa|flor(es)?|floral)\b/],
+  // Por ultimo: em "caveira com asas de anjo", manda a caveira.
+  ["fallen", /\b(anj[oa]s?|arcanjos?|miguel|rafael|querubi(m|ns)|lucifer)\b/],
 ];
 
-const ANY_ANGEL = /\b(anj[oa]s?|arcanjos?|miguel|rafael|querubi(m|ns))\b/;
 const ANY_GIRL = /\b(garotas?|mulher(es)?|anime|manga|bruxas?|e-?girls?)\b/;
 
 const TONE_WORDS: Vocabulary<MetalTone> = [
@@ -96,10 +94,12 @@ const OLD_LAYOUTS: Partial<Record<string, MetalLayout>> = { chest: "icon" };
 const OLD_SUBJECTS: Partial<Record<string, SubjectId>> = {
   eye: "bat",
   flower: "rose",
-  weeper: "chained",
-  scribe: "chained",
-  michael: "chained",
-  raphael: "chained",
+  weeper: "fallen",
+  scribe: "fallen",
+  michael: "fallen",
+  raphael: "fallen",
+  chained: "fallen",
+  mourner: "fallen",
 };
 
 export const metalStyle: StyleModule<MetalDesign> = {
@@ -159,7 +159,7 @@ export const metalStyle: StyleModule<MetalDesign> = {
 
   prompt: {
     colors: COLOR_WORDS,
-    words: [LAYOUT_WORDS, SUBJECT_WORDS, [["chained", ANY_ANGEL]], [["brunette", ANY_GIRL]], TONE_WORDS],
+    words: [LAYOUT_WORDS, SUBJECT_WORDS, [["brunette", ANY_GIRL]], TONE_WORDS],
     titleField: "band",
     phraseField: "verse",
     shirts: [
@@ -170,10 +170,9 @@ export const metalStyle: StyleModule<MetalDesign> = {
     read: (request, { title }) => {
       const layout = find(request, LAYOUT_WORDS);
       const named = find(request, SUBJECT_WORDS);
-      // So "anjo" ou "garota": fica sem alfinete, e as opcoes passeiam pelas tres.
+      // So "garota": fica sem alfinete, e as opcoes passeiam pelas tres.
       const isAnyGirl = named === null && ANY_GIRL.test(request);
-      const isAnyAngel = named === null && !isAnyGirl && ANY_ANGEL.test(request);
-      const subject = isAnyGirl ? GIRLS[0] : isAnyAngel ? TOMB_ANGELS[0] : named;
+      const subject = isAnyGirl ? GIRLS[0] : named;
       // Quem escreveu o texto nao precisa de sugestao.
       const tone = title ? null : find(request, TONE_WORDS);
       const hasWings = /\basas?\b/.test(request);
@@ -184,7 +183,7 @@ export const metalStyle: StyleModule<MetalDesign> = {
         },
         pins: [...(named ? ["subject"] : []), ...(layout ? ["layout"] : [])],
         labels: [
-          isAnyGirl ? "Garota" : isAnyAngel ? "Anjo" : labelOf(SUBJECTS, subject),
+          isAnyGirl ? "Garota" : labelOf(SUBJECTS, subject),
           hasWings && "Asas",
           labelOf(METAL_LAYOUTS, layout),
           tone && `Frase: ${labelOf(METAL_TONES, tone)?.toLowerCase()}`,
@@ -202,13 +201,11 @@ export const metalStyle: StyleModule<MetalDesign> = {
             pinned: ["text"],
           })
         : base;
-      const isAnyOfGroup =
+      const isAnyGirl =
         choices.subject !== undefined && !pins.includes("subject");
-      const group =
-        choices.subject && isGirl(choices.subject) ? GIRLS : TOMB_ANGELS;
-      const subject = isAnyOfGroup
+      const subject = isAnyGirl
         ? // Anda um a mais por volta, para nao repetir a mesma letra e camiseta.
-          group[(turn + Math.floor(turn / 3)) % group.length]
+          GIRLS[(turn + Math.floor(turn / 3)) % GIRLS.length]
         : (choices.subject ?? start.subject);
       const written = {
         band: start.band,
@@ -233,7 +230,7 @@ export const metalStyle: StyleModule<MetalDesign> = {
         layout,
         subject,
         pinned: revivePins(
-          isAnyOfGroup ? [...pins, "subject"] : pins,
+          isAnyGirl ? [...pins, "subject"] : pins,
           METAL_PIN_KEYS,
         ),
       };

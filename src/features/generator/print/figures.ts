@@ -10,7 +10,6 @@ export const FIGURE_FILES = {
   uriel: "/figures/uriel-free.webp",
   youth: "/figures/youth.webp",
   scribe: "/figures/angel-scribe.webp",
-  mourner: "/figures/angel-mourner.webp",
   hands: "/figures/hands.webp",
   moth: "/figures/moth.webp",
   peony: "/figures/peony.webp",

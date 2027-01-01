@@ -42,13 +42,13 @@ Seven compositions with heavy typography, solid color blocks and one large halft
 
 #### Engraving
 
-Made for the back of the shirt: a tall serif or blackletter title, an archangel in front of one huge word, a botanical flower, a moth or praying hands, a script line across it and a small paragraph below. Ten layouts, from a full back print to a small mark between the shoulders: letters in an arch around a flower, a title that echoes in outlines, a title split above and below the figure, or a round seal with the text all the way around. Archangel engravings come with their own gothic arch and take the accent color of the design. Suggested phrases come in four tones: serious, faith, English and funny.
+Made for the back of the shirt: a tall serif or blackletter title, an archangel in front of one huge word, a botanical flower, a moth or praying hands, a script line across it and a small paragraph below. Ten layouts, from a full back print to a small mark between the shoulders: letters in an arch around a flower, a title that echoes in outlines, a title split above and below the figure, or a round seal with the text all the way around. The wings of the archangels take the accent color of the design. Suggested phrases come in four tones: serious, faith, English and funny.
 
 ![Engraving designs on oversized, washed and white shirts](docs/engraving.jpg)
 
 #### Gothic
 
-Lettering grown from whatever word you type, with blades, roots and thorns, or set in blackletter, with a rose, a bat, a skull, a gargoyle with glowing eyes, a raven, an angel in chains, a tomb angel from a real cemetery or one of three anime gothic girls that change color with the palette. Nine layouts, including a title in two arcs around the figure, a full moon behind it and three takes on a one-color ink stain with a handwritten line, and suggested phrases in English, Latin or Portuguese that match each drawing.
+Lettering grown from whatever word you type, with blades, roots and thorns, or set in blackletter, with a rose, a bat, a skull, a gargoyle with glowing eyes, a raven, a fallen angel, a spirit board whose title is your own word or one of three anime gothic girls that change color with the palette. Nine layouts, including a title in two arcs around the figure, a full moon behind it and three takes on a one-color ink stain with a handwritten line, and suggested phrases in English, Latin or Portuguese that match each drawing.
 
 ![Gothic designs on shirts](docs/gothic.jpg)
 
@@ -207,8 +207,8 @@ The 3D shirt is an original cloth simulation. Run `node scripts/bake-shirt.mjs` 
 - Engraving roses: Pierre-Joseph Redouté, [*Rosa centifolia foliacea*](https://commons.wikimedia.org/wiki/File:Redoute_-_Rosa_centifolia_foliacea.jpg), public domain
 - Retro cars, redrawn from public domain (CC0) photos: [muscle car](https://commons.wikimedia.org/wiki/File:1969_AMC_Javelin_SST_in_blue_with_black_top_and_390_V8_4-speed_at_2017_AMO_meet_1of5.jpg) and [beetle](https://commons.wikimedia.org/wiki/File:A_Volkswagen_Beetle.jpg)
 - 70s wave: Katsushika Hokusai, [*Under the Wave off Kanagawa*](https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg) (c. 1831), public domain, separated into flat inks
-- Gothic raven, gargoyle and chained angel: made with Google Gemini, split into three inks by `scripts/cut-character.py`
-- Gothic tomb angel: photo of the [Monteverde Angel](https://commons.wikimedia.org/wiki/File:Staglieno_30072015_15_Monteverde_Oneto_Angel.jpg) by Giulio Monteverde (1882) in Staglieno Cemetery, Genoa, public domain (CC0)
+- Gothic raven, gargoyle and fallen angel: made with Google Gemini, split into three inks by `scripts/cut-character.py`
+- Gothic spirit board: made with Google Gemini, split into inks by `scripts/cut-board.py`
 - Gothic girls: AI-generated for this project, separated into three inks with `scripts/cut-character.py`
 - Gothic ink stains: made from the figures above with `scripts/make-stain.py`; handwriting outlines from Homemade Apple (Apache 2.0)
 - Glitch marble heads, public domain (CC0) from The Cleveland Museum of Art: [*Portrait Head of a Noble or Official*](https://clevelandart.org/art/1952.260) and [*Idealized Head*](https://clevelandart.org/art/1924.125)
