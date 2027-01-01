@@ -5,7 +5,7 @@ import { SCENE_WORDS } from "../retro/style";
 import { SHIRT_COLORS, type ShirtColorId, type ShirtFit } from "../shirtColors";
 import { type Wish } from "../styleModule";
 import { FIGURE_WORDS, TONE_WORDS } from "../street/style";
-import { getStyleGroup, STYLE_IDS, STYLES, type StyleGroup } from "../styles";
+import { getStyleGroup, STYLE_GROUPS, STYLES, type StyleGroup } from "../styles";
 import { type Designs, type StyleId } from "../types";
 import { find, IMAGES, labelOf, type Vocabulary } from "../vocabulary";
 
@@ -60,15 +60,14 @@ const STYLE_NAMES: Vocabulary<StyleId> = [
   ["bootleg", /\bbootleg\b/],
   ["glitch", /\b(glitch(ado|ed)?|falha digital|distorcid[oa]s?|distorcao|corrompid[oa]s?|cyber|cyberpunk|pixelad[oa]s?|bugad[oa]s?|hacker)\b/],
   ["metal", /\b(gotic[oa]s?|metal|death|black metal|rock|banda|satanic[oa]|demonios?|demon|gargulas?|corvos?|trevas|turne|heavy|hardcore|espinhos?|anime|manga|e-?girls?)\b/],
-  ["eighties", /\b(anos 80|80s|oitentista|synthwave|outrun|vaporwave|retrowave|neon|fliperama|fita cassete)\b/],
-  ["retro", /\b(vintage|anos (60|70)|setentista|por do sol|sunset|verao)\b/],
+  ["eighties", /\b(anos 80|80s|oitentista|synthwave|outrun|vaporwave|retrowave|neon|fliperama|fita cassete|vintage|anos (60|70)|setentista|por do sol|sunset|verao)\b/],
   // Por ultimo: "gotico com gravura" e gotico.
   ["street", /\bgravuras?\b/],
 ];
 /** Nome de grupo, pelo primeiro estilo dele; um estilo citado vence. */
 const GROUP_NAMES: Vocabulary<StyleId> = [
   ["brutal", /\b(street ?wear|street|estilo de rua|hype)\b/],
-  ["retro", /\bretro\b/],
+  ["eighties", /\bretro\b/],
 ];
 const BOOTLEG_WORDS =
   /\b(rap|anos 90|homenagem|fotos?|nomes?|namorad[oa]|espos[oa]|marido|mae|pai|avo|filh[oa]s?|amig[oa]s?|casal|pets?|cachorr[oa]s?|gat[oa]s?|aniversario)\b/;
@@ -161,7 +160,7 @@ function findStyle(
       ? "brutal"
       : "typo";
   }
-  return hasScene ? "retro" : "brutal";
+  return hasScene ? "eighties" : "brutal";
 }
 
 /** Desenho citado que nenhum estilo conhece. */
@@ -170,7 +169,7 @@ function findUnknownSubject(text: string, style: StyleId) {
     STYLES[style].prompt.colors,
     STYLE_NAMES,
     GROUP_NAMES,
-    ...STYLE_IDS.flatMap((id) => STYLES[id].prompt.words),
+    ...STYLE_GROUPS.flatMap(({ styles }) => styles).flatMap((id) => STYLES[id].prompt.words),
   ];
   const subject =
     /\b(?:(?:com|de)\s+(?:(?:um|uma|uns|umas)\s+)?|(?:um|uma)\s+)([a-z]{3,})/g;

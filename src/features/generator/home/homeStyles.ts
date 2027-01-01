@@ -49,18 +49,11 @@ const HOME_STYLES: HomeStyle[] = [
     example: { prompt: "Só texto dicionário vermelho", seed: 12 },
   },
   {
-    id: "retro",
-    name: "Anos 70",
-    about: "Carro antigo, sol listrado, praia e estrada",
-    prompt: "retrô anos 70",
-    example: { prompt: "Retrô anos 70 com fusca, camiseta preta", seed: 72 },
-  },
-  {
     id: "eighties",
     name: "Anos 80",
-    about: "Carro neon, coqueiros, cromado e pôr do sol",
+    about: "Praias daqui e de fora, com coqueiros, carro e pôr do sol",
     prompt: "retrô anos 80",
-    example: { prompt: "Retrô anos 80 colorido com carro, escrito “Copacabana” e “Verão de 1986”", seed: 40000 },
+    example: { prompt: "Retrô anos 80 vermelho com palmeiras, escrito “Miami” e “Summer of 1986”", seed: 40000 },
   },
   {
     id: "bootleg",

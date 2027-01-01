@@ -40,13 +40,14 @@ export function sportCar(
   return (
     paintMask("e80Car-shape", "/figures/sport-shape.webp", rect, shade) +
     paintMask("e80Car-light", "/figures/sport.webp", rect, paint) +
-    paintMask("e80Car-gloss", "/figures/sport-gloss.webp", rect, gloss)
+    // Brilho cheio deixa a lataria leitosa.
+    `<g opacity="0.55">${paintMask("e80Car-gloss", "/figures/sport-gloss.webp", rect, gloss)}</g>`
   );
 }
 
-/** Asfalto molhado sob o carro, com o reflexo da pintura. */
+/** Asfalto molhado sob o carro, ate a roda de tras, com o reflexo da pintura. */
 export function wetRoad(cx: number, y: number, half: number, shade: string, colors: string[]) {
-  const road = `M${f(cx - half)} ${f(y - 9)}C${f(cx - half * 0.7)} ${f(y - 27)} ${f(cx + half * 0.7)} ${f(y - 27)} ${f(cx + half)} ${f(y - 9)}C${f(cx + half * 0.92)} ${f(y + 25)} ${f(cx - half * 0.92)} ${f(y + 25)} ${f(cx - half)} ${f(y - 9)}z`;
+  const road = `M${f(cx - half)} ${f(y - 9)}C${f(cx - half * 0.7)} ${f(y - 78)} ${f(cx + half * 0.7)} ${f(y - 78)} ${f(cx + half)} ${f(y - 9)}C${f(cx + half * 0.92)} ${f(y + 25)} ${f(cx - half * 0.92)} ${f(y + 25)} ${f(cx - half)} ${f(y - 9)}z`;
   const streaks = [[-0.62, 5, 0.34], [-0.1, 9, 0.5], [0.5, 4, 0.3], [0.2, 14, 0.36], [-0.5, 12.5, 0.2]]
     .map(([dx, dy, w], i) => `<path d="M${f(cx + dx * half - (w * half) / 2)} ${f(y + dy)}h${f(w * half)}" stroke="${colors[i % colors.length]}"/>`)
     .join("");

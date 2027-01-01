@@ -80,6 +80,10 @@ export function EditorPanel({
   }, [step]);
   const { Art, Text } = PANELS[state.style];
   const group = getStyleGroup(state.style);
+  // Arte salva em um estilo pausado: ele aparece para dar para sair dele.
+  const groupStyles = group.styles.includes(state.style)
+    ? group.styles
+    : [...group.styles, state.style];
 
   return (
     <aside
@@ -124,10 +128,10 @@ export function EditorPanel({
                     if (next && next !== group) generator.setStyle(next.styles[0]);
                   }}
                 />
-                {group.styles.length > 1 && (
+                {groupStyles.length > 1 && (
                   <OptionGroup
                     label={`Estilos de ${group.label}`}
-                    options={group.styles.map((id) => ({
+                    options={groupStyles.map((id) => ({
                       value: id,
                       label: STYLES[id].label,
                     }))}

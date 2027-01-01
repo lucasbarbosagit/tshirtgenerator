@@ -156,13 +156,15 @@
 .home-group {
   display: grid;
   grid-column: span var(--cards);
-  grid-template-rows: 56px auto;
+  /* Sem titulo, a primeira linha some. */
+  grid-template-rows: auto 1fr;
   grid-template-columns: subgrid;
   gap: 16px 20px;
 }
 
 .home-group .home-section-head {
   grid-column: 1 / -1;
+  min-height: 56px;
   margin: 0;
 }
 

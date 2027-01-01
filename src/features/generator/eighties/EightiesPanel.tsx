@@ -8,10 +8,13 @@ import { type GeneratorController } from "../useGeneratorState";
 import { WEAR_OPTIONS } from "../wearOptions";
 import {
   EIGHTIES_FONTS,
-  EIGHTIES_LAYOUTS,
   EIGHTIES_PALETTES,
+  EIGHTIES_TONES,
   followLayout,
+  getEightiesLayoutOptions,
+  isPlaceCard,
   SKYLINES,
+  suggestPlace,
   type EightiesLayout,
   type EightiesPinKey,
 } from "./design";
@@ -47,7 +50,7 @@ export function EightiesArt({
       <Section title="Visual">
         <LayoutPicker
           state={generator.state}
-          options={EIGHTIES_LAYOUTS}
+          options={getEightiesLayoutOptions(design.layout)}
           value={design.layout}
           action={pin("layout", "composição")}
           follow={follow}
@@ -109,7 +112,7 @@ export function EightiesArt({
 }
 
 export function EightiesText({ generator }: PanelProps) {
-  const { design, togglePin } = generator.getStyle("eighties");
+  const { design, patch, togglePin } = generator.getStyle("eighties");
   return (
     <Section
       title="Texto"
@@ -122,6 +125,19 @@ export function EightiesText({ generator }: PanelProps) {
       }
     >
       <TextFields generator={generator} fields={["big", "opener", "link"]} />
+      {isPlaceCard(design.layout) && (
+        <>
+          <OptionGroup
+            label="Sugerir lugar"
+            options={toOptions(EIGHTIES_TONES)}
+            value={design.tone}
+            onChange={(tone) => patch(suggestPlace(design, tone), { pin: "tone" })}
+          />
+          <p className="hint">
+            Clique de novo para ver outro. “Gerar novo” segue o tipo escolhido.
+          </p>
+        </>
+      )}
       <MoreOptions>
         <TextFields generator={generator} fields={["brand"]} />
       </MoreOptions>

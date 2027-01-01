@@ -16,14 +16,20 @@ import {
   EIGHTIES_PALETTES,
   EIGHTIES_PIN_KEYS,
   EIGHTIES_TEXT_LIMITS,
+  EIGHTIES_TONES,
+  findPlace,
   getEightiesPalette,
   getFittingEightiesFont,
+  getFittingEightiesPalettes,
+  getFittingSkyline,
   pickEightiesCopy,
   pickEightiesDesign,
+  pickLayout,
   replaceBig,
   SKYLINES,
   type EightiesDesign,
   type EightiesLayout,
+  type EightiesTone,
   type SkylineId,
 } from "./design";
 import { renderEighties } from "./renderEighties";
@@ -44,16 +50,22 @@ const OLD_LAYOUTS: Record<string, EightiesLayout> = {
 
 const LAYOUT_WORDS: Vocabulary<EightiesLayout> = [
   ["night", /\b(carros?|carrao|automove(l|is)|esportivos?|neon|noites?|noturn[oa]s?)\b/],
-  ["triangle", /\b(triangulos?|praias?|tropical|surfe?|litoral)\b/],
-  ["horizon", /\b(horizonte|grade|sol)\b/],
-  ["collage", /\b(colagem|confetes?)\b/],
+  ["triangle", /\b(triangulos?|praias?|tropical|surfe?|litoral|palmeiras?|coqueiros?)\b/],
 ];
 
 const SKYLINE_WORDS: Vocabulary<SkylineId> = [
-  ["palms", /\b(palmeiras?|coqueiros?)\b/],
+  ["palms", /\b(morros?)\b/],
   ["city", /\b(cidades?|predios?|urban[oa]s?)\b/],
   ["mountains", /\b(montanhas?|serras?|picos?)\b/],
 ];
+
+const TONE_WORDS: Vocabulary<EightiesTone> = [
+  ["english", /\b(ingles|gring[oa]s?|american[oa]s?|estados unidos|eua|usa|la fora)\b/],
+  ["portuguese", /\b(portugues|brasil|brasileir[oa]s?|nacional)\b/],
+];
+
+/** Pedido do estilo de Anos 70, que esta em ajuste. */
+const SEVENTIES = /\b(anos (60|70)|setentista|vintage)\b/;
 
 export const eightiesStyle: StyleModule<EightiesDesign> = {
   label: "Anos 80",
@@ -89,6 +101,7 @@ export const eightiesStyle: StyleModule<EightiesDesign> = {
     opener: text(raw.opener, base.opener, EIGHTIES_TEXT_LIMITS.opener),
     link: text(raw.link, base.link, EIGHTIES_TEXT_LIMITS.link),
     big: text(raw.big, base.big, EIGHTIES_TEXT_LIMITS.big),
+    tone: oneOf(raw.tone, ids(EIGHTIES_TONES), base.tone),
     layout: oneOf(
       OLD_LAYOUTS[String(raw.layout)] ?? raw.layout,
       ids(EIGHTIES_LAYOUTS),
@@ -113,40 +126,59 @@ export const eightiesStyle: StyleModule<EightiesDesign> = {
 
   prompt: {
     colors: COLOR_WORDS,
-    words: [LAYOUT_WORDS, SKYLINE_WORDS],
+    words: [LAYOUT_WORDS, SKYLINE_WORDS, TONE_WORDS],
     titleField: "big",
     phraseField: "opener",
-    read: (request) => {
+    read: (request, { title }) => {
       const skyline = find(request, SKYLINE_WORDS);
       const asked = find(request, LAYOUT_WORDS);
       // Quem citou um desenho quer ve-lo em todas as opcoes.
-      const layout = skyline && asked !== "night" ? "horizon" : asked;
+      const layout = skyline ? "night" : asked;
+      const place = title ? null : findPlace(request);
+      const tone = title || place ? null : find(request, TONE_WORDS);
       return {
-        choices: onlyAsked({ layout, skyline }),
-        pins: [...(layout ? ["layout"] : []), ...(skyline ? ["skyline"] : [])],
+        choices: { ...onlyAsked({ layout, skyline, tone }), ...place },
+        pins: [
+          ...(layout ? ["layout"] : []),
+          ...(skyline ? ["skyline"] : []),
+          ...(place ? ["text"] : []),
+          ...(tone ? ["tone"] : []),
+        ],
         labels: [
           labelOf(SKYLINES, skyline),
           skyline ? null : labelOf(EIGHTIES_LAYOUTS, layout),
+          place ? `“${place.big}”` : labelOf(EIGHTIES_TONES, tone),
         ],
+        notes: SEVENTIES.test(request)
+          ? ["O estilo Anos 70 está em ajuste. Por enquanto, estas são dos Anos 80."]
+          : [],
         isSubjectKnown: skyline !== null || layout === "night",
       };
     },
     compose: (base, wish, { seed, turn, at, standOut }) => {
       const { title, phrase, color, choices, pins } = wish;
-      const layout = choices.layout ?? at(EIGHTIES_LAYOUTS).id;
+      const layout = choices.layout ?? pickLayout(turn);
+      const tone = choices.tone ?? at(EIGHTIES_TONES).id;
       const texts = title
         ? { big: title, opener: phrase ?? "", link: "" }
-        : pickEightiesCopy(turn, layout);
+        : // Cada lingua sai uma vez sim, outra nao: o passo anda na metade.
+          pickEightiesCopy(
+            choices.tone ? turn : Math.floor(turn / EIGHTIES_TONES.length),
+            layout,
+            tone,
+          );
+      const palettes = standOut(getFittingEightiesPalettes(layout));
       return {
         ...pickEightiesDesign(seed, base),
         ...texts,
+        tone,
+        skyline: getFittingSkyline(choices.big ?? texts.big),
+        ...choices,
         layout,
-        skyline:
-          choices.skyline ??
-          SKYLINES[Math.floor(turn / EIGHTIES_LAYOUTS.length) % SKYLINES.length]
-            .id,
         font: getFittingEightiesFont(layout),
-        palette: color ?? at(standOut(EIGHTIES_PALETTES)).id,
+        palette: 
+          // Anda um a mais por volta, para o carro nao sair sempre da mesma cor.
+          color ?? palettes[((turn % 3) + Math.floor(turn / 3)) % palettes.length].id,
         pinned: revivePins(pins, EIGHTIES_PIN_KEYS),
       };
     },

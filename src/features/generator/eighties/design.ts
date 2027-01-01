@@ -10,10 +10,27 @@ export const EIGHTIES_LAYOUTS = [
 ] as const;
 export type EightiesLayout = (typeof EIGHTIES_LAYOUTS)[number]["id"];
 
+/** O que o sorteio e o painel oferecem; as outras so abrem artes salvas. */
+const ROTATION: readonly EightiesLayout[] = ["triangle", "triangle", "night"];
+export const pickLayout = (turn: number) => ROTATION[turn % ROTATION.length];
+export const getEightiesLayoutOptions = (current: EightiesLayout) =>
+  EIGHTIES_LAYOUTS.filter(({ id }) => ROTATION.includes(id) || id === current);
+
+/** Cartao de lugar: o nome assinado por cima da paisagem. */
+export const isPlaceCard = (layout: EightiesLayout) =>
+  layout === "triangle" || layout === "night";
+
+/** De onde vem o lugar sugerido, e a lingua da linha pequena. */
+export const EIGHTIES_TONES = [
+  { id: "english", label: "Lá fora, em inglês" },
+  { id: "portuguese", label: "Brasil" },
+] as const;
+export type EightiesTone = (typeof EIGHTIES_TONES)[number]["id"];
+
 /** O que aparece na linha do horizonte, no Horizonte e na Noite neon. */
 export const SKYLINES = [
   { id: "mountains", label: "Montanhas" },
-  { id: "palms", label: "Palmeiras" },
+  { id: "palms", label: "Morros" },
   { id: "city", label: "Cidade" },
 ] as const;
 export type SkylineId = (typeof SKYLINES)[number]["id"];
@@ -63,8 +80,18 @@ export const getEightiesPalette = (id: string): EightiesPalette =>
     shade: mixColors(color, "#170a3a", 0.8),
   }));
 
+/**
+ * Cores do sorteio. No verde-limao o sol some no ceu; e no carro a coral fica
+ * lavada.
+ */
+export const getFittingEightiesPalettes = (layout: EightiesLayout) =>
+  EIGHTIES_PALETTES.filter(
+    ({ id }) => id !== "slime" && (layout !== "night" || id !== "beach"),
+  );
+
 export const EIGHTIES_PIN_KEYS = [
   "text",
+  "tone",
   "layout",
   "skyline",
   "palette",
@@ -84,6 +111,7 @@ export interface EightiesTexts {
 }
 
 export interface EightiesDesign extends EightiesTexts {
+  tone: EightiesTone;
   layout: EightiesLayout;
   skyline: SkylineId;
   photoId: string | null;
@@ -116,30 +144,84 @@ const PHRASES: EightiesTexts[] = [
 ];
 
 // Lugar e ano: a palavra grande se le sozinha e a linha fecha embaixo.
-const PLACES: EightiesTexts[] = [
-  copy("Verão", "de 1986", "Copacabana"),
-  copy("Greetings", "from", "Ipanema"),
-  copy("Férias", "de 1984", "Guarujá"),
-  copy("Verão", "de 1987", "Floripa"),
-  copy("Férias", "de 1985", "Ubatuba"),
-  copy("Verão", "de 1989", "Ipanema"),
-  copy("Carnaval", "de 1985", "Salvador"),
-  copy("Summer", "of 1986", "Salvador"),
-  copy("Verão", "de 1988", "Búzios"),
-  copy("Férias", "de 1986", "Maresias"),
-  copy("Verão", "de 1984", "Fortaleza"),
-  copy("Férias", "de 1987", "Recife"),
-];
-const COPY = [...PHRASES, ...PLACES];
+const PLACES: Record<EightiesTone, EightiesTexts[]> = {
+  english: [
+    copy("Summer", "of 1986", "Miami"),
+    copy("Summer", "of 1984", "California"),
+    copy("Summer", "of 1985", "Malibu"),
+    copy("Nights", "of 1988", "Hollywood"),
+    copy("Spring break", "1987", "Santa Monica"),
+    copy("Summer", "of 1989", "Venice Beach"),
+    copy("Miami", "1986", "Ocean Drive"),
+    copy("Summer", "of 1987", "Key West"),
+    copy("Aloha", "1985", "Waikiki"),
+    copy("Nights", "of 1985", "Palm Beach"),
+    copy("Summer", "of 1988", "San Diego"),
+    copy("Spring break", "1989", "Long Beach"),
+  ],
+  portuguese: [
+    copy("Verão", "de 1986", "Copacabana"),
+    copy("Férias", "de 1984", "Guarujá"),
+    copy("Verão", "de 1987", "Floripa"),
+    copy("Férias", "de 1985", "Ubatuba"),
+    copy("Verão", "de 1989", "Ipanema"),
+    copy("Carnaval", "de 1985", "Salvador"),
+    copy("Verão", "de 1988", "Búzios"),
+    copy("Férias", "de 1986", "Maresias"),
+    copy("Verão", "de 1984", "Fortaleza"),
+    copy("Férias", "de 1987", "Recife"),
+    copy("Verão", "de 1985", "Paraty"),
+  ],
+};
+/** Praia pequena: morros atras do carro, em vez de predios altos. */
+const QUIET = new Set([
+  "Malibu", "Key West", "Waikiki", "Floripa", "Ubatuba", "Ipanema", "Búzios", "Maresias", "Paraty",
+]);
+export const getFittingSkyline = (place: string): SkylineId =>
+  QUIET.has(place) ? "palms" : "city";
+
+const ALL_PLACES = Object.values(PLACES).flat();
+const COPY = [...PHRASES, ...ALL_PLACES];
+
+/** Lugar citado no pedido, sem acento e em minusculas. */
+export const findPlace = (request: string) => {
+  const plain = (name: string) =>
+    name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  for (const { id: tone } of EIGHTIES_TONES) {
+    const place = PLACES[tone].find(({ big }) =>
+      new RegExp(`\\b${plain(big)}\\b`).test(request),
+    );
+    if (place) return { ...place, tone };
+  }
+  return null;
+};
 
 /** Os cartoes de praia pedem um lugar; os outros, a frase que termina na palavra. */
-const getCopies = (layout: EightiesLayout) =>
-  layout === "triangle" || layout === "night" ? PLACES : PHRASES;
+const getCopies = (layout: EightiesLayout, tone: EightiesTone) =>
+  isPlaceCard(layout) ? PLACES[tone] : PHRASES;
 
-export const pickEightiesCopy = (turn: number, layout: EightiesLayout) => {
-  const copies = getCopies(layout);
+export const pickEightiesCopy = (
+  turn: number,
+  layout: EightiesLayout,
+  tone: EightiesTone,
+) => {
+  const copies = getCopies(layout, tone);
   return copies[turn % copies.length];
 };
+
+/** Lugar do tipo pedido; repetir o mesmo tipo traz o seguinte. */
+export function suggestPlace(
+  { layout, big, skyline, pinned }: EightiesDesign,
+  tone: EightiesTone,
+) {
+  const shown = getCopies(layout, tone).findIndex((item) => item.big === big);
+  const next = pickEightiesCopy(shown + 1, layout, tone);
+  return {
+    tone,
+    ...next,
+    skyline: pinned.includes("skyline") ? skyline : getFittingSkyline(next.big),
+  };
+}
 
 /** Texto escrito pela pessoa: a sobra da sugestao antiga sai junto. */
 export function replaceBig(current: EightiesTexts, big: string): EightiesTexts {
@@ -151,7 +233,7 @@ export function replaceBig(current: EightiesTexts, big: string): EightiesTexts {
 
 /** Nos cartoes de praia o nome e assinado; nos outros ele e um bloco. */
 export const getFittingEightiesFont = (layout: EightiesLayout): EightiesFont =>
-  layout === "triangle" || layout === "night" ? "script" : "racing";
+  isPlaceCard(layout) ? "script" : "racing";
 
 /** Troca de composicao no painel: texto e letra acompanham, se nao estao fixos. */
 export function followLayout(
@@ -165,7 +247,7 @@ export function followLayout(
       item.opener === design.opener &&
       item.link === design.link,
   );
-  const isFitting = getCopies(layout).some((item) => item.big === design.big);
+  const isFitting = getCopies(layout, design.tone).some((item) => item.big === design.big);
   return {
     layout,
     ...(design.pinned.includes("font")
@@ -173,7 +255,7 @@ export function followLayout(
       : { font: getFittingEightiesFont(layout) }),
     ...(design.pinned.includes("text") || !isOurs || isFitting
       ? {}
-      : pickEightiesCopy(seed, layout)),
+      : pickEightiesCopy(seed, layout, design.tone)),
   };
 }
 
@@ -183,7 +265,7 @@ export function pickEightiesDesign(
 ): EightiesDesign {
   const random = createRandom(seed + 1980);
   // Todos os sorteios acontecem sempre, para fixar um item nao mudar os outros.
-  const rolls = Array.from({ length: 4 }, () => random());
+  const rolls = Array.from({ length: 5 }, () => random());
   const pick = <T>(items: readonly T[], roll: number) =>
     items[Math.floor(roll * items.length)];
   const keep = (key: EightiesPinKey) => current?.pinned.includes(key) ?? false;
@@ -191,23 +273,28 @@ export function pickEightiesDesign(
   const layout =
     current && keep("layout")
       ? current.layout
-      : pick(EIGHTIES_LAYOUTS, rolls[1]).id;
+      : pick(ROTATION, rolls[1]);
+  const tone =
+    current && keep("tone") ? current.tone : pick(EIGHTIES_TONES, rolls[4]).id;
   const texts =
     current && keep("text")
       ? current
-      : pickEightiesCopy(Math.floor(rolls[0] * 9973), layout);
+      : pickEightiesCopy(Math.floor(rolls[0] * 9973), layout, tone);
   return {
     opener: texts.opener,
     link: texts.link,
     big: texts.big,
+    tone,
     layout,
     skyline:
-      current && keep("skyline") ? current.skyline : pick(SKYLINES, rolls[2]).id,
+      current && keep("skyline")
+        ? current.skyline
+        : getFittingSkyline(texts.big),
     photoId: current?.photoId ?? null,
     palette:
       current && keep("palette")
         ? current.palette
-        : pick(EIGHTIES_PALETTES, rolls[3]).id,
+        : pick(getFittingEightiesPalettes(layout), rolls[3]).id,
     font:
       current && keep("font")
         ? current.font

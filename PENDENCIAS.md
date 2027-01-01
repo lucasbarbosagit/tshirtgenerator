@@ -38,8 +38,8 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 - [ ] Interface: ferramentas mais simples. No celular a camiseta já fica fixa; falta testar em aparelho de verdade.
 - [ ] Layouts novos dentro de cada estilo, sem perder a cara dele, começando pelo Neo-brutalismo. Primeiro com regras e embaralhando; com IA só mais para frente.
 - [ ] Refinar estilo por estilo com folhas numeradas de sorteios reais, que o Lucas marca pelo número. Neo-brutalismo e Anos 70 passaram por isso em 28/12/2026; gótico e Gravura em 29/12/2026; faltam Só texto e bootleg.
-- [ ] Anos 70: Pista, Raios e as paisagens novas entraram em 28/12/2026; falta a opinião dele.
-- [ ] Anos 80: Triângulo e Noite neon entraram em 28/12/2026; falta a opinião dele. Depois: Objetos (fita, rádio) e Cartão-postal.
+- [ ] Anos 70: fora da vitrine, da busca e do sorteio desde 01/01/2027 (`paused` em `styles.ts`). O carro solto no meio da paisagem ficou estranho. Só volta quando tudo estiver ótimo.
+- [ ] Anos 80: o Triângulo é "a melhor disparado" (Lucas, 01/01/2027). No sorteio ficaram só ele e o carro (Noite neon), com lugares do Brasil ou de fora em inglês. Horizonte e Colagem saíram. Falta a opinião dele sobre o carro refeito.
 - [ ] Neo-brutalismo: figuras novas (deusa, mãos, corrente e prédio refeitos), figura saindo do quadro e menos enfeite em 30/12/2026. Coração, estátua romana e prédio saíram do sorteio: só por pedido. A Grade perdeu o quadrinho que repetia a figura.
 - [ ] Textos: todo estilo mistura sério, inglês e um pouco de humor (30/12/2026: neo-brutalismo, Só texto, Anos 70 e Anos 80 completados). Evitar ditado popular batido ("Olho gordo"). Gótico fica sem humor, de propósito.
 - [x] Arcanjos novos: pose de frente e compacta, como a do Rafael (a preferida dele em 30/12/2026); voo na diagonal com a perna esticada perde peso.

@@ -68,15 +68,9 @@ The same photo with different colors, lettering and backgrounds:
 
 ### Retro
 
-Two eras.
+A place signed in brush script over a sunset triangle with palm trees, or over a neon sports car by the sea. Places come from Brazil (Ubatuba, Copacabana) or abroad, in English (Miami, Malibu). A 70s style exists in the code but is paused until every result is good enough, so it does not show up in the gallery.
 
-**70s** — vintage cars over racing stripes, a color sunburst or a striped sunset, and travel souvenirs: landscapes with a woodcut feel, Hokusai's Great Wave in the palette inks and layered lettering, with real Brazilian places as starting texts.
-
-![Retro designs from the 70s on shirts](docs/retro.jpg)
-
-**80s** — Brazilian beaches signed in brush script over a sunset triangle with palm trees, or over a neon sports car by the sea at night; plus chrome titles above a grid and giant gradient words.
-
-![Retro designs from the 80s on shirts](docs/eighties.jpg)
+![Retro designs on shirts](docs/eighties.jpg)
 
 ### Text only
 

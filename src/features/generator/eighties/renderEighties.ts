@@ -416,7 +416,7 @@ function night(k: Kit) {
   k.add(
     "road",
     "Asfalto",
-    { x: 12, y: 302, w: 376, h: 48 },
+    { x: 12, y: 262, w: 376, h: 88 },
     wetRoad(CENTER, 325, 188, shade, [hot, cool]),
   );
   const tones = palmTones(cool, fade[2], shade);
@@ -489,8 +489,8 @@ export function renderEighties(
     [0.6, fade[1]],
   ])}${gradient("e80Paint", [
     [0.1, inks.hot],
-    [0.5, inks.hot],
-    [1, inks.cool],
+    [0.66, inks.hot],
+    [1, mixColors(inks.hot, inks.cool, 0.7)],
   ])}</defs>`;
 
   COMPOSERS[design.layout]({

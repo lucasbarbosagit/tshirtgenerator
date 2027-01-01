@@ -27,6 +27,8 @@ export const STYLE_IDS = Object.keys(STYLES) as StyleId[];
 export interface StyleGroup {
   label: string;
   styles: readonly StyleId[];
+  /** Fora da vitrine, da busca e do sorteio ate ficarem bons; artes salvas abrem. */
+  paused?: readonly StyleId[];
 }
 
 /**
@@ -35,12 +37,12 @@ export interface StyleGroup {
  */
 export const STYLE_GROUPS: readonly StyleGroup[] = [
   { label: "Streetwear", styles: ["brutal", "street", "metal", "glitch", "bootleg"] },
-  { label: "Retrô", styles: ["retro", "eighties"] },
+  { label: "Retrô", styles: ["eighties"], paused: ["retro"] },
   { label: "Só texto", styles: ["typo"] },
   { label: "Do zero", styles: ["blank"] },
 ];
 export const getStyleGroup = (id: StyleId) =>
-  STYLE_GROUPS.find(({ styles }) => styles.includes(id)) ?? STYLE_GROUPS[0];
+  STYLE_GROUPS.find(({ styles, paused }) => styles.includes(id) || paused?.includes(id)) ?? STYLE_GROUPS[0];
 
 /** Um desenho por estilo, montado pela mesma regra. */
 function mapDesigns(make: <K extends StyleId>(id: K) => Designs[K]): Designs {
