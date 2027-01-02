@@ -51,6 +51,12 @@ function App() {
             <Icon name="all" />
             Galeria
           </a>
+          {(view === "editor" || generator.hasWork) && (
+            <a href="#editor" aria-current={view === "editor" ? "page" : undefined}>
+              <Icon name="pencil" />
+              Sua arte
+            </a>
+          )}
         </nav>
       </header>
       {view === "editor" && <GeneratorWorkspace generator={generator} />}

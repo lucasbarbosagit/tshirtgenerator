@@ -5,11 +5,12 @@ import {
   exportArtAsPng,
   exportArtAsSvg,
   getPrintedSides,
+  getPrintWidth,
   PNG_WIDTHS,
-  type ExportResult,
   type PngWidth,
 } from "./exporters";
-import { formatWidth, getSheetWidth } from "./printSize";
+import { exportShirtPhoto } from "./looks/drawShirt";
+import { formatWidth, getDpi, getSheetWidth } from "./printSize";
 import { ART_WIDTH, measureArt } from "./renderArt";
 import { STYLES } from "./styles";
 import { type GeneratorState } from "./types";
@@ -28,43 +29,47 @@ export function ExportSection({ state, onMessage, onClose }: ExportSectionProps)
   const [busy, setBusy] = useState(false);
 
   const sides = useMemo(() => getPrintedSides(state), [state]);
-  /** Largura de cada arquivo na camiseta, em cm. */
-  const sheets = useMemo(
+  /** Cada arquivo na camiseta: largura em cm e pontos para imprimir. */
+  const files = useMemo(
     () =>
-      sides.map(
-        (side) =>
-          (getSheetWidth(side.scale) * measureArt(side).frame.w) / ART_WIDTH,
-      ),
+      sides.map((side) => {
+        const { frame } = measureArt(side);
+        return {
+          side,
+          name: side.side === "front" ? "frente" : "costas",
+          cm: (getSheetWidth(side.scale) * frame.w) / ART_WIDTH,
+          width: getPrintWidth(side, frame),
+        };
+      }),
     [sides],
   );
+  const hasTwo = files.length > 1;
   const hasGlow = sides.some(
     (side) => side.kind === "art" && STYLES[side.style].hasGlow,
   );
 
   const run = async (
-    format: string,
-    task: (side: GeneratorState) => Promise<ExportResult>,
+    done: string,
+    task: (file: (typeof files)[number]) => Promise<{ fontsEmbedded: boolean } | void>,
   ) => {
     setBusy(true);
     try {
-      let fontsEmbedded = true;
-      for (const side of sides) {
-        const result = await task(side);
-        fontsEmbedded = fontsEmbedded && result.fontsEmbedded;
+      let hasFonts = true;
+      for (const file of files) {
+        const result = await task(file);
+        if (result && !result.fontsEmbedded) hasFonts = false;
       }
-      const done =
-        sides.length > 1
-          ? `${format} da frente e das costas exportados`
-          : `${format} exportado`;
-      onMessage(
-        fontsEmbedded ? done : `${done} sem as fontes: verifique a internet`,
-      );
+      onMessage(hasFonts ? done : `${done}, mas sem as fontes: verifique a internet`);
     } catch (error) {
       console.error(error);
-      onMessage(`Não foi possível exportar o ${format}`);
+      onMessage("Não foi possível baixar. Tente de novo.");
     }
     setBusy(false);
   };
+
+  const sizes = files
+    .map(({ name, cm }) => (hasTwo ? `${name} com ${formatWidth(cm)}` : formatWidth(cm)))
+    .join(" e ");
 
   return (
     <Section
@@ -81,61 +86,100 @@ export function ExportSection({ state, onMessage, onClose }: ExportSectionProps)
         </button>
       }
     >
-      <OptionGroup
-        label="Largura do PNG"
-        columns={3}
-        options={SIZES}
-        value={width}
-        onChange={setWidth}
-      />
-      <p className="hint">
-        {sides
-          .map(({ side, scale }, i) => {
-            const sheet = sheets[i];
-            const dpi = Math.round(width / (getSheetWidth(scale) / 2.54));
-            const name = side === "front" ? "Frente" : "Costas";
-            return `${name}: imprima o PNG com ${formatWidth(sheet)} de largura (${dpi} DPI).`;
-          })
-          .join(" ")}
-      </p>
-      <label className="check-row">
-        <input
-          type="checkbox"
-          checked={transparent}
-          onChange={(event) => setTransparent(event.target.checked)}
-        />
-        Sem fundo (transparente)
-      </label>
-      {sides.length > 1 && (
+      <button
+        type="button"
+        className="download-option"
+        disabled={busy}
+        onClick={() =>
+          run("Arte para imprimir baixada", ({ side, width: pixels }) =>
+            exportArtAsPng(side, { transparent: true, width: pixels }),
+          )
+        }
+      >
+        <Icon name="shirt" />
+        <span>
+          <strong>Para imprimir</strong>
+          Só a arte, sem fundo e em alta qualidade
+        </span>
+      </button>
+      <button
+        type="button"
+        className="download-option"
+        disabled={busy}
+        onClick={() => run("Foto baixada", ({ side }) => exportShirtPhoto(side))}
+      >
+        <Icon name="image" />
+        <span>
+          <strong>Para postar</strong>
+          Foto da camiseta vestida, com a sua arte
+        </span>
+      </button>
+      {hasTwo && (
         <p className="hint">Sai um arquivo para a frente e outro para as costas.</p>
       )}
-      {transparent && hasGlow && (
-        <p className="hint">
-          No PNG, os brilhos viram pontinhos para não mancharem na impressão.
+      <div className="print-help">
+        <h3>Como virar camiseta</h3>
+        <p>
+          Mande o arquivo “Para imprimir” a uma estamparia que trabalhe com DTF e
+          peça a largura certa: {sizes}.
         </p>
-      )}
-      <div className="button-row">
-        <button
-          type="button"
-          className="btn"
-          disabled={busy}
-          onClick={() => run("SVG", (side) => exportArtAsSvg(side, { transparent }))}
-        >
-          SVG
-        </button>
-        <button
-          type="button"
-          className="btn"
-          disabled={busy}
-          onClick={() =>
-            run("PNG", (side) =>
-              exportArtAsPng(side, { transparent, width }),
-            )
-          }
-        >
-          PNG
-        </button>
       </div>
+      <details className="more-options">
+        <summary>Outros formatos</summary>
+        <div className="more-options-body">
+          <OptionGroup
+            label="Largura do PNG"
+            columns={3}
+            options={SIZES}
+            value={width}
+            onChange={setWidth}
+          />
+          <p className="hint">
+            {files
+              .map(({ side, name }) => `${getDpi(side, width)} DPI na ${name}`)
+              .join(", ")
+              .replace("na costas", "nas costas")}
+            .
+          </p>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={transparent}
+              onChange={(event) => setTransparent(event.target.checked)}
+            />
+            Sem fundo (transparente)
+          </label>
+          {transparent && hasGlow && (
+            <p className="hint">
+              No PNG, os brilhos viram pontinhos para não mancharem na impressão.
+            </p>
+          )}
+          <div className="button-row">
+            <button
+              type="button"
+              className="btn"
+              disabled={busy}
+              onClick={() =>
+                run("SVG baixado", ({ side }) => exportArtAsSvg(side, { transparent }))
+              }
+            >
+              SVG
+            </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={busy}
+              onClick={() =>
+                run("PNG baixado", ({ side }) =>
+                  exportArtAsPng(side, { transparent, width }),
+                )
+              }
+            >
+              PNG
+            </button>
+          </div>
+        </div>
+      </details>
     </Section>
   );
 }

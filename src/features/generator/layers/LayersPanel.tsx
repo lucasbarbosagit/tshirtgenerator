@@ -67,48 +67,53 @@ export function LayersPanel({
 
   return (
     <>
-      <Section
-        title="Camadas"
-        action={
-          state.style !== "blank" && (
-            <button
-              type="button"
-              className="link-btn"
-              title="Devolve as peças do estilo ao lugar; o que você adicionou fica"
-              onClick={generator.resetParts}
-            >
-              Restaurar
-            </button>
-          )
-        }
+      <div
+        className="layers-block"
+        data-covered={(selected && !isPicking) || undefined}
       >
-        {parts.length === 0 ? (
-          <p className="hint">
-            Comece com um texto, uma figura ou uma imagem sua. Depois é só
-            arrastar na camiseta.
-          </p>
-        ) : (
-          <LayerList
-            generator={generator}
-            parts={parts}
-            selection={selection}
-            onSelectPart={onSelectPart}
-          />
-        )}
-        {parts.length > 1 && (
-          <div className="narrow-only">
-            <label className="check-row">
-              <input
-                type="checkbox"
-                checked={isPicking}
-                onChange={(event) => onPickingChange(event.target.checked)}
-              />
-              Selecionar várias
-            </label>
-          </div>
-        )}
-        <Warnings items={warnings} />
-      </Section>
+        <Section
+          title="Camadas"
+          action={
+            state.style !== "blank" && (
+              <button
+                type="button"
+                className="link-btn"
+                title="Devolve as peças do estilo ao lugar; o que você adicionou fica"
+                onClick={generator.resetParts}
+              >
+                Restaurar
+              </button>
+            )
+          }
+        >
+          {parts.length === 0 ? (
+            <p className="hint">
+              Comece com um texto, uma figura ou uma imagem sua. Depois é só
+              arrastar na camiseta.
+            </p>
+          ) : (
+            <LayerList
+              generator={generator}
+              parts={parts}
+              selection={selection}
+              onSelectPart={onSelectPart}
+            />
+          )}
+          {parts.length > 1 && (
+            <div className="narrow-only">
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={isPicking}
+                  onChange={(event) => onPickingChange(event.target.checked)}
+                />
+                Selecionar várias
+              </label>
+            </div>
+          )}
+          <Warnings items={warnings} />
+        </Section>
+      </div>
       {selected && (
         <PartSettings
           key={`${selected.id}:${focus?.id === selected.id ? focus.at : 0}`}

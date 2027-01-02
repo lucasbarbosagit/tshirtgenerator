@@ -852,7 +852,8 @@
   }
 }
 
-.narrow-only {
+.narrow-only,
+.canvas-undo {
   display: none;
 }
 
@@ -871,6 +872,35 @@
     display: block;
   }
 
+  /* Com uma peca escolhida, os ajustes dela tomam o lugar da lista. */
+  .layers-block[data-covered],
+  .toolbar .undo-btn {
+    display: none;
+  }
+
+  .generator-shell .canvas-undo.glass {
+    position: absolute;
+    z-index: 2;
+    bottom: 10px;
+    left: 10px;
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 22px;
+    background: rgb(14 14 18 / 84%);
+  }
+
+  .canvas-undo .btn {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 19px;
+    background: none;
+  }
+
   .workspace {
     position: sticky;
     top: 0;
@@ -880,6 +910,7 @@
 
   .toolbar {
     height: 49px;
+    padding-block: 4px;
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
@@ -887,6 +918,10 @@
 
   .toolbar > * {
     flex-shrink: 0;
+  }
+
+  .toolbar .btn {
+    min-height: 40px;
   }
 
   /* "Baixar" nunca some, mesmo com a barra rolada. */

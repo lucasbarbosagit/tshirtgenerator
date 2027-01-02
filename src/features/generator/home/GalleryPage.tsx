@@ -93,7 +93,7 @@ export function GalleryPage({
           <input
             type="search"
             aria-label="Descreva a estampa"
-            placeholder="Descreva: gótico com corvo"
+            placeholder="Ex.: gótico com corvo"
             maxLength={200}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}

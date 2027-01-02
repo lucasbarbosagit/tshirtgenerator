@@ -1,12 +1,28 @@
 import { buildEmbeddedFontCss, toDataUrl } from "./fontEmbedding";
 import { loadArtAssets } from "./assets";
+import { setPngDensity } from "./pngDensity";
 import { showSide } from "./presets";
+import { getSheetWidth } from "./printSize";
 import { ART_WIDTH, getArtSlug, renderArt } from "./renderArt";
 import { STYLES } from "./styles";
 import { type GeneratorState } from "./types";
 
 export const PNG_WIDTHS = [1200, 2400, 3600] as const;
 export type PngWidth = (typeof PNG_WIDTHS)[number];
+
+/** O que as estamparias pedem. */
+const PRINT_DPI = 300;
+/** Pixels que um canvas aguenta; no iPhone o limite e bem menor. */
+const MAX_PIXELS = { touch: 16_000_000, desktop: 60_000_000 };
+
+/** Largura da folha comum para imprimir, sem passar do que o aparelho aguenta. */
+export function getPrintWidth(state: GeneratorState, frame: { w: number; h: number }) {
+  const ideal = (getSheetWidth(state.scale) / 2.54) * PRINT_DPI;
+  const isTouch = window.matchMedia("(pointer: coarse)").matches;
+  const pixels = isTouch ? MAX_PIXELS.touch : MAX_PIXELS.desktop;
+  const limit = ART_WIDTH * Math.sqrt(pixels / (frame.w * frame.h));
+  return Math.floor(Math.min(ideal, limit));
+}
 
 export interface ExportOptions {
   transparent: boolean;
@@ -188,7 +204,7 @@ export async function drawArtCanvas(
 
 export async function exportArtAsPng(
   state: GeneratorState,
-  options: ExportOptions & { width: PngWidth },
+  options: ExportOptions & { width: number },
 ): Promise<ExportResult> {
   const { canvas, context, fontsEmbedded } = await drawArtCanvas(
     state,
@@ -203,6 +219,9 @@ export async function exportArtAsPng(
       "image/png",
     );
   });
-  downloadBlob(blob, `${makeBaseFilename(state)}-${options.width}px.png`);
+  downloadBlob(
+    setPngDensity(blob, options.width / getSheetWidth(state.scale)),
+    `${makeBaseFilename(state)}-${canvas.width}px.png`,
+  );
   return { fontsEmbedded };
 }

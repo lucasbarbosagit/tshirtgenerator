@@ -12,7 +12,8 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 - Nada de moldura ou ornamento desenhado em código no lugar de ilustração: fica simples demais (arcos, raios e rosácea saíram em 28/12). Vão no meio da arte também é defeito.
 - Organização: **grupo** (Streetwear, Retrô) e, dentro, **estilo**. Muda a cara da arte inteira (letra, cor, textura, figura)? É estilo. Muda só a arrumação? É composição. A lista fica em `STYLE_GROUPS` (`styles.ts`).
 - A estética vem de regras de design: hierarquia, formas, contraste, espaço negativo.
-- Mostra ideias para quem não sabe o que existe.
+- Mostra ideias para quem não sabe o que existe. É o diferencial sobre o Vexels, que tem bons modelos mas sem direção: aqui a pessoa tem que descobrir um estilo que não conhecia.
+- O site entrega o arquivo; não vende nem imprime camiseta (02/01/2027).
 - Vantagens sobre gerar com IA: não gasta tokens, as referências já estão escolhidas, tudo sai em camadas e dá para mudar uma parte sem mexer no resto.
 
 ## Interface e portfólio (01/01/2027)
@@ -20,6 +21,8 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 Home e editor com o mesmo visual (Archivo, grafite, amarelo só na ação principal), ainda só no computador. Só texto e Bootleg ficam fora do sorteio geral até a revisão (`MIXED_STYLES` em `home/homeStyles.ts`).
 
 - [ ] Antes de publicar: refazer `docs/home.jpg` e conferir o README.
+- [x] Revisão de UX (02/01/2027), primeira leva: lugar guardado para a camiseta enquanto a home carrega, "Sua arte" no menu, ajustes da peça no lugar da lista no celular, desfazer sobre a camiseta, baixar por uso (imprimir ou postar) com explicação de como virar camiseta.
+- [ ] Revisão de UX, o que falta: avisar onde a arte fica salva; busca que diz o que não entendeu; juntar os três botões de voltar atrás; explicar os cadeados no toque; "Salvar foto" perto da foto; 3D melhor; prévia das figuras enquanto carregam; nome das cores da camiseta; assinatura do autor e link do GitHub; home mais leve (um arquivo de 745 KB).
 - [x] Link para cada arte (02/01/2027, `share/`): a arte vai comprimida no endereço e abre em uma página com a camiseta no cabide. Não vale para arte com foto enviada. Falta a opinião do Lucas.
 - [ ] Trazer os testes para dentro do repositório, com checagem automática no GitHub, e dividir os arquivos maiores.
 - [x] Editor na camiseta (`editor.css`): foto na tela toda, painéis soltos, zoom na estampa. Lucas aprovou o visual.

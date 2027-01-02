@@ -117,6 +117,8 @@ export function useGeneratorState() {
     /** Do zero nao tem o que sortear. */
     canGenerate: showMainArt(state).style !== "blank",
     gallery: store.gallery,
+    /** A pessoa ja abriu ou mexeu em alguma arte. */
+    hasWork: store.past.length > 0 || store.gallery.length > 1,
     canUndo: store.past.length > 0,
     canRedo: store.future.length > 0,
     isFavorite: store.gallery.some(

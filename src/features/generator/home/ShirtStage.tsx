@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { randomSeed } from "../presets";
+import { getMockup } from "../mockups";
+import { randomSeed, showMainArt } from "../presets";
 import { type GeneratorState, type StyleId } from "../types";
 import { createDesign } from "./createOptions";
 import { Icon, type IconName } from "../Icon";
@@ -307,7 +308,15 @@ export function ShirtStage({
       aria-label="Embaralhador"
       ref={stageRef}
     >
-      {row && <ShirtReel row={row} onChoose={choose} onSettled={settle} />}
+      {row ? (
+        <ShirtReel row={row} onChoose={choose} onSettled={settle} />
+      ) : (
+        // Guarda o lugar: sem isto, no celular os botoes subiriam para o topo.
+        <div className="reel" data-loading aria-hidden="true">
+          <span className="lane" />
+          <img className="garment" src={getMockup(showMainArt(state)).hung} alt="" />
+        </div>
+      )}
       <button
         type="button"
         className="stage-pass prev glass"

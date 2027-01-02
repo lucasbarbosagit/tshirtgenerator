@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { checkArt } from "./checkArt";
 import { useArtAssets } from "./assets";
 import { EditHandles } from "./EditHandles";
@@ -111,6 +111,7 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
     (artWidth * PHOTO.width * (state.kind === "logo" ? LOGO_HEIGHT : 480)) /
     ART_WIDTH /
     PHOTO.height;
+  const shellRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState<StepId>("models");
   /** No computador o painel da etapa fecha, para sobrar camiseta. */
   const [isPanelOpen, setIsPanelOpen] = useState(true);
@@ -158,7 +159,9 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
     if (id === null) return;
     setIsExporting(false);
     // No celular os ajustes sao uma aba: tocar na peca leva ate eles.
-    if (!isWide()) setStep("adjust");
+    if (isWide()) return;
+    setStep("adjust");
+    shellRef.current?.scrollTo(0, 0);
   };
   /** Abre a peca com o cursor no texto dela. */
   const writePart = (id: string, at = Date.now()) => {
@@ -272,8 +275,37 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
     transform: "translateX(-50%)",
   };
 
+  const undoButtons = (
+    <>
+      <button
+        type="button"
+        className="btn undo-btn"
+        disabled={!generator.canUndo}
+        title="Desfazer (Ctrl+Z)"
+        aria-label="Desfazer"
+        onClick={undo}
+      >
+        <Icon name="undo" />
+      </button>
+      <button
+        type="button"
+        className="btn undo-btn"
+        disabled={!generator.canRedo}
+        title="Refazer (Ctrl+Shift+Z)"
+        aria-label="Refazer"
+        onClick={redo}
+      >
+        <Icon name="redo" />
+      </button>
+    </>
+  );
+
   return (
-    <div className="generator-shell" data-mockup={mockup ?? undefined}>
+    <div
+      ref={shellRef}
+      className="generator-shell"
+      data-mockup={mockup ?? undefined}
+    >
       {!mockup && <EditorPanel
         generator={generator}
         step={step}
@@ -290,26 +322,7 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
       <div className="workspace">
         <div className="toolbar" role="toolbar" aria-label="Ferramentas">
           <div className="bar bar-bottom glass" hidden={mockup !== null}>
-            <button
-              type="button"
-              className="btn"
-              disabled={!generator.canUndo}
-              title="Desfazer (Ctrl+Z)"
-              aria-label="Desfazer"
-              onClick={undo}
-            >
-              <Icon name="undo" />
-            </button>
-            <button
-              type="button"
-              className="btn"
-              disabled={!generator.canRedo}
-              title="Refazer (Ctrl+Shift+Z)"
-              aria-label="Refazer"
-              onClick={redo}
-            >
-              <Icon name="redo" />
-            </button>
+            {undoButtons}
             <div className="zoom-controls">
               <button
                 type="button"
@@ -381,7 +394,9 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
             <div className="bar bar-back glass">
               <button type="button" className="btn" onClick={() => setMockup(null)}>
                 <Icon name="back" />
-                Voltar<span className="wide-text"> a editar</span>
+                <span>
+                  Voltar<span className="wide-text"> a editar</span>
+                </span>
               </button>
             </div>
           ) : (
@@ -408,7 +423,7 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
               </button>
               <button
                 type="button"
-                className="btn link-btn"
+                className="btn share-btn"
                 title="Mandar esta arte para alguém"
                 aria-label="Link da arte"
                 onClick={() => void shareArt(state).then(setMessage)}
@@ -484,6 +499,8 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
             else setMessage("Vá para o lado da arte para soltar a imagem");
           }}
         >
+          {/* Na barra do celular eles ficariam escondidos pela rolagem. */}
+          <div className="canvas-undo glass">{undoButtons}</div>
           <div
             className="mockup-stage"
             style={{

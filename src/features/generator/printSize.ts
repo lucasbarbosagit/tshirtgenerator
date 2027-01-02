@@ -9,6 +9,10 @@ export const STAGE_CM = 72;
 /** Largura do arquivo inteiro, com as margens da arte. */
 export const getSheetWidth = (scale: number) => (scale / 100) * STAGE_CM;
 
+/** Pontos por polegada de um arquivo em que a folha comum tem `width` pixels. */
+export const getDpi = (side: { scale: number }, width: number) =>
+  Math.round(width / (getSheetWidth(side.scale) / 2.54));
+
 /** O retangulo que leva tinta, em unidades da arte; null sem nada visivel. */
 export function getInkBox(
   parts: ArtPart[],

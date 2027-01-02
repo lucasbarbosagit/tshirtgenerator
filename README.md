@@ -123,7 +123,7 @@ Then see the shirt on a person in the street, with the light and folds of the ph
 - **A link for each design** — the whole design travels compressed in the address, with no server and no account. Whoever opens it sees the shirt and can edit a copy. Designs with an uploaded photo cannot be linked, because the photo never leaves the browser
 - **History and favorites** — last 14 designs plus all favorites, saved in the browser
 - **Undo and redo** — up to 50 steps
-- **Export** — SVG and PNG (1200, 2400 or 3600 px wide), one file per printed side, with optional transparent background
+- **Download by purpose** — *Para imprimir* saves the art alone as a transparent PNG at up to 300 DPI, tagged with its size in cm so it opens at the right measure; *Para postar* saves a photo of the shirt on a model. SVG and fixed PNG sizes (1200, 2400 or 3600 px) are under *Outros formatos*. One file per printed side
 - **Print-safe glows** — translucent effects become solid dots in the transparent PNG
 
 ## Getting started
