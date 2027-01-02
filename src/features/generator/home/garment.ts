@@ -74,6 +74,12 @@ async function toCanvas(sheet: HTMLCanvasElement, name: string, { x, width }: St
   return canvas;
 }
 
+/** So as cores de parede, sem montar a camiseta. */
+export async function loadGarmentColors(state: GeneratorState) {
+  const main = showMainArt(state);
+  return listColors(await loadArt(main), main.seed);
+}
+
 /** `getTurn` segura as partes pesadas enquanto a fila anda. */
 export async function makeGarment(
   state: GeneratorState,

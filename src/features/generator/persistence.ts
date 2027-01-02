@@ -32,7 +32,8 @@ function reviveSide(raw: Raw, fallback: SideDesign): SideDesign | null {
   };
 }
 
-function reviveState(raw: unknown): GeneratorState | null {
+/** Monta uma arte a partir de dados de fora, campo por campo. */
+export function reviveState(raw: unknown): GeneratorState | null {
   if (!isRecord(raw)) return null;
   const base = createInitialState();
   const side = reviveSide(raw, base);

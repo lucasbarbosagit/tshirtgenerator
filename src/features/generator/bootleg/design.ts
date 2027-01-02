@@ -2,7 +2,7 @@ import { createRandom } from "../random";
 import { findPalette, mixColors } from "../customColor";
 import { type PartEdit } from "../types";
 import { SCRIPT_FONTS, type OutlineFontId } from "../letters/outlineFonts";
-import { oneOf, text, type Raw } from "../revive";
+import { oneOf, revivePhotoId, type Raw } from "../revive";
 import { CUT_MODES, type CutMode } from "./cutModes";
 
 export const LAYOUTS = [
@@ -169,9 +169,9 @@ export function pickBootDesign(seed: number, current?: BootDesign): BootDesign {
 }
 
 export function revivePhoto(raw: Raw): BootPhoto | null {
-  const id = text(raw.id, "", 60);
+  const id = revivePhotoId(raw.id);
   if (!id) return null;
-  const edit = text(raw.edit, "", 60);
+  const edit = revivePhotoId(raw.edit);
   return {
     id,
     mode: oneOf(raw.mode, CUT_MODES, "person"),

@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
+import { SHARE_PREFIX } from "./features/generator/share/shareLink";
 
-export type View = "home" | "gallery" | "editor";
+export type View = "home" | "gallery" | "editor" | "shared";
 
-const HASHES: Record<View, string> = {
+const HASHES: Record<Exclude<View, "shared">, string> = {
   home: "#inicio",
   gallery: "#galeria",
   editor: "#editor",
@@ -13,18 +14,21 @@ function subscribe(listener: () => void) {
   return () => window.removeEventListener("hashchange", listener);
 }
 
-function getView(): View {
-  const { hash } = window.location;
+const getHash = () => window.location.hash;
+
+function getView(hash: string): View {
+  if (hash.startsWith(SHARE_PREFIX)) return "shared";
   if (hash === HASHES.editor) return "editor";
   return hash === HASHES.gallery ? "gallery" : "home";
 }
 
 /** A tela fica no endereco: voltar e recarregar funcionam como esperado. */
 export function useHashView() {
-  const view = useSyncExternalStore(subscribe, getView);
+  const hash = useSyncExternalStore(subscribe, getHash);
   return {
-    view,
-    open: (next: View) => {
+    hash,
+    view: getView(hash),
+    open: (next: keyof typeof HASHES) => {
       window.location.hash = HASHES[next];
     },
   };

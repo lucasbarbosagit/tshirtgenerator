@@ -6,11 +6,12 @@ import { HomePage } from "./features/generator/home/HomePage";
 import { Icon } from "./features/generator/Icon";
 import { createSession } from "./features/generator/home/session";
 import { createInitialState, randomSeed } from "./features/generator/presets";
+import { SharedPage } from "./features/generator/share/SharedPage";
 import { useGeneratorState } from "./features/generator/useGeneratorState";
 import { useHashView } from "./useHashView";
 
 function App() {
-  const { view, open } = useHashView();
+  const { view, hash, open } = useHashView();
   const generator = useGeneratorState();
   // Fica aqui para a home continuar igual quando a pessoa volta do editor.
   const [session, setSession] = useState(createSession);
@@ -53,6 +54,16 @@ function App() {
         </nav>
       </header>
       {view === "editor" && <GeneratorWorkspace generator={generator} />}
+      {view === "shared" && (
+        <SharedPage
+          key={hash}
+          hash={hash}
+          onEdit={(state) => {
+            generator.openDesign(state);
+            openEditor();
+          }}
+        />
+      )}
       {view === "gallery" && (
         <GalleryPage
           generator={generator}

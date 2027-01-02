@@ -843,8 +843,13 @@
   /* O que se usa mais fica a vista; o resto da barra rola. */
   .toolbar .bar-top > *,
   .toolbar .bar-back > *,
+  .toolbar .link-btn,
   .toolbar .mockup-btn {
     order: -1;
+  }
+
+  .toolbar .mockup-btn {
+    text-transform: capitalize;
   }
 
   .toolbar .bar-back > * {

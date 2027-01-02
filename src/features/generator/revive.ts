@@ -1,4 +1,5 @@
 import { isCustomColor } from "./customColor";
+import { isPhotoId } from "./print/photoDatabase";
 import { type PartEdit } from "./types";
 
 // Leitura cuidadosa do que estava salvo: campo estranho vira o padrao.
@@ -37,7 +38,10 @@ export const reviveColor = (
     : oneOf(raw, ids(items), fallback);
 
 /** Foto enviada pela pessoa, ou null. */
-export const revivePhotoId = (raw: unknown) => text(raw, "", 60) || null;
+export const revivePhotoId = (raw: unknown) => {
+  const id = text(raw, "", 60);
+  return isPhotoId(id) ? id : null;
+};
 
 export function reviveEdit(raw: unknown): PartEdit {
   if (!isRecord(raw)) return { x: 0, y: 0 };

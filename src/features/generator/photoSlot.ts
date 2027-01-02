@@ -1,3 +1,4 @@
+import { isPhotoId } from "./print/photoDatabase";
 import { STYLES } from "./styles";
 import { type StyleId } from "./types";
 import { type GeneratorController } from "./useGeneratorState";
@@ -9,7 +10,7 @@ function readSlot<K extends StyleId>(generator: GeneratorController, id: K) {
   const shown = getPhotoId(design);
   return {
     /** Foto da pessoa em uso; os arquivos do gerador nao contam. */
-    photoId: shown?.startsWith("foto-") ? shown : null,
+    photoId: shown && isPhotoId(shown) ? shown : null,
     setPhoto: (photoId: string | null) =>
       patch((current) => withPhoto(current, photoId) ?? {}),
   };

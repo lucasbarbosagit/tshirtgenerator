@@ -29,6 +29,9 @@ export async function withStore<T>(
   }
 }
 
+/** Foto da pessoa; os arquivos do gerador sao caminhos. */
+export const isPhotoId = (id: string) => /^foto-[a-z0-9-]+$/.test(id);
+
 export function createPhotoId() {
   return `foto-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }

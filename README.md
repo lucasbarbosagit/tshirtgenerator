@@ -120,6 +120,7 @@ Then see the shirt on a person in the street, with the light and folds of the ph
 - **Your photos** — converted to halftone or cut out on the device, never uploaded
 - **Loose subjects** — compositions with a floating image remove the background of your photo on their own, including drawings on a flat color; black hair on a black background gets its outline completed
 - **Cutout brush** — restore or erase parts of the photo when the automatic cutout misses
+- **A link for each design** — the whole design travels compressed in the address, with no server and no account. Whoever opens it sees the shirt and can edit a copy. Designs with an uploaded photo cannot be linked, because the photo never leaves the browser
 - **History and favorites** — last 14 designs plus all favorites, saved in the browser
 - **Undo and redo** — up to 50 steps
 - **Export** — SVG and PNG (1200, 2400 or 3600 px wide), one file per printed side, with optional transparent background
@@ -173,6 +174,7 @@ React, TypeScript and Vite, with GSAP for the home screen animations. All paths 
 | `letters/` | Letter outlines, typesetting and warping, shared by all styles |
 | `print/` | Halftone, images, photos and wear, shared by all styles |
 | `home/` | Home screen and gallery: shirt rail (`ShirtStage.tsx`), shuffler (`shuffle.ts`) and request parsing (`parsePrompt.ts`) |
+| `share/` | The link of a design and the page it opens |
 | `looks/` | Photos of people wearing the shirt, printed pixel by pixel |
 | `shirt3d/` | 3D viewer, fabric textures and print placement |
 | `renderArt.ts` | Single entry point that renders any style |

@@ -20,7 +20,7 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 Home e editor com o mesmo visual (Archivo, grafite, amarelo só na ação principal), ainda só no computador. Só texto e Bootleg ficam fora do sorteio geral até a revisão (`MIXED_STYLES` em `home/homeStyles.ts`).
 
 - [ ] Antes de publicar: refazer `docs/home.jpg` e conferir o README.
-- [ ] Link para cada arte (não vale para arte com foto enviada).
+- [x] Link para cada arte (02/01/2027, `share/`): a arte vai comprimida no endereço e abre em uma página com a camiseta no cabide. Não vale para arte com foto enviada. Falta a opinião do Lucas.
 - [ ] Trazer os testes para dentro do repositório, com checagem automática no GitHub, e dividir os arquivos maiores.
 - [x] Editor na camiseta (`editor.css`): foto na tela toda, painéis soltos, zoom na estampa. Lucas aprovou o visual.
 - [ ] Efeitos por peça no editor (uma tinta, alto contraste, negativo), com prévia.

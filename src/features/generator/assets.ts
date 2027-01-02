@@ -9,6 +9,7 @@ import {
   type CutoutSize,
 } from "./bootleg/cutouts";
 import { type Layer } from "./layers/layer";
+import { isPhotoId } from "./print/photoDatabase";
 import { loadPhoto, usePhoto } from "./print/photos";
 import { type ArtAssets } from "./renderArt";
 import { STYLES } from "./styles";
@@ -28,6 +29,16 @@ const getNeeds = (state: GeneratorState) =>
   state.kind === "art"
     ? { ...readNeeds(state, state.style), layers: state.layers }
     : { photoId: null, cutouts: null, layers: NO_LAYERS };
+
+/** A arte mostra alguma foto enviada, que so existe neste navegador. */
+export function usesOwnPhoto(state: GeneratorState) {
+  const { photoId, cutouts, layers } = getNeeds(state);
+  return (
+    (photoId !== null && isPhotoId(photoId)) ||
+    (cutouts ?? []).some(({ id }) => isPhotoId(id)) ||
+    layers.some(({ kind }) => kind === "image")
+  );
+}
 
 const requestLayers = (layers: Layer[]) => {
   const photos = layers.flatMap((layer) =>

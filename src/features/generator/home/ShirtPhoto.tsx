@@ -13,21 +13,36 @@ function isolateIds(markup: string, prefix: string) {
     .replace(/href="#([^"]+)"/g, `href="#${prefix}$1"`);
 }
 
-/** A camiseta no cabide com a arte, em versao leve. */
-export function ShirtPhoto({ state }: { state: GeneratorState }) {
+/** As medidas de `posX` e `posY` valem para a foto com este tamanho. */
+const BASE = { width: 578, height: 657.8 };
+
+interface ShirtPhotoProps {
+  state: GeneratorState;
+  /** Mostra o lado em edicao, com o acabamento e no lugar em que a pessoa pos. */
+  isExact?: boolean;
+}
+
+/** A camiseta no cabide com a arte; fora de `isExact`, em versao leve. */
+export function ShirtPhoto({ state, isExact = false }: ShirtPhotoProps) {
   const prefix = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const main = useMemo(() => showMainArt(state), [state]);
+  const main = useMemo(() => (isExact ? state : showMainArt(state)), [isExact, state]);
   const assets = useArtAssets(main, "preview");
-  const { html, height } = useMemo(() => {
-    const art = renderArt(main, { ...assets, background: false, draft: true });
+  const { html, frame } = useMemo(() => {
+    const art = renderArt(main, { ...assets, background: false, draft: !isExact });
     return {
       html: { __html: isolateIds(art.markup, `c${prefix}`) },
-      height: art.height,
+      frame: isExact ? art.frame : { x: 0, y: 0, w: ART_WIDTH, h: art.height },
     };
-  }, [assets, main, prefix]);
+  }, [assets, isExact, main, prefix]);
 
   const mockup = getMockup(main);
   const width = ((main.scale * mockup.size) / 100) * PHOTO.width;
+  const unit = width / ART_WIDTH;
+  const { posX, posY } = isExact ? main : { posX: 0, posY: 0 };
+  const left =
+    (0.5 + posX / BASE.width) * PHOTO.width - width / 2 + frame.x * unit;
+  const top =
+    (mockup.top / 100 + posY / BASE.height) * PHOTO.height - HUNG.y + frame.y * unit;
 
   return (
     <span
@@ -36,11 +51,11 @@ export function ShirtPhoto({ state }: { state: GeneratorState }) {
     >
       <img src={mockup.hung} alt="" draggable={false} />
       <svg
-        viewBox={`0 0 ${ART_WIDTH} ${height}`}
+        viewBox={`${frame.x} ${frame.y} ${frame.w} ${frame.h}`}
         style={{
-          top: `${(((mockup.top / 100) * PHOTO.height - HUNG.y) / HUNG.height) * 100}%`,
-          left: `${((PHOTO.width - width) / 2 / PHOTO.width) * 100}%`,
-          width: `${(width / PHOTO.width) * 100}%`,
+          top: `${(top / HUNG.height) * 100}%`,
+          left: `${(left / PHOTO.width) * 100}%`,
+          width: `${((frame.w * unit) / PHOTO.width) * 100}%`,
           mixBlendMode: mockup.blend,
         }}
         role="img"

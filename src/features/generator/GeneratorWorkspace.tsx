@@ -20,6 +20,7 @@ import { ART_WIDTH, getArtName, renderArt } from "./renderArt";
 import { LOGO_HEIGHT } from "./logo";
 import { type PrintArea } from "./types";
 import { type GeneratorController } from "./useGeneratorState";
+import { shareArt } from "./share/shareArt";
 import { type StepId } from "./steps";
 import { useZoomPan } from "./useZoomPan";
 import "./generator.css";
@@ -407,6 +408,16 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
               </button>
               <button
                 type="button"
+                className="btn link-btn"
+                title="Mandar esta arte para alguém"
+                aria-label="Link da arte"
+                onClick={() => void shareArt(state).then(setMessage)}
+              >
+                <Icon name="link" />
+                <span className="wide-text">Link</span>
+              </button>
+              <button
+                type="button"
                 className="btn mockup-btn"
                 onClick={() => {
                   setShowsHistory(false);
@@ -414,7 +425,9 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
                 }}
               >
                 <Icon name="eye" />
-                Ver no mockup
+                <span>
+                  <span className="wide-text">Ver no </span>mockup
+                </span>
               </button>
             </div>
           )}

@@ -112,7 +112,8 @@ const color = (raw: unknown) =>
 function reviveLayer(raw: unknown): Layer | null {
   if (!isRecord(raw)) return null;
   const id = text(raw.id, "", 30);
-  if (!id.startsWith("layer-")) return null;
+  // O id entra no SVG: nada alem de letras e numeros.
+  if (!/^layer-[a-z0-9]+$/.test(id)) return null;
   const base = { id, edit: reviveEdit(raw.edit), color: color(raw.color) };
   switch (raw.kind) {
     case "text":

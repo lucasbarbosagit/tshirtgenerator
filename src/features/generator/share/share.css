@@ -1,0 +1,143 @@
+.shared {
+  position: relative;
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  overflow: hidden;
+  min-height: 0;
+  container-type: size;
+}
+
+/* A barra passa por cima da ponta da camiseta, como na home. */
+.shared .shirt-photo {
+  top: -3cqh;
+  width: min(84cqh, 100cqw);
+  height: auto;
+}
+
+.shared-turn,
+.shared-bar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.shared-turn {
+  bottom: 114px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 18px 0 14px;
+  border-radius: 24px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.shared-turn:hover {
+  background: #0b0b0b;
+}
+
+.shared-bar {
+  bottom: 18px;
+  display: flex;
+  gap: 24px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  min-height: 82px;
+  padding: 8px 8px 8px 22px;
+  border-radius: 26px;
+}
+
+.shared-bar p {
+  align-self: center;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.shared-bar strong {
+  display: block;
+  overflow: hidden;
+  font-size: 19px;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+}
+
+.shared-bar button,
+.shared-status a {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--accent);
+  color: #0b0b0b;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.shared-bar button:hover,
+.shared-status a:hover {
+  background: #fff;
+}
+
+.shared-status {
+  display: grid;
+  flex: 1;
+  gap: 12px;
+  place-content: center;
+  justify-items: center;
+  margin: 0;
+  padding: 24px;
+  font-size: 17px;
+  text-align: center;
+}
+
+.shared-status h2,
+.shared-status p {
+  margin: 0;
+}
+
+.shared-status h2 {
+  color: #fff;
+  font-size: 32px;
+  letter-spacing: -0.02em;
+}
+
+.shared-status a {
+  min-height: 60px;
+  margin-top: 12px;
+}
+
+@media (max-width: 760px) {
+  .shared-bar {
+    gap: 12px;
+    width: calc(100% - 24px);
+    padding-left: 16px;
+  }
+
+  .shared-bar p {
+    flex: 1;
+    font-size: 14px;
+  }
+
+  .shared-bar strong {
+    font-size: 16px;
+  }
+
+  .shared-bar button {
+    padding: 0 18px;
+    font-size: 18px;
+  }
+}
