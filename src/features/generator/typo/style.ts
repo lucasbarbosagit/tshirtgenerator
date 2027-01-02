@@ -7,7 +7,7 @@ import {
   revivePins,
   text,
 } from "../revive";
-import { type StyleModule } from "../styleModule";
+import { asSubject, type StyleModule } from "../styleModule";
 import { find, labelOf, onlyAsked, type Vocabulary } from "../vocabulary";
 import {
   getFittingFonts,
@@ -52,6 +52,7 @@ export const typoStyle: StyleModule<TypoDesign> = {
   artPrefix: "Só texto",
   layouts: TYPO_LAYOUTS,
   getLayout: (design) => design.layout,
+  getSubject: ({ layout }) => asSubject("Composição", TYPO_LAYOUTS, layout),
   palettes: TYPO_PALETTES,
   pinKeys: TYPO_PIN_KEYS,
   fields: {
@@ -102,6 +103,7 @@ export const typoStyle: StyleModule<TypoDesign> = {
     offsets: reviveOffsets(raw.offsets, TYPO_LAYOUTS),
   }),
 
+  titlePart: "words",
   getPhotoId: () => null,
   // O dicionario usa letra propria, seja qual for a escolhida.
   getTitle: ({ font, words, layout }) => ({

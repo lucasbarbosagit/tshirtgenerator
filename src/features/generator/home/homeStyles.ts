@@ -1,73 +1,35 @@
-import { STYLE_GROUPS } from "../styles";
 import { type StyleId } from "../types";
+import { type IconName } from "../Icon";
+import { createBrief, type Brief } from "./parsePrompt";
 
-interface HomeStyle {
-  id: StyleId;
-  name: string;
-  about: string;
-  /** Pedido que traz seis opcoes do estilo. */
-  prompt: string;
-  /** Camiseta da vitrine, escolhida a dedo. */
-  example: { prompt: string; seed: number };
-}
-
-/** Vitrine da home; a ordem vem de STYLE_GROUPS. */
-const HOME_STYLES: HomeStyle[] = [
-  {
-    id: "brutal",
-    name: "Neo-brutalism",
-    about: "Letra pesada, imagem em pontos e cor chapada",
-    prompt: "neo-brutalism",
-    example: { prompt: "Neo-brutalism vermelho com caveira, escrito “Memento mori”", seed: 20376 },
-  },
-  {
-    id: "street",
-    name: "Gravura",
-    about: "Arcanjos, flores e mariposas com título grande nas costas",
-    prompt: "gravura",
-    example: { prompt: "Gravura com São Miguel vermelho, camiseta oversized lavada", seed: 20376 },
-  },
-  {
-    id: "metal",
-    name: "Gótico",
-    about: "Letra de banda com corvo, gárgula, anjos e morcegos",
-    prompt: "gótico",
-    example: { prompt: "Gótico vermelho com corvo e lua, camiseta oversized preta", seed: 28440 },
-  },
-  {
-    id: "glitch",
-    name: "Glitch",
-    about: "Imagem rasgada em faixas, com as cores fora do lugar",
-    prompt: "glitch",
-    example: { prompt: "Glitch com imperador, camiseta oversized preta", seed: 20376 },
-  },
-  {
-    id: "typo",
-    name: "Só texto",
-    about: "Palavras com significado, repetidas ou cruzadas por uma cursiva",
-    prompt: "só texto",
-    example: { prompt: "Só texto dicionário vermelho", seed: 12 },
-  },
-  {
-    id: "eighties",
-    name: "Anos 80",
-    about: "Praias daqui e de fora, com coqueiros, carro e pôr do sol",
-    prompt: "retrô anos 80",
-    example: { prompt: "Retrô anos 80 vermelho com palmeiras, escrito “Miami” e “Summer of 1986”", seed: 40000 },
-  },
-  {
-    id: "bootleg",
-    name: "Bootleg",
-    about: "Homenagem com foto, como nas camisetas de rap dos anos 90",
-    prompt: "bootleg",
-    example: { prompt: "Homenagem dourada para minha mãe Pérola, com raios", seed: 51304 },
-  },
+/** Estilos aprovados: so eles saem no embaralhador e na galeria misturada. */
+export const MIXED_STYLES: readonly StyleId[] = [
+  "brutal",
+  "metal",
+  "glitch",
+  "street",
+  "eighties",
 ];
 
-/** Grupos com os estilos que aparecem na vitrine; "Do zero" tem cartao proprio. */
-export const HOME_GROUPS = STYLE_GROUPS.map(({ label, styles }) => ({
-  label,
-  /** O nome do grupo e o pedido que mistura os estilos dele. */
-  prompt: label.toLowerCase(),
-  styles: styles.flatMap((id) => HOME_STYLES.filter((style) => style.id === id)),
-})).filter(({ styles }) => styles.length > 0);
+/** Filtros da galeria. Os ultimos ainda passam por revisao: so por escolha. */
+export const GALLERY_STYLES: readonly StyleId[] = [
+  ...MIXED_STYLES,
+  "typo",
+  "bootleg",
+];
+
+export const MIXED_BRIEF: Brief = {
+  ...createBrief(MIXED_STYLES[0]),
+  mix: MIXED_STYLES.map(createBrief),
+};
+
+/** Cada estilo tem desenho e cor proprios, iguais na home inteira. */
+export const STYLE_MARKS: Partial<Record<StyleId, { icon: IconName; color: string }>> = {
+  brutal: { icon: "blocks", color: "#ffe600" },
+  metal: { icon: "moon", color: "#b794ff" },
+  glitch: { icon: "signal", color: "#2fe6e0" },
+  street: { icon: "feather", color: "#ff9a4d" },
+  eighties: { icon: "sunset", color: "#ff74b5" },
+  typo: { icon: "text", color: "#9be86a" },
+  bootleg: { icon: "camera", color: "#ff6b5e" },
+};

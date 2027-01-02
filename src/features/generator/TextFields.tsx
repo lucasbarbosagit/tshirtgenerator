@@ -1,4 +1,5 @@
 import { IconPicker } from "./IconPicker";
+import { isTitleLayer } from "./layers/layer";
 import { type IconId } from "./print/icons";
 import { type FieldSpec } from "./styleModule";
 import { STYLES } from "./styles";
@@ -43,7 +44,11 @@ export function TextFields({
   fields,
   autoFocus = false,
 }: TextFieldsProps) {
-  return fields.map((field, position) => {
+  const { style, layers } = generator.state;
+  // Com um letreiro no lugar do titulo, o campo antigo nao mudaria nada.
+  const replaced = layers.some(isTitleLayer) ? STYLES[style].titlePart : undefined;
+  const shown = fields.filter((field) => field !== replaced);
+  return shown.map((field, position) => {
     const focus = autoFocus && position === 0;
     return field === "brand" ? (
       <TextInput

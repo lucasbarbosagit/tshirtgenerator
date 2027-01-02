@@ -1,12 +1,13 @@
 import { TextFields } from "../TextFields";
-import { OptionGroup, Section } from "../controls";
+import { OptionGroup } from "../controls";
+import { FigurePicker, PhotoUpload } from "../FigurePicker";
 import { TitleFontPicker } from "../FontPicker";
-import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
+import { MoreOptions, Swatches } from "../panelParts";
 import { getFabric } from "../mockups";
 import { toOptions } from "../toOptions";
 import { LayoutPicker } from "../LayoutPicker";
-import { type GeneratorController } from "../useGeneratorState";
-import { WEAR_OPTIONS } from "../wearOptions";
+import { FinishOptions, NoFigure, StylePin, SuggestOptions } from "../styleControls";
+import { type MessagePanelProps, type PanelProps, type PartPanelProps } from "../stylePanel";
 import {
   followSubject,
   getMetalPalette,
@@ -21,7 +22,7 @@ import {
   SIGILS,
   SUBJECTS,
   suggestMetalCopy,
-  type MetalPinKey,
+  type SubjectId,
 } from "./design";
 
 const THORNS = [
@@ -30,153 +31,103 @@ const THORNS = [
   { value: 3, label: "Extremo" },
 ];
 
-interface PanelProps {
-  generator: GeneratorController;
-  onMessage: (message: string) => void;
-}
+const SUBJECT_PARTS = ["subject"];
+const SIGIL_PARTS = ["sigil"];
 
-export function MetalArt({ generator, onMessage }: PanelProps) {
-  const { state } = generator;
-  const { design, patch, togglePin } = generator.getStyle("metal");
-  const fabric = getFabric(generator.state);
-  const hasSubject = design.layout !== "logo";
-  const pin = (key: MetalPinKey, name: string) => (
-    <PinButton
-      name={name}
-      isPinned={design.pinned.includes(key)}
-      onToggle={() => togglePin(key)}
+export function MetalModels({ generator }: PanelProps) {
+  const { design, patch } = generator.getStyle("metal");
+  return (
+    <LayoutPicker
+      state={generator.state}
+      options={getMetalLayoutOptions(design)}
+      value={design.layout}
+      action={
+        <StylePin generator={generator} style="metal" pin="layout" name="composição" />
+      }
+      onChange={(layout) => patch({ layout }, { pin: "layout" })}
     />
   );
+}
+
+export function MetalFigures({ generator, onMessage }: MessagePanelProps) {
+  const { state } = generator;
+  const { design, patch } = generator.getStyle("metal");
+  if (design.layout === "logo") return <NoFigure />;
+
+  /** Nem toda figura cabe em toda composicao. */
+  const fitLayout = (subject: SubjectId) => {
+    const fitting = getFittingMetalLayouts(subject);
+    return fitting.includes(design.layout) ? {} : { layout: fitting[0] };
+  };
 
   return (
     <>
-      <Section title="Visual">
-        <LayoutPicker
-          state={generator.state}
-          options={getMetalLayoutOptions(design)}
-          value={design.layout}
-          action={pin("layout", "composição")}
-          onChange={(layout) => patch({ layout }, { pin: "layout" })}
-        />
-        <TitleFontPicker
-          label="Letra do letreiro"
-          theme="gothic"
-          value={design.font}
-          action={pin("font", "letra")}
-          onChange={(font) => patch({ font }, { pin: "font" })}
-        />
-        <Swatches
-          items={METAL_PALETTES.map(({ id, label }) => {
-            const { logo, bone } = getMetalPalette(id, fabric);
-            return {
-              id,
-              label,
-              background: `linear-gradient(135deg, ${logo} 50%, ${bone} 50%)`,
-            };
-          })}
-          value={design.palette}
-          action={pin("palette", "cor")}
-          allowCustom
-          onChange={(palette, tag) =>
-            patch({ palette }, { pin: "palette", tag })
-          }
-        />
-      </Section>
-      {hasSubject && (
-        <Section title="Desenho">
-          {!design.photoId && (
-            <OptionGroup
-              label="Do gerador"
-              columns={3}
-              options={toOptions(SUBJECTS)}
-              value={design.subject}
-              action={pin("subject", "desenho")}
-              onChange={(subject) =>
-                patch(
-                  {
-                    subject,
-                    ...followSubject(design, subject, state.seed),
-                    ...(getFittingMetalLayouts(subject).includes(design.layout)
-                      ? {}
-                      : { layout: getFittingMetalLayouts(subject)[0] }),
-                  },
-                  { pin: "subject" },
-                )
-              }
-            />
-          )}
-          <PhotoPicker
-            photoId={design.photoId}
-            onMessage={onMessage}
-            onChange={(photoId) => patch({ photoId })}
+      <FigurePicker
+        label="Deste estilo"
+        options={SUBJECTS}
+        value={design.photoId ? null : design.subject}
+        state={state}
+        parts={SUBJECT_PARTS}
+        preview={(subject) => ({ subject, photoId: null, ...fitLayout(subject) })}
+        action={
+          <StylePin generator={generator} style="metal" pin="subject" name="figura" />
+        }
+        onChange={(subject) =>
+          patch(
+            {
+              subject,
+              photoId: null,
+              ...followSubject(design, subject, state.seed),
+              ...fitLayout(subject),
+            },
+            { pin: "subject" },
+          )
+        }
+      >
+        <PhotoUpload generator={generator} onMessage={onMessage} />
+      </FigurePicker>
+      {hasWings(design) && (
+        <label className="check-row">
+          <input
+            type="checkbox"
+            checked={design.wings}
+            onChange={(event) => patch({ wings: event.target.checked })}
           />
-          {hasSigil(design) && (
-            <OptionGroup
-              label="Símbolo"
-              columns={3}
-              options={toOptions(SIGILS)}
-              value={design.sigil}
-              action={pin("sigil", "símbolo")}
-              onChange={(sigil) => patch({ sigil }, { pin: "sigil" })}
-            />
-          )}
-          {hasWings(design) && (
-            <label className="check-row">
-              <input
-                type="checkbox"
-                checked={design.wings}
-                onChange={(event) =>
-                  patch({ wings: event.target.checked })
-                }
-              />
-              Asas de morcego
-            </label>
-          )}
-        </Section>
+          Asas de morcego
+        </label>
       )}
-      <Section title="Acabamento">
-        <OptionGroup
-          label="Desgaste"
-          options={WEAR_OPTIONS}
-          value={design.wear}
-          onChange={(wear) => patch({ wear })}
+      {hasSigil(design) && (
+        <FigurePicker
+          label="Símbolo atrás da figura"
+          options={SIGILS}
+          value={design.sigil}
+          state={state}
+          parts={SIGIL_PARTS}
+          preview={(sigil) => ({ sigil })}
+          action={
+            <StylePin generator={generator} style="metal" pin="sigil" name="símbolo" />
+          }
+          onChange={(sigil) => patch({ sigil }, { pin: "sigil" })}
         />
-        <button
-          type="button"
-          className="btn"
-          onClick={generator.resetVisualState}
-        >
-          Voltar ao visual da seed
-        </button>
-      </Section>
+      )}
     </>
   );
 }
 
-export function MetalText({ generator }: { generator: GeneratorController }) {
-  const { design, patch, togglePin } = generator.getStyle("metal");
+export function MetalPart({ generator, partId }: PartPanelProps) {
+  const { design, patch } = generator.getStyle("metal");
+  if (partId !== "band") return null;
   return (
-    <Section
-      title="Texto"
-      action={
-        <PinButton
-          name="texto"
-          isPinned={design.pinned.includes("text")}
-          onToggle={() => togglePin("text")}
-        />
-      }
-    >
-      <TextFields generator={generator} fields={["band", "verse"]} />
-      <OptionGroup
-        label="Sugerir frase"
-        columns={3}
-        options={toOptions(METAL_TONES)}
-        value={design.tone}
-        onChange={(tone) => patch(suggestMetalCopy(design, tone))}
+    <>
+      <TitleFontPicker
+        label="Letra"
+        theme="gothic"
+        value={design.font}
+        action={
+          <StylePin generator={generator} style="metal" pin="font" name="letra" />
+        }
+        onChange={(font) => patch({ font }, { pin: "font" })}
       />
-      <p className="hint">
-        Clique de novo para ver outra. “Gerar novo” segue o tipo escolhido.
-      </p>
       {design.font === "thorns" && (
         <OptionGroup
           label="Espinhos"
@@ -188,15 +139,59 @@ export function MetalText({ generator }: { generator: GeneratorController }) {
       )}
       {hasFillChoice(design) && (
         <OptionGroup
-          label="Letreiro"
+          label="Preenchimento"
           options={toOptions(LOGO_FILLS)}
           value={design.fill}
           onChange={(fill) => patch({ fill })}
         />
       )}
-      <MoreOptions>
+    </>
+  );
+}
+
+export function MetalWhole({ generator }: PanelProps) {
+  const { design, patch } = generator.getStyle("metal");
+  const fabric = getFabric(generator.state);
+  return (
+    <>
+      <Swatches
+        items={METAL_PALETTES.map(({ id, label }) => {
+          const { logo, bone } = getMetalPalette(id, fabric);
+          return {
+            id,
+            label,
+            background: `linear-gradient(135deg, ${logo} 50%, ${bone} 50%)`,
+          };
+        })}
+        value={design.palette}
+        action={
+          <StylePin generator={generator} style="metal" pin="palette" name="cor" />
+        }
+        allowCustom
+        onChange={(palette, tag) => patch({ palette }, { pin: "palette", tag })}
+      />
+      <FinishOptions
+        generator={generator}
+        wear={design.wear}
+        onWearChange={(wear) => patch({ wear })}
+      />
+    </>
+  );
+}
+
+export function MetalWords({ generator }: PanelProps) {
+  const { design, patch } = generator.getStyle("metal");
+  return (
+    <>
+      <TextFields generator={generator} fields={["band", "verse"]} />
+      <SuggestOptions
+        options={toOptions(METAL_TONES)}
+        value={design.tone}
+        onPick={(tone) => patch(suggestMetalCopy(design, tone))}
+      />
+      <MoreOptions label="Textos pequenos">
         <TextFields generator={generator} fields={["brand"]} />
       </MoreOptions>
-    </Section>
+    </>
   );
 }

@@ -1,6 +1,9 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { type ArtPart } from "../art";
+import { Icon } from "../Icon";
 import { type GeneratorController } from "../useGeneratorState";
+import { describePart } from "./describePart";
+import { listRows, moveRow } from "./order";
 
 /** Distancia, em pixels, que separa um clique de um arraste. */
 const DRAG_START = 4;
@@ -19,7 +22,6 @@ interface LayerListProps {
   parts: ArtPart[];
   selection: string[];
   onSelectPart: (part: string | null, isAdding?: boolean) => void;
-  onRemove: (part: string) => void;
 }
 
 export function LayerList({
@@ -27,25 +29,12 @@ export function LayerList({
   parts,
   selection,
   onSelectPart,
-  onRemove,
 }: LayerListProps) {
   const listRef = useRef<HTMLUListElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const { getEdit } = generator;
   const removed = parts.filter(({ id }) => getEdit(id).isRemoved);
-  /** Da frente para tras, como a lista mostra. */
-  const rows = parts.filter(({ id }) => !getEdit(id).isRemoved).reverse();
-
-  const move = (from: number, to: number) => {
-    if (from === to) return;
-    const ids = rows.map(({ id }) => id);
-    ids.splice(to, 0, ...ids.splice(from, 1));
-    ids.reverse();
-    // As removidas guardam o lugar, para voltarem onde estavam.
-    generator.setOrder(
-      parts.map(({ id }) => (getEdit(id).isRemoved ? id : (ids.shift() ?? id))),
-    );
-  };
+  const rows = listRows(generator, parts);
 
   const findTarget = (y: number) => {
     const items = [...(listRef.current?.children ?? [])];
@@ -73,7 +62,7 @@ export function LayerList({
     onPointerUp: () => {
       if (drag?.isMoving) {
         const from = rows.findIndex((part) => part.id === drag.id);
-        move(from, drag.to > from ? drag.to - 1 : drag.to);
+        moveRow(generator, parts, from, drag.to > from ? drag.to - 1 : drag.to);
       }
       setDrag(null);
     },
@@ -89,6 +78,7 @@ export function LayerList({
         data-dragging={drag?.isMoving || undefined}
       >
         {rows.map((part, i) => {
+          const { name, icon } = describePart(generator.state, part);
           const isHidden = getEdit(part.id).isHidden ?? false;
           const isLast = i === rows.length - 1;
           const drop = !drag?.isMoving
@@ -115,6 +105,20 @@ export function LayerList({
               </span>
               <button
                 type="button"
+                className="part-row"
+                aria-pressed={selection.includes(part.id)}
+                {...dragProps(part.id, false)}
+                aria-label={name === part.label ? name : `${part.label}: ${name}`}
+                title={`${part.label}. Shift + clique soma à seleção`}
+                onClick={(event) =>
+                  onSelectPart(part.id, event.shiftKey || event.ctrlKey)
+                }
+              >
+                <Icon name={icon} />
+                <span>{name}</span>
+              </button>
+              <button
+                type="button"
                 className="icon-btn"
                 aria-pressed={!isHidden}
                 aria-label={`${isHidden ? "Mostrar" : "Esconder"} ${part.label}`}
@@ -123,48 +127,7 @@ export function LayerList({
                   generator.editPart(part.id, { isHidden: !isHidden })
                 }
               >
-                {isHidden ? "○" : "●"}
-              </button>
-              <button
-                type="button"
-                className="part-row"
-                aria-pressed={selection.includes(part.id)}
-                {...dragProps(part.id, false)}
-                title="Shift + clique soma à seleção"
-                onClick={(event) =>
-                  onSelectPart(part.id, event.shiftKey || event.ctrlKey)
-                }
-              >
-                {part.label}
-              </button>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label={`Trazer ${part.label} para frente`}
-                title="Trazer para frente"
-                disabled={i === 0}
-                onClick={() => move(i, i - 1)}
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label={`Mandar ${part.label} para trás`}
-                title="Mandar para trás"
-                disabled={isLast}
-                onClick={() => move(i, i + 1)}
-              >
-                ↓
-              </button>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label={`Remover ${part.label}`}
-                title="Remover (Delete)"
-                onClick={() => onRemove(part.id)}
-              >
-                ✕
+                <Icon name={isHidden ? "eyeOff" : "eye"} />
               </button>
             </li>
           );

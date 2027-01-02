@@ -18,6 +18,13 @@ export interface StyleDesign {
   offsets: Partial<Record<string, Partial<Record<string, PartEdit>>>>;
 }
 
+/** O que a arte mostra: a figura, a cena ou, sem desenho, a composicao. */
+export interface Subject {
+  name: "Figura" | "Cena" | "Composição";
+  id: string;
+  label: string;
+}
+
 interface Choice {
   id: string;
   label: string;
@@ -76,6 +83,16 @@ export interface ComposeTools {
   standOut: <T extends { id: string }>(items: readonly T[]) => T[];
 }
 
+export const asSubject = (
+  name: Subject["name"],
+  items: readonly Choice[],
+  id: string,
+): Subject => ({
+  name,
+  id,
+  label: items.find((item) => item.id === id)?.label ?? "",
+});
+
 /**
  * Tudo que o gerador precisa saber de um estilo. Para criar um novo: uma pasta
  * com `style.ts` neste formato, uma linha em STYLES e em STYLE_GROUPS, o tipo em `types.ts`
@@ -90,6 +107,7 @@ export interface StyleModule<D extends StyleDesign> {
   artPrefix: string;
   layouts: readonly Choice[];
   getLayout: (design: D) => string;
+  getSubject: (design: D) => Subject;
   palettes: readonly Choice[];
   pinKeys: readonly string[];
   fields: Record<string, FieldSpec>;
@@ -109,6 +127,10 @@ export interface StyleModule<D extends StyleDesign> {
   getTitle?: (design: D) => { font: TitleFont; theme: Theme };
 
   getPhotoId: (design: D) => string | null;
+  /** Peca com o titulo da arte; o campo do texto tem o mesmo nome. */
+  titlePart?: string;
+  /** Poe a foto da pessoa no lugar da figura; null se a composicao nao tem figura. */
+  withPhoto?: (design: D, photoId: string | null) => Partial<D> | null;
   /** Fotos sem fundo; null quando a arte nao usa nenhuma. */
   getCutouts?: (design: D) => BootPhoto[] | null;
   render: (design: D, input: RenderInput) => StyleArt;

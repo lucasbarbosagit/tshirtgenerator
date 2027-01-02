@@ -2,6 +2,8 @@ import { type ArtPart } from "../art";
 import { type CutoutImage } from "../bootleg/renderBootleg";
 import { fitCase, LETTERS } from "../letters";
 import { drawText, inkWidth, setText } from "../letters/setText";
+import { renderLettering } from "../letterings/renderLettering";
+import { fitInSlot, type TitleSlot } from "../letterings/titleSlot";
 import { drawIcon, ICONS } from "../print/icons";
 import { screenPrint } from "../print/tone";
 import { type Fabric } from "../shirtColors";
@@ -9,14 +11,10 @@ import {
   type IconLayer,
   type ImageLayer,
   type Layer,
+  type LetteringLayer,
   type TextLayer,
 } from "./layer";
-
-/** Tinta que aparece em qualquer camiseta. */
-export const AUTO_INK: Record<Fabric, string> = {
-  dark: "#f2eee3",
-  light: "#17171a",
-};
+import { AUTO_INK } from "./inks";
 
 const CENTER = { x: 200, y: 200 };
 const f = (value: number) => value.toFixed(1);
@@ -126,9 +124,37 @@ const renderIcon = ({ icon }: IconLayer, ink: string) => ({
   markup: drawIcon(icon, CENTER.x, CENTER.y, 50, ink),
 });
 
+function renderLetteringLayer(
+  { id, preset, lines, accent }: LetteringLayer,
+  ink: string,
+  slot?: TitleSlot,
+) {
+  const { w, h, rise = 0, markup } = renderLettering(preset, {
+    id,
+    lines,
+    main: ink,
+    accent,
+  });
+  const full = h + rise;
+  const { scale, isUpright, x, y } = slot
+    ? fitInSlot(slot, w, full)
+    : { scale: 1, isUpright: false, ...centered(w, full) };
+  const [wide, high] = [w * scale, full * scale];
+  const box = isUpright ? { x, y, w: high, h: wide } : { x, y, w: wide, h: high };
+  // De pe, le-se de baixo para cima.
+  const turn = isUpright ? `translate(0,${f(wide)}) rotate(-90) ` : "";
+  return {
+    box,
+    markup: `<g transform="translate(${f(x)},${f(y)}) ${turn}scale(${scale.toFixed(4)}) translate(0,${f(rise)})">${markup}</g>`,
+  };
+}
+
 export function nameLayer(layer: Layer) {
-  if (layer.kind === "image") return "Minha imagem";
+  if (layer.kind === "image") return "Sua imagem";
   if (layer.kind === "icon") return ICONS[layer.icon].label;
+  if (layer.kind === "lettering") {
+    return layer.lines.filter((line) => line.trim()).join(" ") || "Letreiro vazio";
+  }
   return layer.text.trim().split("\n")[0].slice(0, 22) || "Texto vazio";
 }
 
@@ -136,16 +162,20 @@ export interface LayerInput {
   image: CutoutImage | undefined;
   fabric: Fabric;
   draft: boolean;
+  /** Lugar do titulo do estilo, para o letreiro que entra nele. */
+  slot?: TitleSlot;
 }
 
 /** Camada da pessoa no mesmo formato das pecas dos estilos. */
 export function renderLayer(layer: Layer, input: LayerInput): ArtPart {
-  const ink = layer.color ?? AUTO_INK[input.fabric];
+  const ink = layer.color ?? AUTO_INK[input.slot?.fabric ?? input.fabric];
   const { box, markup } =
     layer.kind === "text"
       ? renderText(layer, ink)
       : layer.kind === "image"
         ? renderImage(layer, ink, input)
-        : renderIcon(layer, ink);
+        : layer.kind === "lettering"
+          ? renderLetteringLayer(layer, ink, input.slot)
+          : renderIcon(layer, ink);
   return { id: layer.id, label: nameLayer(layer), ...box, markup };
 }

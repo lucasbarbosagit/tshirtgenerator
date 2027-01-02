@@ -10,7 +10,7 @@ import {
 } from "../revive";
 import { getFontPool, TITLE_FONTS } from "../letters/titleFonts";
 import { TREATMENTS } from "../print/tone";
-import { type StyleModule } from "../styleModule";
+import { asSubject, type StyleModule } from "../styleModule";
 import { find, labelOf, onlyAsked, type Vocabulary } from "../vocabulary";
 import {
   countFigureTurns,
@@ -88,6 +88,10 @@ export const streetStyle: StyleModule<StreetDesign> = {
   artPrefix: "Gravura",
   layouts: STREET_LAYOUTS,
   getLayout: (design) => design.layout,
+  getSubject: ({ layout, figure }) =>
+    hasFigure(layout)
+      ? asSubject("Figura", FIGURES, figure)
+      : asSubject("Composição", STREET_LAYOUTS, layout),
   palettes: STREET_PALETTES,
   pinKeys: STREET_PIN_KEYS,
   fields: {
@@ -132,6 +136,8 @@ export const streetStyle: StyleModule<StreetDesign> = {
     offsets: reviveOffsets(raw.offsets, STREET_LAYOUTS),
   }),
 
+  withPhoto: ({ layout }, photoId) => (hasFigure(layout) ? { photoId } : null),
+  titlePart: "hook",
   getPhotoId: ({ photoId, figure, layout }) => {
     if (!hasFigure(layout)) return null;
     if (photoId) return photoId;

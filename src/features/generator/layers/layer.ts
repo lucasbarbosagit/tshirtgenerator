@@ -1,10 +1,12 @@
 import { revivePhoto, type BootPhoto } from "../bootleg/design";
 import { isCustomColor } from "../customColor";
+import { LETTERING_IDS, MAX_LINES, STORED_LINE_LIMIT, type LetteringId } from "../letterings/presets";
 import { LETTER_IDS, type LetterId } from "../letters";
 import { ICON_IDS, type IconId } from "../print/icons";
 import { TREATMENTS, type Treatment } from "../print/tone";
 import { isRecord, num, oneOf, reviveEdit, text } from "../revive";
 import { type PartEdit } from "../types";
+import { ACCENT_INK } from "./inks";
 
 interface LayerBase {
   id: string;
@@ -35,7 +37,18 @@ export interface IconLayer extends LayerBase {
   icon: IconId;
 }
 
-export type Layer = TextLayer | ImageLayer | IconLayer;
+/** Letreiro pronto: um modelo com as palavras da pessoa. */
+export interface LetteringLayer extends LayerBase {
+  kind: "lettering";
+  preset: LetteringId;
+  lines: string[];
+  /** Segunda cor. */
+  accent: string;
+  /** Ocupa o lugar do titulo do estilo, em qualquer composicao. */
+  isTitle: boolean;
+}
+
+export type Layer = TextLayer | ImageLayer | IconLayer | LetteringLayer;
 
 export const LAYER_TEXT_LIMIT = 160;
 const MAX_LAYERS = 30;
@@ -68,10 +81,28 @@ export const createIconLayer = (icon: IconId): IconLayer => ({
   icon,
 });
 
+export const createLetteringLayer = (
+  preset: LetteringId,
+  lines: readonly string[],
+  isTitle: boolean,
+): LetteringLayer => ({
+  ...createBase(),
+  kind: "lettering",
+  preset,
+  lines: [...lines],
+  accent: ACCENT_INK,
+  isTitle,
+});
+
+export const isTitleLayer = (layer: Layer): layer is LetteringLayer =>
+  layer.kind === "lettering" && layer.isTitle;
+
 /** Copia um pouco deslocada, para nao cobrir a original. */
 export const duplicateLayer = (layer: Layer): Layer => ({
   ...layer,
   id: createBase().id,
+  // So um letreiro cabe no lugar do titulo.
+  ...(layer.kind === "lettering" && { isTitle: false }),
   edit: { ...layer.edit, x: layer.edit.x + 14, y: layer.edit.y + 14 },
 });
 
@@ -104,6 +135,18 @@ function reviveLayer(raw: unknown): Layer | null {
         }
       );
     }
+    case "lettering":
+      return {
+        ...base,
+        kind: "lettering",
+        preset: oneOf(raw.preset, LETTERING_IDS, "stack"),
+        // Completa as linhas do modelo; um array curto deixaria campos sem dono.
+        lines: Array.from({ length: MAX_LINES }, (_, i) =>
+          text(Array.isArray(raw.lines) ? raw.lines[i] : "", "", STORED_LINE_LIMIT),
+        ),
+        accent: color(raw.accent) ?? ACCENT_INK,
+        isTitle: raw.isTitle === true,
+      };
     case "icon":
       return { ...base, kind: "icon", icon: oneOf(raw.icon, ICON_IDS, "star") };
     default:

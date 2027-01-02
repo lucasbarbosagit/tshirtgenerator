@@ -10,7 +10,7 @@ import {
 } from "../revive";
 import { ICON_IDS } from "../print/icons";
 import { TREATMENTS, type Treatment } from "../print/tone";
-import { type StyleModule } from "../styleModule";
+import { asSubject, type StyleModule } from "../styleModule";
 import {
   find,
   labelOf,
@@ -100,6 +100,10 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
   artPrefix: "",
   layouts: COMPOSITIONS,
   getLayout: (design) => design.composition,
+  getSubject: (design) =>
+    hasFace(design)
+      ? { name: "Figura", id: "computer", label: "Computador" }
+      : asSubject("Figura", BRUTAL_IMAGES, design.image),
   palettes: PALETTES,
   pinKeys: PIN_KEYS,
   fields: {
@@ -160,6 +164,14 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
     };
   },
 
+  withPhoto: (_design, photoId) => ({
+    photoId,
+    photoEdit: null,
+    imageZoom: 1,
+    imageX: 0,
+    imageY: 0,
+  }),
+  titlePart: "title",
   getPhotoId: (design) =>
     design.photoId ?? (hasFace(design) ? null : getImageFile(design.image)),
   getCutouts: (design) => {

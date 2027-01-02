@@ -8,7 +8,7 @@ import {
   revivePins,
   text,
 } from "../revive";
-import { type StyleModule } from "../styleModule";
+import { asSubject, type StyleModule } from "../styleModule";
 import { find, labelOf, onlyAsked, type Vocabulary } from "../vocabulary";
 import {
   BACKDROPS,
@@ -52,6 +52,7 @@ export const bootlegStyle: StyleModule<BootDesign> = {
   artPrefix: "Bootleg",
   layouts: LAYOUTS,
   getLayout: (design) => design.layout,
+  getSubject: ({ layout }) => asSubject("Composição", LAYOUTS, layout),
   palettes: BOOT_PALETTES,
   pinKeys: BOOT_PIN_KEYS,
   hasGlow: true,
@@ -88,6 +89,7 @@ export const bootlegStyle: StyleModule<BootDesign> = {
     offsets: reviveOffsets(raw.offsets, LAYOUTS),
   }),
 
+  titlePart: "name",
   getPhotoId: () => null,
   getCutouts: (design) => design.photos,
   render: (design, { cutouts, ...input }) =>

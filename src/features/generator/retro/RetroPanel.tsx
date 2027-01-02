@@ -1,17 +1,17 @@
 import { TextFields } from "../TextFields";
-import { OptionGroup, Section } from "../controls";
-import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
+import { OptionGroup } from "../controls";
+import { FigurePicker, PhotoUpload } from "../FigurePicker";
+import { MoreOptions, Swatches } from "../panelParts";
 import { toOptions } from "../toOptions";
 import { LayoutPicker } from "../LayoutPicker";
-import { type GeneratorController } from "../useGeneratorState";
-import { WEAR_OPTIONS } from "../wearOptions";
+import { FinishOptions, StylePin } from "../styleControls";
+import { type MessagePanelProps, type PanelProps, type PartPanelProps } from "../stylePanel";
 import {
   followScene,
   RETRO_FONTS,
   RETRO_LAYOUTS,
   RETRO_PALETTES,
   SCENES,
-  type RetroPinKey,
 } from "./design";
 
 const SWATCHES = RETRO_PALETTES.map(({ id, label, tones }) => ({
@@ -22,114 +22,93 @@ const SWATCHES = RETRO_PALETTES.map(({ id, label, tones }) => ({
     .join(", ")})`,
 }));
 
-interface PanelProps {
-  generator: GeneratorController;
-  onMessage: (message: string) => void;
-}
+const SCENE_PARTS = ["scene"];
 
-export function RetroArt({ generator, onMessage }: PanelProps) {
-  const { state } = generator;
-  const { design, patch, togglePin } = generator.getStyle("retro");
-  const pin = (key: RetroPinKey, name: string) => (
-    <PinButton
-      name={name}
-      isPinned={design.pinned.includes(key)}
-      onToggle={() => togglePin(key)}
+export function RetroModels({ generator }: PanelProps) {
+  const { design, patch } = generator.getStyle("retro");
+  return (
+    <LayoutPicker
+      state={generator.state}
+      options={RETRO_LAYOUTS}
+      value={design.layout}
+      action={
+        <StylePin generator={generator} style="retro" pin="layout" name="composição" />
+      }
+      onChange={(layout) => patch({ layout }, { pin: "layout" })}
     />
   );
+}
 
+export function RetroFigures({ generator, onMessage }: MessagePanelProps) {
+  const { state } = generator;
+  const { design, patch } = generator.getStyle("retro");
+  return (
+    <FigurePicker
+      label="Paisagem"
+      options={SCENES}
+      value={design.photoId ? null : design.scene}
+      state={state}
+      parts={SCENE_PARTS}
+      preview={(scene) => ({ scene, photoId: null })}
+      action={
+        <StylePin generator={generator} style="retro" pin="scene" name="paisagem" />
+      }
+      onChange={(scene) =>
+        patch(
+          { scene, photoId: null, ...followScene(design, scene, state.seed) },
+          { pin: "scene" },
+        )
+      }
+    >
+      <PhotoUpload generator={generator} onMessage={onMessage} />
+    </FigurePicker>
+  );
+}
+
+export function RetroPart({ generator, partId }: PartPanelProps) {
+  const { design, patch } = generator.getStyle("retro");
+  if (partId !== "headline") return null;
+  return (
+    <OptionGroup
+      label="Letra"
+      columns={3}
+      options={toOptions(RETRO_FONTS)}
+      value={design.font}
+      action={<StylePin generator={generator} style="retro" pin="font" name="letra" />}
+      onChange={(font) => patch({ font }, { pin: "font" })}
+    />
+  );
+}
+
+export function RetroWhole({ generator }: PanelProps) {
+  const { design, patch } = generator.getStyle("retro");
   return (
     <>
-      <Section title="Paisagem">
-        {!design.photoId && (
-          <OptionGroup
-            label="Cena"
-            columns={3}
-            options={toOptions(SCENES)}
-            value={design.scene}
-            action={pin("scene", "paisagem")}
-            onChange={(scene) =>
-              patch(
-                { scene, ...followScene(design, scene, state.seed) },
-                { pin: "scene" },
-              )
-            }
-          />
-        )}
-        <PhotoPicker
-          photoId={design.photoId}
-          onMessage={onMessage}
-          onChange={(photoId) => patch({ photoId })}
-        />
-      </Section>
-      <Section title="Visual">
-        <LayoutPicker
-          state={generator.state}
-          options={RETRO_LAYOUTS}
-          value={design.layout}
-          action={pin("layout", "composição")}
-          onChange={(layout) => patch({ layout }, { pin: "layout" })}
-        />
-        <Swatches
-          items={SWATCHES}
-          value={design.palette}
-          action={pin("palette", "cor")}
-          allowCustom
-          onChange={(palette, tag) =>
-            patch({ palette }, { pin: "palette", tag })
-          }
-        />
-        <MoreOptions>
-          <OptionGroup
-            label="Desgaste"
-            options={WEAR_OPTIONS}
-            value={design.wear}
-            onChange={(wear) => patch({ wear })}
-          />
-          <button
-            type="button"
-            className="btn"
-            onClick={generator.resetVisualState}
-          >
-            Voltar ao visual da seed
-          </button>
-        </MoreOptions>
-      </Section>
+      <Swatches
+        items={SWATCHES}
+        value={design.palette}
+        action={
+          <StylePin generator={generator} style="retro" pin="palette" name="cor" />
+        }
+        allowCustom
+        onChange={(palette, tag) => patch({ palette }, { pin: "palette", tag })}
+      />
+      <FinishOptions
+        generator={generator}
+        wear={design.wear}
+        onWearChange={(wear) => patch({ wear })}
+      />
     </>
   );
 }
 
-export function RetroText({ generator }: { generator: GeneratorController }) {
-  const { design, patch, togglePin } = generator.getStyle("retro");
+export function RetroWords({ generator }: PanelProps) {
   return (
-    <Section
-      title="Texto"
-      action={
-        <PinButton
-          name="texto"
-          isPinned={design.pinned.includes("text")}
-          onToggle={() => togglePin("text")}
-        />
-      }
-    >
+    <>
       <TextFields generator={generator} fields={["headline", "tagline"]} />
-      <OptionGroup
-        label="Fonte"
-        columns={3}
-        options={toOptions(RETRO_FONTS)}
-        value={design.font}
-        action={
-          <PinButton
-            name="fonte"
-            isPinned={design.pinned.includes("font")}
-            onToggle={() => togglePin("font")}
-          />
-        }
-        onChange={(font) => patch({ font }, { pin: "font" })}
-      />
-      <MoreOptions>
+      <MoreOptions label="Textos pequenos">
         <TextFields generator={generator} fields={["footnote", "brand"]} />
       </MoreOptions>
-    </Section>
+    </>
   );
 }

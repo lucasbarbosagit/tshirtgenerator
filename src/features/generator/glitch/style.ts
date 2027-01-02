@@ -9,7 +9,7 @@ import {
   text,
 } from "../revive";
 import { TITLE_FONTS } from "../letters/titleFonts";
-import { type StyleModule } from "../styleModule";
+import { asSubject, type StyleModule } from "../styleModule";
 import { find, labelOf, onlyAsked, type Vocabulary } from "../vocabulary";
 import {
   fitFont,
@@ -73,6 +73,7 @@ export const glitchStyle: StyleModule<GlitchDesign> = {
   artPrefix: "Glitch",
   layouts: GLITCH_LAYOUTS,
   getLayout: (design) => design.layout,
+  getSubject: ({ subject }) => asSubject("Figura", GLITCH_SUBJECTS, subject),
   palettes: GLITCH_PALETTES,
   pinKeys: GLITCH_PIN_KEYS,
   fields: {
@@ -104,6 +105,8 @@ export const glitchStyle: StyleModule<GlitchDesign> = {
     offsets: reviveOffsets(raw.offsets, GLITCH_LAYOUTS),
   }),
 
+  withPhoto: (_design, photoId) => ({ photoId }),
+  titlePart: "title",
   getPhotoId: ({ photoId }) => photoId,
   getTitle: ({ font }) => ({ font, theme: "glitch" }),
   render: (design, input) => renderGlitch({ design, ...input }),

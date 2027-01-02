@@ -89,7 +89,8 @@ interface EditHandlesProps {
   isPicking: boolean;
   /** Medida do limite; vazio quando a area da estamparia ja aparece. */
   limitLabel: string | null;
-  onEditText: (part: ArtPart, anchor: HTMLElement) => void;
+  /** Clique duplo: abre a peca com o cursor no texto. */
+  onEditText: (part: string) => void;
 }
 
 export function EditHandles({
@@ -164,7 +165,8 @@ export function EditHandles({
       return;
     }
     onSelectPart(part.id, isAdding);
-    start(event, isAdding ? [...chosen, part] : [part], "move");
+    // A escolha ja foi feita; so falta separar o toque do arraste.
+    start(event, isAdding ? [...chosen, part] : [part], "move", () => undefined);
   };
 
   const shift = (items: Session["items"], x: number, y: number, tag: string) =>
@@ -317,7 +319,7 @@ export function EditHandles({
           onPointerMove={move}
           onPointerUp={end}
           onPointerCancel={end}
-          onDoubleClick={(event) => onEditText(part, event.currentTarget)}
+          onDoubleClick={() => onEditText(part.id)}
           onKeyDown={(event) => nudge(event, part)}
         >
           <span>{part.label}</span>

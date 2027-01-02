@@ -11,6 +11,15 @@ export const getShirtColor = (state: GeneratorState): ShirtColorId =>
 export const getFabric = (state: GeneratorState): Fabric =>
   getShirtColor(state) === "white" ? "light" : "dark";
 
+/** O quadro em que `top` e `size` valem. */
+export const PHOTO = { width: 956, height: 1088 };
+
+/** A camiseta aberta comeca mais acima, por causa do gancho do cabide. */
+export const HUNG = { width: 956, height: 1190, y: -100 };
+
+/** Canto e tamanho da dobrada, contados no mesmo quadro. */
+export const FOLDED = { x: 148, y: 24, width: 660, height: 850 };
+
 interface Photo {
   /** Altura em que a estampa comeca, em % da foto. */
   top: number;
@@ -18,7 +27,7 @@ interface Photo {
   size: number;
 }
 
-// Todas as fotos tem 956 x 1088, com o tronco na mesma largura.
+// O tronco tem a mesma largura em todas as fotos.
 const PHOTOS: Partial<Record<`${ShirtFit}-${ShirtColorId}-${Side}`, Photo>> = {
   "regular-black-front": { top: 13, size: 1 },
   "regular-black-back": { top: 12, size: 1 },
@@ -41,7 +50,15 @@ for (const { id } of SHIRT_COLORS) {
 }
 
 export interface Mockup extends Photo {
-  src: string;
+  /** Vestida por uma pessoa, para o mockup. */
+  photo: string;
+  /** Sem cabide, para editar. */
+  flat: string;
+  /** No cabide, sem fundo. */
+  hung: string;
+  /** Dobrada, sem fundo; a raglan nao tem. */
+  folded: string | null;
+  /** Como a tinta pega a luz da foto; no editor ela fica sem luz. */
   blend: "screen" | "normal" | "multiply";
   /** false quando falta a foto do modelo e aparece a camiseta normal. */
   hasFit: boolean;
@@ -57,7 +74,10 @@ export function getMockup(state: GeneratorState): Mockup {
     if (!photo) continue;
     return {
       ...photo,
-      src: `/shirts/${name}.webp`,
+      photo: `/shirts/${name}.webp`,
+      flat: `/shirts/flat/${name}.webp`,
+      hung: `/shirts/hung/${name}.webp`,
+      folded: fit === "raglan" ? null : `/shirts/folded/${name}.webp`,
       // Na preta e na branca a tinta pega luz e dobras. Nas outras ela cobre
       // o tecido, senao a cor da camiseta mancharia a da estampa.
       blend:

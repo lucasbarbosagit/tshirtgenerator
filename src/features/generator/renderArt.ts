@@ -2,7 +2,9 @@ import { arrange, composeArt, type ArtPart, type Box, type GetEdit } from "./art
 import { ART_LIMIT, getTurnedBox } from "./partBox";
 import { type CutoutImage } from "./bootleg/renderBootleg";
 import { LOGO_HEIGHT, renderLogo } from "./logo";
+import { isTitleLayer, type Layer } from "./layers/layer";
 import { renderLayer } from "./layers/renderLayer";
+import { getTitleSlot, type TitleSlot } from "./letterings/titleSlot";
 import { getFabric } from "./mockups";
 import { type ToneMap } from "./print/tone";
 import { type RenderInput, type StyleDesign } from "./styleModule";
@@ -63,9 +65,21 @@ function getFrame(parts: ArtPart[], getEdit: GetEdit): Box {
   return { x: left, y: top, w: right - left, h: bottom - top };
 }
 
+/** O quadro em volta das pecas; sem nenhuma, a folha toda. */
+function joinBoxes(parts: ArtPart[]): Box {
+  if (parts.length === 0) return createSheet(ART_HEIGHT);
+  const x = Math.min(...parts.map((part) => part.x));
+  const y = Math.min(...parts.map((part) => part.y));
+  const right = Math.max(...parts.map((part) => part.x + part.w));
+  const bottom = Math.max(...parts.map((part) => part.y + part.h));
+  return { x, y, w: right - x, h: bottom - y };
+}
+
 interface RenderOptions extends ArtAssets {
   background: boolean;
   draft?: boolean;
+  /** So estas pecas, como vieram do estilo: para miniaturas de figuras. */
+  only?: readonly string[];
 }
 
 const renderStyle = <K extends StyleId>(
@@ -76,7 +90,7 @@ const renderStyle = <K extends StyleId>(
 
 function renderSide(
   state: GeneratorState,
-  { photo, cutouts, layerImages, draft = false }: RenderOptions,
+  { photo, cutouts, layerImages, draft = false, only }: RenderOptions,
 ): RenderedArt {
   const brand = state.noBrand ? "" : state.brand;
   const fabric = getFabric(state);
@@ -100,10 +114,31 @@ function renderSide(
   const { seed, style } = state;
   const input = { seed, brand, photo, cutouts, fabric, draft };
   const art = renderStyle(state, style, input);
-  const layers = state.layers.map((layer) =>
-    renderLayer(layer, { image: layerImages[layer.id], fabric, draft }),
+  if (only) {
+    const parts = art.parts.filter(({ id }) => only.includes(id));
+    return {
+      parts,
+      markup: composeArt({ ...art, parts, wear: 0 }, () => undefined, seed),
+      height: ART_HEIGHT,
+      frame: joinBoxes(parts),
+    };
+  }
+  const render = (layer: Layer, slot?: TitleSlot) =>
+    renderLayer(layer, { image: layerImages[layer.id], fabric, draft, slot });
+  // O letreiro toma o lugar do titulo, na mesma altura da pilha.
+  const title = art.parts.find(({ id }) => id === STYLES[style].titlePart);
+  const swap = title && state.layers.find(isTitleLayer);
+  const parts = arrange(
+    [
+      ...art.parts.map((part) =>
+        swap && part === title
+          ? { ...render(swap, getTitleSlot(part, art.parts, fabric)), cutBy: part.cutBy }
+          : part,
+      ),
+      ...state.layers.filter((layer) => layer !== swap).map((layer) => render(layer)),
+    ],
+    state.orders[getOrderKey(state)],
   );
-  const parts = arrange([...art.parts, ...layers], state.orders[getOrderKey(state)]);
   const getEdit = createGetEdit(state);
   return {
     parts,

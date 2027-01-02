@@ -9,7 +9,7 @@ import {
   text,
 } from "../revive";
 import { TITLE_FONTS } from "../letters/titleFonts";
-import { type StyleModule } from "../styleModule";
+import { asSubject, type StyleModule } from "../styleModule";
 import {
   find,
   labelOf,
@@ -108,6 +108,10 @@ export const metalStyle: StyleModule<MetalDesign> = {
   artPrefix: "Gótico",
   layouts: METAL_LAYOUTS,
   getLayout: (design) => design.layout,
+  getSubject: ({ layout, subject }) =>
+    layout === "logo"
+      ? asSubject("Composição", METAL_LAYOUTS, layout)
+      : asSubject("Figura", SUBJECTS, subject),
   palettes: METAL_PALETTES,
   pinKeys: METAL_PIN_KEYS,
   fields: {
@@ -149,6 +153,8 @@ export const metalStyle: StyleModule<MetalDesign> = {
     offsets: reviveOffsets(raw.offsets, METAL_LAYOUTS),
   }),
 
+  withPhoto: ({ layout }, photoId) => (layout === "logo" ? null : { photoId }),
+  titlePart: "band",
   getPhotoId: getMetalPhotoId,
   getTitle: ({ font }) => ({ font, theme: "gothic" }),
   render: (design, input) => renderMetal({ design, ...input }),

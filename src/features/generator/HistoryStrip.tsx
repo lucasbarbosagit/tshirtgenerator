@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { ArtThumb } from "./ArtThumb";
+import { Icon } from "./Icon";
 import { showMainArt } from "./presets";
 import { getArtName } from "./renderArt";
 import { type GalleryEntry } from "./types";
@@ -38,7 +39,7 @@ function HistoryItem({
         title={entry.favorite ? "Remover dos favoritos" : "Favoritar"}
         onClick={() => generator.toggleFavorite(entry.id)}
       >
-        {entry.favorite ? "★" : "☆"}
+        <Icon name="star" isFilled={entry.favorite} />
       </button>
       {!isCurrent && !entry.favorite && (
         <button
@@ -48,7 +49,7 @@ function HistoryItem({
           title="Remover do histórico"
           onClick={() => generator.removeDesign(entry.id)}
         >
-          ×
+          <Icon name="close" />
         </button>
       )}
     </li>
@@ -71,7 +72,7 @@ export function HistoryStrip({
 
   return (
     <section
-      className="history"
+      className="history glass dense"
       data-open={isOpen || undefined}
       aria-label="Histórico"
     >
@@ -94,7 +95,7 @@ export function HistoryStrip({
         </button>
       </div>
       {entries.length === 0 ? (
-        <p className="hint">Nenhum favorito ainda. Clique na ☆ de uma arte.</p>
+        <p className="hint">Nenhum favorito ainda. Clique na estrela de uma arte.</p>
       ) : (
         <ul className="history-list">
           {entries.map((entry) => (

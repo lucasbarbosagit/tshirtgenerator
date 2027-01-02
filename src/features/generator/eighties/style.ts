@@ -8,7 +8,7 @@ import {
   revivePins,
   text,
 } from "../revive";
-import { type StyleModule } from "../styleModule";
+import { asSubject, type StyleModule } from "../styleModule";
 import { find, labelOf, onlyAsked, type Vocabulary } from "../vocabulary";
 import {
   EIGHTIES_FONTS,
@@ -73,6 +73,7 @@ export const eightiesStyle: StyleModule<EightiesDesign> = {
   artPrefix: "Anos 80",
   layouts: EIGHTIES_LAYOUTS,
   getLayout: (design) => design.layout,
+  getSubject: ({ layout }) => asSubject("Cena", EIGHTIES_LAYOUTS, layout),
   palettes: EIGHTIES_PALETTES,
   pinKeys: EIGHTIES_PIN_KEYS,
   fields: {
@@ -117,6 +118,8 @@ export const eightiesStyle: StyleModule<EightiesDesign> = {
   }),
 
   // So o Horizonte tem lugar para foto, no disco do sol.
+  withPhoto: ({ layout }, photoId) => (layout === "horizon" ? { photoId } : null),
+  titlePart: "big",
   getPhotoId: (design) => (design.layout === "horizon" ? design.photoId : null),
   render: renderEighties,
   getLogoInks: (design, fabric) => {

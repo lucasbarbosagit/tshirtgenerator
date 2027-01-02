@@ -7,12 +7,13 @@ import {
   hasFailed,
   subscribeCutouts,
 } from "../bootleg/cutouts";
-import { OptionGroup, Section, Slider } from "../controls";
-import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
+import { OptionGroup, Slider } from "../controls";
+import { FigurePicker, PhotoUpload } from "../FigurePicker";
+import { MoreOptions, Swatches } from "../panelParts";
 import { LayoutPicker } from "../LayoutPicker";
-import { type GeneratorController } from "../useGeneratorState";
+import { FinishOptions, StylePin } from "../styleControls";
+import { type MessagePanelProps, type PanelProps, type PartPanelProps } from "../stylePanel";
 import { TREATMENT_OPTIONS } from "../treatmentOptions";
-import { WEAR_OPTIONS } from "../wearOptions";
 import {
   COMPOSITIONS,
   PALETTES,
@@ -23,18 +24,12 @@ import {
   type Backdrop,
   type BrutalDesign,
   type CompositionId,
-  type PinKey,
   type Subject,
 } from "./design";
 import { SCREENS } from "./computer";
-import { toOptions } from "../toOptions";
 import { BRUTAL_IMAGES } from "./images";
 import { TextFields } from "../TextFields";
 import { type BrutalFont } from "./type";
-
-const IMAGES = toOptions(BRUTAL_IMAGES);
-
-const SCREEN_OPTIONS = toOptions(SCREENS);
 
 const FONT_OPTIONS: { value: BrutalFont; label: string }[] = [
   { value: "anton", label: "Condensada" },
@@ -42,7 +37,6 @@ const FONT_OPTIONS: { value: BrutalFont; label: string }[] = [
   { value: "rubik", label: "Bloco" },
   { value: "unbounded", label: "Larga" },
 ];
-
 
 const SWATCHES = PALETTES.map(({ id, label, accent, light }) => ({
   id,
@@ -62,12 +56,8 @@ const SUBJECT_OPTIONS: { value: Subject; label: string }[] = [
   { value: "object", label: "Objeto" },
 ];
 
-const CENTERED = { imageZoom: 1, imageX: 0, imageY: 0 };
-
-interface PanelProps {
-  generator: GeneratorController;
-  onMessage: (message: string) => void;
-}
+const FACE_PARTS = ["computer", "image"];
+const IMAGE_PARTS = ["image"];
 
 /** Fundo da foto enviada, com aviso enquanto o recorte nao fica pronto. */
 function BackdropOptions({
@@ -136,143 +126,158 @@ function BackdropOptions({
   );
 }
 
-export function BrutalArt({ generator, onMessage }: PanelProps) {
+export function BrutalModels({ generator }: PanelProps) {
   const { state } = generator;
-  const { design, patch, togglePin } = generator.getStyle("brutal");
-  const pin = (key: PinKey, name: string) => (
-    <PinButton
-      name={name}
-      isPinned={design.pinned.includes(key)}
-      onToggle={() => togglePin(key)}
+  const { design, patch } = generator.getStyle("brutal");
+  // O texto sugerido acompanha o computador; o escrito pela pessoa fica.
+  const follow = (composition: CompositionId) =>
+    followArt(design, { composition }, state.seed);
+  return (
+    <LayoutPicker
+      state={state}
+      field="composition"
+      options={COMPOSITIONS}
+      value={design.composition}
+      action={
+        <StylePin generator={generator} style="brutal" pin="composition" name="composição" />
+      }
+      follow={follow}
+      onChange={(composition) =>
+        patch(follow(composition), { pin: "composition" })
+      }
     />
   );
+}
 
-  // O texto sugerido acompanha o computador; o escrito pela pessoa fica.
-  const followComposition = (composition: CompositionId) =>
-    followArt(design, { composition }, state.seed);
-
+export function BrutalFigures({ generator, onMessage }: MessagePanelProps) {
+  const { state } = generator;
+  const { design, patch } = generator.getStyle("brutal");
+  const upload = <PhotoUpload generator={generator} onMessage={onMessage} />;
+  const pin = (
+    <StylePin generator={generator} style="brutal" pin="image" name="figura" />
+  );
+  // O texto sugerido acompanha o desenho; o escrito fica.
+  const follow = (change: Partial<BrutalDesign>) => ({
+    ...followArt(design, { ...change, photoId: null }, state.seed),
+    photoId: null,
+  });
+  const isComputer = design.composition === "tela";
   return (
     <>
-      <Section title="Imagem">
-        {design.composition === "tela" && !design.photoId && (
-          <OptionGroup
-            label="Na tela do computador"
-            options={SCREEN_OPTIONS}
-            value={design.screen}
-            action={pin("image", "imagem")}
-            onChange={(screen) =>
-              patch(followArt(design, { screen }, state.seed), { pin: "image" })
-            }
-          />
-        )}
-        {!design.photoId && !hasFace(design) && (
-          <OptionGroup
-            label="Do gerador"
-            columns={3}
-            options={IMAGES}
-            value={design.image}
-            action={design.composition === "tela" ? undefined : pin("image", "imagem")}
-            onChange={(image) =>
-              // O texto sugerido acompanha o desenho; o escrito fica.
-              patch(
-                followArt(design, { image, screen: "image" }, state.seed),
-                { pin: "image" },
-              )
-            }
-          />
-        )}
-        <PhotoPicker
-          photoId={design.photoId}
-          onMessage={onMessage}
-          onChange={(photoId) => 
-            patch({ photoId, photoEdit: null, ...CENTERED })
+      {isComputer && (
+        <FigurePicker
+          label="Na tela do computador"
+          options={SCREENS}
+          value={design.photoId ? null : design.screen}
+          state={state}
+          parts={FACE_PARTS}
+          preview={(screen) => ({ screen, photoId: null })}
+          action={pin}
+          onChange={(screen) => patch(follow({ screen }), { pin: "image" })}
+        >
+          {upload}
+        </FigurePicker>
+      )}
+      {!hasFace(design) && (
+        <FigurePicker
+          label={isComputer ? "Imagem da tela" : "Deste estilo"}
+          options={BRUTAL_IMAGES}
+          value={design.photoId ? null : design.image}
+          state={state}
+          parts={IMAGE_PARTS}
+          preview={(image) => ({ image, screen: "image", photoId: null })}
+          action={isComputer ? undefined : pin}
+          onChange={(image) =>
+            patch(follow({ image, screen: "image" }), { pin: "image" })
           }
-        />
-        <BackdropOptions
-          design={design}
-          onChange={patch}
-          onMessage={onMessage}
-        />
-        <MoreOptions>
-          <OptionGroup
-            label="Impressão"
-            options={TREATMENT_OPTIONS}
-            value={design.treatment}
-            action={pin("treatment", "impressão")}
-            onChange={(treatment) =>
-              patch({ treatment }, { pin: "treatment" })
-            }
-          />
-          <Slider
-            label="Aproximar"
-            min={1}
-            max={3}
-            step={0.05}
-            value={design.imageZoom}
-            factor={100}
-            unit="%"
-            onChange={(imageZoom) =>
-              patch({ imageZoom }, { tag: "imageZoom" })
-            }
-          />
-          <Slider
-            label="Enquadrar na horizontal"
-            min={-1}
-            max={1}
-            step={0.05}
-            value={design.imageX}
-            factor={100}
-            onChange={(imageX) => patch({ imageX }, { tag: "imageX" })}
-          />
-          <Slider
-            label="Enquadrar na vertical"
-            min={-1}
-            max={1}
-            step={0.05}
-            value={design.imageY}
-            factor={100}
-            onChange={(imageY) => patch({ imageY }, { tag: "imageY" })}
-          />
-        </MoreOptions>
-      </Section>
+        >
+          {!isComputer && upload}
+        </FigurePicker>
+      )}
+    </>
+  );
+}
 
-      <Section title="Visual">
-        <LayoutPicker
-          state={generator.state}
-          field="composition"
-          options={COMPOSITIONS}
-          value={design.composition}
-          action={pin("composition", "composição")}
-          follow={followComposition}
-          onChange={(composition) =>
-            patch(followComposition(composition), { pin: "composition" })
-          }
+export function BrutalPart({ generator, onMessage, partId }: PartPanelProps) {
+  const { design, patch } = generator.getStyle("brutal");
+  if (partId === "title" || partId === "phrase") {
+    return (
+      <OptionGroup
+        label="Letra"
+        options={FONT_OPTIONS}
+        value={design.font}
+        action={
+          <StylePin generator={generator} style="brutal" pin="font" name="letra" />
+        }
+        onChange={(font) => patch({ font }, { pin: "font" })}
+      />
+    );
+  }
+  if (partId !== "image" || hasFace(design)) return null;
+  return (
+    <>
+      <BackdropOptions design={design} onChange={patch} onMessage={onMessage} />
+      <OptionGroup
+        label="Impressão"
+        options={TREATMENT_OPTIONS}
+        value={design.treatment}
+        action={
+          <StylePin generator={generator} style="brutal" pin="treatment" name="impressão" />
+        }
+        onChange={(treatment) => patch({ treatment }, { pin: "treatment" })}
+      />
+      <MoreOptions label="Enquadrar a imagem">
+        <Slider
+          label="Aproximar"
+          min={1}
+          max={3}
+          step={0.05}
+          value={design.imageZoom}
+          factor={100}
+          unit="%"
+          onChange={(imageZoom) => patch({ imageZoom }, { tag: "imageZoom" })}
         />
-        <Swatches
-          items={SWATCHES}
-          value={design.palette}
-          action={pin("palette", "cor")}
-          allowCustom
-          onChange={(palette, tag) =>
-            patch({ palette }, { pin: "palette", tag })
-          }
+        <Slider
+          label="Horizontal"
+          min={-1}
+          max={1}
+          step={0.05}
+          value={design.imageX}
+          factor={100}
+          onChange={(imageX) => patch({ imageX }, { tag: "imageX" })}
         />
-        <MoreOptions>
-          <OptionGroup
-            label="Desgaste"
-            options={WEAR_OPTIONS}
-            value={design.wear}
-            onChange={(wear) => patch({ wear })}
-          />
-          <button
-            type="button"
-            className="btn"
-            onClick={generator.resetVisualState}
-          >
-            Voltar ao visual da seed
-          </button>
-        </MoreOptions>
-      </Section>
+        <Slider
+          label="Vertical"
+          min={-1}
+          max={1}
+          step={0.05}
+          value={design.imageY}
+          factor={100}
+          onChange={(imageY) => patch({ imageY }, { tag: "imageY" })}
+        />
+      </MoreOptions>
+    </>
+  );
+}
+
+export function BrutalWhole({ generator }: PanelProps) {
+  const { design, patch } = generator.getStyle("brutal");
+  return (
+    <>
+      <Swatches
+        items={SWATCHES}
+        value={design.palette}
+        action={
+          <StylePin generator={generator} style="brutal" pin="palette" name="cor" />
+        }
+        allowCustom
+        onChange={(palette, tag) => patch({ palette }, { pin: "palette", tag })}
+      />
+      <FinishOptions
+        generator={generator}
+        wear={design.wear}
+        onWearChange={(wear) => patch({ wear })}
+      />
     </>
   );
 }
@@ -291,34 +296,12 @@ const ICON_FIELDS: Record<CompositionId, string[]> = {
 /** So quando a pessoa tira a assinatura. */
 const USES_SEAL: CompositionId[] = ["poster", "eco"];
 
-export function BrutalText({ generator }: { generator: GeneratorController }) {
-  const { design, patch, togglePin } = generator.getStyle("brutal");
+export function BrutalWords({ generator }: PanelProps) {
+  const { design } = generator.getStyle("brutal");
   return (
-    <Section
-      title="Texto"
-      action={
-        <PinButton
-          name="texto"
-          isPinned={design.pinned.includes("text")}
-          onToggle={() => togglePin("text")}
-        />
-      }
-    >
+    <>
       <TextFields generator={generator} fields={["title", "phrase"]} />
-      <OptionGroup
-        label="Fonte"
-        options={FONT_OPTIONS}
-        value={design.font}
-        action={
-          <PinButton
-            name="fonte"
-            isPinned={design.pinned.includes("font")}
-            onToggle={() => togglePin("font")}
-          />
-        }
-        onChange={(font) => patch({ font }, { pin: "font" })}
-      />
-      <MoreOptions>
+      <MoreOptions label="Textos pequenos">
         <TextFields
           generator={generator}
           fields={
@@ -333,6 +316,6 @@ export function BrutalText({ generator }: { generator: GeneratorController }) {
           }
         />
       </MoreOptions>
-    </Section>
+    </>
   );
 }

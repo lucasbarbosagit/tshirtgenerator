@@ -1,11 +1,13 @@
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { TextFields } from "../TextFields";
-import { OptionGroup, Section } from "../controls";
-import { MoreOptions, PinButton, Swatches } from "../panelParts";
+import { OptionGroup } from "../controls";
+import { UploadTile } from "../FigurePicker";
+import { MoreOptions, Swatches } from "../panelParts";
 import { FontPicker } from "../FontPicker";
 import { toOptions } from "../toOptions";
 import { LayoutPicker } from "../LayoutPicker";
-import { type GeneratorController } from "../useGeneratorState";
+import { FinishOptions, StylePin } from "../styleControls";
+import { type MessagePanelProps, type PanelProps, type PartPanelProps } from "../stylePanel";
 import { CutoutEditor } from "./CutoutEditor";
 import { CUT_OPTIONS, type CutMode } from "./cutModes";
 import {
@@ -26,7 +28,6 @@ import {
   SHAPES,
   TRIBUTE_FONTS,
   type BootPhoto,
-  type BootPinKey,
 } from "./design";
 
 const SWATCHES = BOOT_PALETTES.map(({ id, label, face }) => ({
@@ -38,14 +39,8 @@ const SWATCHES = BOOT_PALETTES.map(({ id, label, face }) => ({
 /** Abaixo disso a foto perde nitidez em uma estampa de 30 cm. */
 const MIN_SHARP_HEIGHT = 700;
 
-interface BootlegPanelProps {
-  generator: GeneratorController;
-  onMessage: (message: string) => void;
-}
-
-export function BootlegArt({ generator, onMessage }: BootlegPanelProps) {
-  const { design, patch, togglePin } = generator.getStyle("bootleg");
-  const fileRef = useRef<HTMLInputElement>(null);
+export function BootlegPhotos({ generator, onMessage }: MessagePanelProps) {
+  const { design, patch } = generator.getStyle("bootleg");
   const [progress, setProgress] = useState("");
   const [editing, setEditing] = useState<BootPhoto | null>(null);
   useSyncExternalStore(subscribeCutouts, getCutoutVersion);
@@ -99,229 +94,229 @@ export function BootlegArt({ generator, onMessage }: BootlegPanelProps) {
       photos: current.photos.filter((item) => item.id !== photo.id),
     }));
 
-  const pin = (key: BootPinKey, name: string) => (
-    <PinButton
-      name={name}
-      isPinned={design.pinned.includes(key)}
-      onToggle={() => togglePin(key)}
-    />
-  );
+  const isFull = design.photos.length >= MAX_PHOTOS;
 
   return (
     <>
-      <Section title={`Fotos ${design.photos.length}/${MAX_PHOTOS}`}>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          multiple
-          hidden
-          onChange={(event) => {
-            void upload([...(event.target.files ?? [])]);
-            event.target.value = "";
-          }}
-        />
-        <button
-          type="button"
-          className="btn"
-          disabled={progress !== "" || design.photos.length >= MAX_PHOTOS}
-          onClick={() => fileRef.current?.click()}
-        >
-          {progress || "Adicionar fotos"}
-        </button>
-        {design.photos.length === 0 && (
-          <p className="hint">
-            A arte mostra um exemplo. Envie de 1 a {MAX_PHOTOS} fotos: o fundo é
-            removido aqui no navegador, sem enviar nada.
-          </p>
-        )}
-        <ul className="photo-list">
-          {design.photos.map((photo, index) => {
-            const cutout = getCutout(photo);
-            return (
-              <li key={photo.id} className="photo-item">
-                {cutout ? (
-                  <img src={cutout.thumbUrl} alt={`Foto ${index + 1}`} />
-                ) : (
-                  <span className="photo-empty" aria-label="Carregando" />
-                )}
-                <div className="photo-controls">
-                  <select
-                    aria-label={`Recorte da foto ${index + 1}`}
-                    value={photo.mode}
-                    disabled={progress !== ""}
-                    onChange={(event) =>
-                      void changeMode(photo, event.target.value as CutMode)
-                    }
-                  >
-                    {CUT_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="photo-actions">
-                    {index === 0 ? (
-                      <span>No centro</span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="link-btn"
-                        onClick={() => makeMain(photo)}
-                      >
-                        Usar no centro
-                      </button>
-                    )}
+      <UploadTile
+        label={progress || (isFull ? "Limite de fotos" : "Adicionar fotos")}
+        isDisabled={progress !== "" || isFull}
+        isMultiple
+        isWide
+        onPick={(files) => void upload(files)}
+      />
+      {design.photos.length === 0 && (
+        <p className="hint">
+          A arte mostra um exemplo. Envie de 1 a {MAX_PHOTOS} fotos: o fundo é
+          removido aqui no navegador, sem enviar nada.
+        </p>
+      )}
+      <ul className="photo-list">
+        {design.photos.map((photo, index) => {
+          const cutout = getCutout(photo);
+          return (
+            <li key={photo.id} className="photo-item">
+              {cutout ? (
+                <img src={cutout.thumbUrl} alt={`Foto ${index + 1}`} />
+              ) : (
+                <span className="photo-empty" aria-label="Carregando" />
+              )}
+              <div className="photo-controls">
+                <select
+                  aria-label={`Recorte da foto ${index + 1}`}
+                  value={photo.mode}
+                  disabled={progress !== ""}
+                  onChange={(event) =>
+                    void changeMode(photo, event.target.value as CutMode)
+                  }
+                >
+                  {CUT_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <div className="photo-actions">
+                  {index === 0 ? (
+                    <span>No centro</span>
+                  ) : (
                     <button
                       type="button"
                       className="link-btn"
-                      aria-label={`Remover foto ${index + 1}`}
-                      onClick={() => remove(photo)}
+                      onClick={() => makeMain(photo)}
                     >
-                      Remover
+                      Usar no centro
                     </button>
-                  </div>
+                  )}
                   <button
                     type="button"
-                    className="btn"
-                    disabled={!cutout || progress !== ""}
-                    onClick={() => setEditing(photo)}
+                    className="link-btn"
+                    aria-label={`Remover foto ${index + 1}`}
+                    onClick={() => remove(photo)}
                   >
-                    Corrigir recorte
+                    Remover
                   </button>
-                  {cutout && cutout.height < MIN_SHARP_HEIGHT && (
-                    <p className="photo-warning">
-                      Foto pequena: pode sair borrada na impressão.
-                    </p>
-                  )}
                 </div>
-              </li>
-            );
-          })}
-        </ul>
-        {editing && (
-          <CutoutEditor
-            key={editing.id}
-            photo={editing}
-            onError={onMessage}
-            onClose={() => setEditing(null)}
-            onSave={(edited) =>
-              patch((current) => ({
-                photos: current.photos.map((item) =>
-                  item.id === edited.id ? edited : item,
-                ),
-              }))
-            }
-          />
-        )}
-      </Section>
-
-      <Section title="Visual">
-        <LayoutPicker
-          label="Montagem"
-          state={generator.state}
-          options={LAYOUTS}
-          value={design.layout}
-          action={pin("layout", "montagem")}
-          onChange={(layout) => patch({ layout }, { pin: "layout" })}
-        />
-        {design.photos.length < 2 && (
-          <p className="hint">
-            As montagens mudam de verdade a partir de duas fotos.
-          </p>
-        )}
-        <Swatches
-          items={SWATCHES}
-          value={design.palette}
-          action={pin("palette", "cor")}
-          allowCustom
-          onChange={(palette, tag) =>
-            patch({ palette }, { pin: "palette", tag })
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={!cutout || progress !== ""}
+                  onClick={() => setEditing(photo)}
+                >
+                  Corrigir recorte
+                </button>
+                {cutout && cutout.height < MIN_SHARP_HEIGHT && (
+                  <p className="photo-warning">
+                    Foto pequena: pode sair borrada na impressão.
+                  </p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {editing && (
+        <CutoutEditor
+          key={editing.id}
+          photo={editing}
+          onError={onMessage}
+          onClose={() => setEditing(null)}
+          onSave={(edited) =>
+            patch((current) => ({
+              photos: current.photos.map((item) =>
+                item.id === edited.id ? edited : item,
+              ),
+            }))
           }
         />
-        <OptionGroup
-          label="Fundo"
-          options={toOptions(BACKDROPS)}
-          value={design.backdrop}
-          action={pin("backdrop", "fundo")}
-          onChange={(backdrop) =>
-            patch({ backdrop }, { pin: "backdrop" })
-          }
-        />
-        <MoreOptions>
-          <OptionGroup
-            label="Cor das fotos"
-            columns={3}
-            options={toOptions(PHOTO_TONES)}
-            value={design.tone}
-            action={pin("tone", "cor das fotos")}
-            onChange={(tone) => patch({ tone }, { pin: "tone" })}
-          />
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={design.sparkles}
-              onChange={(event) =>
-                patch({ sparkles: event.target.checked })
-              }
-            />
-            Brilhos
-          </label>
-          <button
-            type="button"
-            className="btn"
-            onClick={generator.resetVisualState}
-          >
-            Voltar ao visual da seed
-          </button>
-        </MoreOptions>
-      </Section>
+      )}
     </>
   );
 }
 
-export function BootlegText({ generator }: { generator: GeneratorController }) {
-  const { design, patch, togglePin } = generator.getStyle("bootleg");
-  const pin = (key: BootPinKey, name: string) => (
-    <PinButton
-      name={name}
-      isPinned={design.pinned.includes(key)}
-      onToggle={() => togglePin(key)}
-    />
-  );
+export function BootlegModels({ generator }: PanelProps) {
+  const { design, patch } = generator.getStyle("bootleg");
   return (
-    <Section title="Texto">
-      <TextFields generator={generator} fields={["name", "tribute"]} />
+    <>
+      <LayoutPicker
+        label="Montagem"
+        state={generator.state}
+        options={LAYOUTS}
+        value={design.layout}
+        action={
+          <StylePin generator={generator} style="bootleg" pin="layout" name="montagem" />
+        }
+        onChange={(layout) => patch({ layout }, { pin: "layout" })}
+      />
+      {design.photos.length < 2 && (
+        <p className="hint">
+          As montagens mudam de verdade a partir de duas fotos. Coloque as suas
+          em Enviar.
+        </p>
+      )}
+    </>
+  );
+}
+
+export function BootlegPart({ generator, partId }: PartPanelProps) {
+  const { design, patch } = generator.getStyle("bootleg");
+  if (partId === "tribute") {
+    return (
       <FontPicker
-        label="Letra do nome"
-        options={NAME_FONTS}
-        value={design.font}
-        action={pin("font", "letra")}
-        onChange={(font) => patch({ font }, { pin: "font" })}
-      />
-      <OptionGroup
-        label="Acabamento do nome"
-        options={toOptions(FINISHES)}
-        value={design.finish}
-        action={pin("finish", "acabamento")}
-        onChange={(finish) => patch({ finish }, { pin: "finish" })}
-      />
-      <OptionGroup
-        label="Formato do nome"
-        options={toOptions(SHAPES)}
-        value={design.shape}
-        action={pin("shape", "formato")}
-        onChange={(shape) => patch({ shape }, { pin: "shape" })}
-      />
-      <FontPicker
-        label="Letra da frase"
+        label="Letra"
         options={TRIBUTE_FONTS}
         value={design.script}
         onChange={(script) => patch({ script })}
       />
-      <MoreOptions>
+    );
+  }
+  if (partId !== "name") return null;
+  return (
+    <>
+      <FontPicker
+        label="Letra"
+        options={NAME_FONTS}
+        value={design.font}
+        action={
+          <StylePin generator={generator} style="bootleg" pin="font" name="letra" />
+        }
+        onChange={(font) => patch({ font }, { pin: "font" })}
+      />
+      <OptionGroup
+        label="Acabamento"
+        options={toOptions(FINISHES)}
+        value={design.finish}
+        action={
+          <StylePin generator={generator} style="bootleg" pin="finish" name="acabamento" />
+        }
+        onChange={(finish) => patch({ finish }, { pin: "finish" })}
+      />
+      <OptionGroup
+        label="Formato"
+        options={toOptions(SHAPES)}
+        value={design.shape}
+        action={
+          <StylePin generator={generator} style="bootleg" pin="shape" name="formato" />
+        }
+        onChange={(shape) => patch({ shape }, { pin: "shape" })}
+      />
+    </>
+  );
+}
+
+export function BootlegWhole({ generator }: PanelProps) {
+  const { design, patch } = generator.getStyle("bootleg");
+  return (
+    <>
+      <Swatches
+        items={SWATCHES}
+        value={design.palette}
+        action={
+          <StylePin generator={generator} style="bootleg" pin="palette" name="cor" />
+        }
+        allowCustom
+        onChange={(palette, tag) => patch({ palette }, { pin: "palette", tag })}
+      />
+      <OptionGroup
+        label="Cor das fotos"
+        columns={3}
+        options={toOptions(PHOTO_TONES)}
+        value={design.tone}
+        action={
+          <StylePin generator={generator} style="bootleg" pin="tone" name="cor das fotos" />
+        }
+        onChange={(tone) => patch({ tone }, { pin: "tone" })}
+      />
+      <OptionGroup
+        label="Fundo"
+        options={toOptions(BACKDROPS)}
+        value={design.backdrop}
+        action={
+          <StylePin generator={generator} style="bootleg" pin="backdrop" name="fundo" />
+        }
+        onChange={(backdrop) => patch({ backdrop }, { pin: "backdrop" })}
+      />
+      <FinishOptions generator={generator}>
+        <label className="check-row">
+          <input
+            type="checkbox"
+            checked={design.sparkles}
+            onChange={(event) => patch({ sparkles: event.target.checked })}
+          />
+          Brilhos
+        </label>
+      </FinishOptions>
+    </>
+  );
+}
+
+export function BootlegWords({ generator }: PanelProps) {
+  return (
+    <>
+      <TextFields generator={generator} fields={["name", "tribute"]} />
+      <MoreOptions label="Textos pequenos">
         <TextFields generator={generator} fields={["detail", "brand"]} />
       </MoreOptions>
-    </Section>
+    </>
   );
 }

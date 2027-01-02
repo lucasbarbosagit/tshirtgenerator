@@ -1,4 +1,5 @@
 import { OUTLINE_FONTS, type OutlineFontId } from "./outlineFonts";
+import { inkWidth, type Setting } from "./setText";
 
 type Point = [number, number];
 type Segment = { type: "M" | "L" | "Q" | "C" | "Z"; points: Point[] };
@@ -85,6 +86,27 @@ export function mapText(
   place: (u: number, v: number) => Point,
 ): string {
   const { placed, width, cap } = layoutText(text, font, tracking);
+  return mapGlyphs(placed, width, cap, place);
+}
+
+/** O mesmo para uma linha ja composta, com qualquer letra da colecao. */
+export const mapSetting = (
+  setting: Setting,
+  place: (u: number, v: number) => Point,
+) =>
+  mapGlyphs(
+    setting.glyphs.map(({ path, x }) => ({ path, x: x - setting.left })),
+    inkWidth(setting),
+    setting.cap,
+    place,
+  );
+
+function mapGlyphs(
+  placed: { x: number; path: string }[],
+  width: number,
+  cap: number,
+  place: (u: number, v: number) => Point,
+) {
   const map = ([px, py]: Point) => {
     const [x, y] = place(px / width, -py / cap);
     return `${x.toFixed(2)} ${y.toFixed(2)}`;

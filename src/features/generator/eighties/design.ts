@@ -58,10 +58,10 @@ export interface EightiesPalette {
 }
 
 export const EIGHTIES_PALETTES: EightiesPalette[] = [
-  { id: "tape", label: "Fita", hot: "#ff2e7e", cool: "#19b9c3", fade: ["#ff2e7e", "#ff7f3f", "#ffcb3d", "#19b9c3"], shade: "#33145e" },
-  { id: "laser", label: "Laser", hot: "#ff3ccf", cool: "#29d3ff", fade: ["#29d3ff", "#7a6bff", "#c94bff", "#ff3ccf"], shade: "#2a1170" },
-  { id: "beach", label: "Calçadão", hot: "#ff6b81", cool: "#12b59b", fade: ["#ff6b81", "#ff9a6b", "#ffd36b", "#12b59b"], shade: "#0f3f57" },
-  { id: "arcade", label: "Fliperama", hot: "#ff3b2f", cool: "#3f74ff", fade: ["#ffd21f", "#ff9a1f", "#ff5a2a", "#ff3b2f"], shade: "#2b1a6b" },
+  { id: "tape", label: "Rosa e turquesa", hot: "#ff2e7e", cool: "#19b9c3", fade: ["#ff2e7e", "#ff7f3f", "#ffcb3d", "#19b9c3"], shade: "#33145e" },
+  { id: "laser", label: "Magenta e azul", hot: "#ff3ccf", cool: "#29d3ff", fade: ["#29d3ff", "#7a6bff", "#c94bff", "#ff3ccf"], shade: "#2a1170" },
+  { id: "beach", label: "Coral", hot: "#ff6b81", cool: "#12b59b", fade: ["#ff6b81", "#ff9a6b", "#ffd36b", "#12b59b"], shade: "#0f3f57" },
+  { id: "arcade", label: "Vermelho e laranja", hot: "#ff3b2f", cool: "#3f74ff", fade: ["#ffd21f", "#ff9a1f", "#ff5a2a", "#ff3b2f"], shade: "#2b1a6b" },
   { id: "slime", label: "Verde-limão", hot: "#8fdc1c", cool: "#a35bff", fade: ["#d8f03a", "#8fdc1c", "#22c07a", "#1b9bb5"], shade: "#37137a" },
 ];
 

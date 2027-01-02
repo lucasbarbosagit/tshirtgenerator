@@ -1,16 +1,10 @@
 import { TextFields } from "../TextFields";
-import { OptionGroup, Section } from "../controls";
 import { FontPicker } from "../FontPicker";
-import { MoreOptions, PinButton, Swatches } from "../panelParts";
+import { MoreOptions, Swatches } from "../panelParts";
 import { LayoutPicker } from "../LayoutPicker";
-import { type GeneratorController } from "../useGeneratorState";
-import { WEAR_OPTIONS } from "../wearOptions";
-import {
-  TYPO_FONTS,
-  TYPO_LAYOUTS,
-  TYPO_PALETTES,
-  type TypoPinKey,
-} from "./design";
+import { FinishOptions, StylePin } from "../styleControls";
+import { type PanelProps, type PartPanelProps } from "../stylePanel";
+import { TYPO_FONTS, TYPO_LAYOUTS, TYPO_PALETTES } from "./design";
 
 /** O verbete precisa de minusculas largas para as silabas. */
 const ENTRY_FONTS = TYPO_FONTS.filter(
@@ -23,81 +17,63 @@ const SWATCHES = TYPO_PALETTES.map(({ id, label, main, accent }) => ({
   background: `linear-gradient(135deg, ${main} 50%, ${accent} 50%)`,
 }));
 
-interface PanelProps {
-  generator: GeneratorController;
-}
-
-export function TypoArt({ generator }: PanelProps) {
-  const { design, patch, togglePin } = generator.getStyle("typo");
-  const isEntry = design.layout === "entry";
-  const pin = (key: TypoPinKey, name: string) => (
-    <PinButton
-      name={name}
-      isPinned={design.pinned.includes(key)}
-      onToggle={() => togglePin(key)}
+export function TypoModels({ generator }: PanelProps) {
+  const { design, patch } = generator.getStyle("typo");
+  return (
+    <LayoutPicker
+      state={generator.state}
+      options={TYPO_LAYOUTS}
+      value={design.layout}
+      action={
+        <StylePin generator={generator} style="typo" pin="layout" name="composição" />
+      }
+      onChange={(layout) => patch({ layout }, { pin: "layout" })}
     />
   );
+}
 
+export function TypoPart({ generator, partId }: PartPanelProps) {
+  const { design, patch } = generator.getStyle("typo");
+  if (partId !== "words") return null;
+  const isEntry = design.layout === "entry";
+  return (
+    <FontPicker
+      label="Letra"
+      options={isEntry ? ENTRY_FONTS : TYPO_FONTS}
+      value={isEntry && design.font !== "serif" ? "grotesk" : design.font}
+      action={<StylePin generator={generator} style="typo" pin="font" name="letra" />}
+      onChange={(font) => patch({ font }, { pin: "font" })}
+    />
+  );
+}
+
+export function TypoWhole({ generator }: PanelProps) {
+  const { design, patch } = generator.getStyle("typo");
   return (
     <>
-      <Section title="Visual">
-        <LayoutPicker
-          state={generator.state}
-          options={TYPO_LAYOUTS}
-          value={design.layout}
-          action={pin("layout", "composição")}
-          onChange={(layout) => patch({ layout }, { pin: "layout" })}
-        />
-        <FontPicker
-          label="Letra"
-          options={isEntry ? ENTRY_FONTS : TYPO_FONTS}
-          value={isEntry && design.font !== "serif" ? "grotesk" : design.font}
-          action={pin("font", "letra")}
-          onChange={(font) => patch({ font }, { pin: "font" })}
-        />
-        <Swatches
-          items={SWATCHES}
-          value={design.palette}
-          action={pin("palette", "cor")}
-          allowCustom
-          onChange={(palette, tag) =>
-            patch({ palette }, { pin: "palette", tag })
-          }
-        />
-      </Section>
-      <Section title="Acabamento">
-        <OptionGroup
-          label="Desgaste"
-          options={WEAR_OPTIONS}
-          value={design.wear}
-          onChange={(wear) => patch({ wear })}
-        />
-        <button
-          type="button"
-          className="btn"
-          onClick={generator.resetVisualState}
-        >
-          Voltar ao visual da seed
-        </button>
-      </Section>
+      <Swatches
+        items={SWATCHES}
+        value={design.palette}
+        action={
+          <StylePin generator={generator} style="typo" pin="palette" name="cor" />
+        }
+        allowCustom
+        onChange={(palette, tag) => patch({ palette }, { pin: "palette", tag })}
+      />
+      <FinishOptions
+        generator={generator}
+        wear={design.wear}
+        onWearChange={(wear) => patch({ wear })}
+      />
     </>
   );
 }
 
-export function TypoText({ generator }: PanelProps) {
-  const { design, togglePin } = generator.getStyle("typo");
+export function TypoWords({ generator }: PanelProps) {
+  const { design } = generator.getStyle("typo");
   const isEntry = design.layout === "entry";
   return (
-    <Section
-      title="Texto"
-      action={
-        <PinButton
-          name="texto"
-          isPinned={design.pinned.includes("text")}
-          onToggle={() => togglePin("text")}
-        />
-      }
-    >
+    <>
       <TextFields
         generator={generator}
         fields={
@@ -105,10 +81,10 @@ export function TypoText({ generator }: PanelProps) {
         }
       />
       {!isEntry && design.layout !== "quiet" && (
-        <MoreOptions>
+        <MoreOptions label="Textos pequenos">
           <TextFields generator={generator} fields={["brand"]} />
         </MoreOptions>
       )}
-    </Section>
+    </>
   );
 }

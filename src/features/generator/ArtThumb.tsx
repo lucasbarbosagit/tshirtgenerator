@@ -98,12 +98,15 @@ interface ArtThumbProps {
   width: number;
   /** So usa os recortes de foto que ja existem, sem pedir novos. */
   isPassive?: boolean;
+  /** Mostra so estas pecas da arte. */
+  only?: readonly string[];
 }
 
 export const ArtThumb = memo(function ArtThumb({
   state,
   width,
   isPassive = false,
+  only,
 }: ArtThumbProps) {
   const assets = useArtAssets(state, "thumb", isPassive);
   const [src, setSrc] = useState("");
@@ -117,6 +120,7 @@ export const ArtThumb = memo(function ArtThumb({
         ...assets,
         background: false,
         draft: true,
+        only,
       });
       const paper = getFabric(state) === "light" ? "#ffffff" : "#0b0b0b";
       const result = await paint(markup, frame, width, paper);
@@ -127,7 +131,7 @@ export const ArtThumb = memo(function ArtThumb({
       isCurrent = false;
       window.clearTimeout(timer);
     };
-  }, [assets, state, width]);
+  }, [assets, only, state, width]);
 
   return src ? (
     <img className="art-thumb" src={src} alt="" draggable={false} />

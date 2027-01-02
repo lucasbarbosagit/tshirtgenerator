@@ -9,8 +9,6 @@ import { STYLES } from "../styles";
 import { type GeneratorState, type StyleId } from "../types";
 import { type Brief } from "./parsePrompt";
 
-export const OPTION_COUNT = 6;
-
 /** Paletas que somem em cada cor de tecido. */
 const CAMOUFLAGE: Partial<Record<ShirtColorId, string[]>> = {
   red: ["red", "vermelho", "laranja", "orange", "blood"],
@@ -57,19 +55,15 @@ export function createDesign(
     : { ...state, shirtColor, fit };
 }
 
-export function createOptions(brief: Brief): GeneratorState[] {
-  // Turnos seguidos: nenhuma composicao se repete entre as opcoes.
-  const start = randomSeed();
+/**
+ * Opcao na posicao `index` de um pedido. Turnos seguidos: nenhuma composicao se
+ * repete entre as vizinhas.
+ */
+export function createOption(brief: Brief, start: number, index: number) {
   const { mix } = brief;
-  if (mix) {
-    // Um estilo de cada vez; cada um anda no proprio rodizio.
-    return Array.from({ length: OPTION_COUNT }, (_, index) => {
-      const at = index % mix.length;
-      const round = Math.floor(index / mix.length);
-      return createDesign(mix[at], randomSeed(), start + round + at * 5);
-    });
-  }
-  return Array.from({ length: OPTION_COUNT }, (_, index) =>
-    createDesign(brief, randomSeed(), start + index),
-  );
+  if (!mix) return createDesign(brief, randomSeed(), start + index);
+  // Um estilo de cada vez; cada um anda no proprio rodizio.
+  const at = index % mix.length;
+  const round = Math.floor(index / mix.length);
+  return createDesign(mix[at], randomSeed(), start + round + at * 5);
 }

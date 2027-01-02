@@ -15,6 +15,24 @@ Um sistema para criar camisetas únicas e personalizadas a partir de estilos com
 - Mostra ideias para quem não sabe o que existe.
 - Vantagens sobre gerar com IA: não gasta tokens, as referências já estão escolhidas, tudo sai em camadas e dá para mudar uma parte sem mexer no resto.
 
+## Interface e portfólio (01/01/2027)
+
+Home e editor com o mesmo visual (Archivo, grafite, amarelo só na ação principal), ainda só no computador. Só texto e Bootleg ficam fora do sorteio geral até a revisão (`MIXED_STYLES` em `home/homeStyles.ts`).
+
+- [ ] Antes de publicar: refazer `docs/home.jpg` e conferir o README.
+- [ ] Link para cada arte (não vale para arte com foto enviada).
+- [ ] Trazer os testes para dentro do repositório, com checagem automática no GitHub, e dividir os arquivos maiores.
+- [x] Editor na camiseta (`editor.css`): foto na tela toda, painéis soltos, zoom na estampa. Lucas aprovou o visual.
+- [ ] Efeitos por peça no editor (uma tinta, alto contraste, negativo), com prévia.
+- [x] Home em tela cheia: a do centro é a camiseta no cabide, as dos lados ficam dobradas, cada uma sobre uma cor, e abrem ao chegar no centro (fotos em `public/shirts/hung` e `folded`) (`home/ShirtReel.tsx`). Categorias e botões com ícone; a galeria virou página própria em `#galeria` (`home/GalleryPage.tsx`). Falta a opinião do Lucas.
+- [x] Editor como mesa de trabalho: camiseta lisa e inteira sobre cinza neutro, sem cabide e sem luz por cima da arte (`public/shirts/flat`); Look e 3D são a arte aplicada. Controles em vidro escuro, e o menu de estilos é o mesmo da home (`StyleMenu.tsx`). Falta a opinião do Lucas.
+- [x] Galeria com todas as camisetas no cabide, sobre cartões coloridos.
+- [x] Editor reorganizado (02/01/2027): à esquerda, o que se coloca (Modelos, Texto, Figuras, Enviar, Camiseta); à direita, camadas e ajustes do que está escolhido. "Trocar figura" abre o acervo, e "Ver no mockup" mostra Camiseta (fotos com modelo), Look e 3D. Cada estilo preenche a mesma interface (`stylePanel.ts`). Falta a opinião do Lucas.
+- [x] Letreiros prontos no menu Texto (etapa 2 da reorganização): 13 modelos, no lugar do título da arte ou soltos. Falta a opinião do Lucas.
+- [ ] Máscara (foto dentro da letra ou da forma), depois dos letreiros.
+- [ ] Estudo de caso para portfólio e LinkedIn: "gerar é fácil, difícil é só gerar coisa boa".
+- [ ] UI generativa: só depois do resto. Trocar de tema com a arte não é UI generativa. A versão que faz sentido: a pessoa escreve "mais sombrio" e a IA escolhe entre as opções do sistema e mostra só os controles úteis. Precisa de servidor.
+
 ## Esperando imagens do Lucas
 
 - [ ] **Look feminino**: frente e costas, nas mesmas camisetas (preta, branca, lavada, oversized lavada). A mesma modelo, pose e fundo em todas; só a camiseta muda.

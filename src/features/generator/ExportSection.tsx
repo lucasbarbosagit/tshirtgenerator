@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { OptionGroup, Section } from "./controls";
+import { Icon } from "./Icon";
 import {
   exportArtAsPng,
   exportArtAsSvg,
@@ -18,9 +19,10 @@ const SIZES = PNG_WIDTHS.map((value) => ({ value, label: `${value}px` }));
 interface ExportSectionProps {
   state: GeneratorState;
   onMessage: (message: string) => void;
+  onClose: () => void;
 }
 
-export function ExportSection({ state, onMessage }: ExportSectionProps) {
+export function ExportSection({ state, onMessage, onClose }: ExportSectionProps) {
   const [transparent, setTransparent] = useState(true);
   const [width, setWidth] = useState<PngWidth>(2400);
   const [busy, setBusy] = useState(false);
@@ -65,7 +67,20 @@ export function ExportSection({ state, onMessage }: ExportSectionProps) {
   };
 
   return (
-    <Section title="Baixar">
+    <Section
+      title="Baixar"
+      action={
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Fechar"
+          title="Voltar aos ajustes (Esc)"
+          onClick={onClose}
+        >
+          <Icon name="close" />
+        </button>
+      }
+    >
       <OptionGroup
         label="Largura do PNG"
         columns={3}

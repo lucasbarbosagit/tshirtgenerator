@@ -1,15 +1,15 @@
 :root {
-  --font-mono: "Share Tech Mono", monospace;
-  --font-display: "Bebas Neue", sans-serif;
-  --bg: #0b0b0b;
-  --surface: #101010;
-  --raised: #1d1d1d;
-  --line: #242424;
-  --line-strong: #3a3a3a;
-  --text: #b4b4b4;
-  --text-strong: #ededed;
-  --text-muted: #8a8a8a;
-  --accent: #ff6000;
+  --font-mono: "Archivo", sans-serif;
+  --font-display: "Archivo", sans-serif;
+  --bg: #101012;
+  --surface: #17171b;
+  --raised: #2a2a31;
+  --line: #2a2a31;
+  --line-strong: #45454f;
+  --text: #c9c9d1;
+  --text-strong: #fff;
+  --text-muted: #9a9aa5;
+  --accent: #ffe600;
 
   color-scheme: dark;
   font-family: var(--font-mono);
@@ -30,4 +30,21 @@ body {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+/* Controle que flutua sobre as camisetas. Escuro, para o texto branco se ler ate
+   em cima de amarelo e de camiseta branca. */
+.glass {
+  border: 1px solid rgb(255 255 255 / 20%);
+  background: rgb(14 14 18 / 72%);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 14%),
+    0 12px 32px rgb(0 0 0 / 22%);
+  color: #fff;
+  backdrop-filter: blur(20px) saturate(1.5);
+}
+
+/* Painel com texto e controles: mais fechado, para ler sem esforco. */
+.glass.dense {
+  background: rgb(14 14 18 / 84%);
 }

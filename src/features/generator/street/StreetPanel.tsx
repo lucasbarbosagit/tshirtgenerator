@@ -1,17 +1,17 @@
 import { TextFields } from "../TextFields";
-import { OptionGroup, Section } from "../controls";
+import { OptionGroup } from "../controls";
+import { FigurePicker, PhotoUpload } from "../FigurePicker";
 import { FontPicker, TitleFontPicker } from "../FontPicker";
-import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
+import { MoreOptions, Swatches } from "../panelParts";
 import { getFabric } from "../mockups";
 import { toOptions } from "../toOptions";
 import { LayoutPicker } from "../LayoutPicker";
-import { type GeneratorController } from "../useGeneratorState";
+import { FinishOptions, NoFigure, StylePin, SuggestOptions } from "../styleControls";
+import { type MessagePanelProps, type PanelProps, type PartPanelProps } from "../stylePanel";
 import { TREATMENT_OPTIONS } from "../treatmentOptions";
-import { WEAR_OPTIONS } from "../wearOptions";
 import {
   FIGURE_KINDS,
   FIGURES,
-  getFigureKind,
   getStreetTheme,
   hasFigure,
   isPrintReady,
@@ -22,158 +22,135 @@ import {
   STREET_SCRIPTS,
   STREET_TONES,
   suggestTexts,
-  type FigureId,
-  type StreetPinKey,
 } from "./design";
 
-const TONE_OPTIONS = toOptions(STREET_TONES);
-const KIND_OPTIONS = toOptions(FIGURE_KINDS);
+const FIGURE_PARTS = ["figure"];
 
-interface PanelProps {
-  generator: GeneratorController;
-}
-
-export function StreetArt({
-  generator,
-  onMessage,
-}: PanelProps & { onMessage: (message: string) => void }) {
-  const { state } = generator;
-  const { design, patch, togglePin } = generator.getStyle("street");
-  const fabric = getFabric(state);
-  const kind = getFigureKind(design.figure);
-  const isReady = isPrintReady(design.figure) && !design.photoId;
-  const chooseFigure = (figure: FigureId) =>
-    patch(followFigure(design, figure, state.seed), { pin: "figure" });
-  const pin = (key: StreetPinKey, name: string) => (
-    <PinButton
-      name={name}
-      isPinned={design.pinned.includes(key)}
-      onToggle={() => togglePin(key)}
+export function StreetModels({ generator }: PanelProps) {
+  const { design, patch } = generator.getStyle("street");
+  return (
+    <LayoutPicker
+      state={generator.state}
+      options={getStreetLayoutOptions(design)}
+      value={design.layout}
+      action={
+        <StylePin generator={generator} style="street" pin="layout" name="composição" />
+      }
+      onChange={(layout) =>
+        patch(followStreetLayout(design, layout), { pin: "layout" })
+      }
     />
   );
+}
 
+export function StreetFigures({ generator, onMessage }: MessagePanelProps) {
+  const { state } = generator;
+  const { design, patch } = generator.getStyle("street");
+  if (!hasFigure(design.layout)) return <NoFigure />;
+  return FIGURE_KINDS.map((kind, i) => (
+    <FigurePicker
+      key={kind.id}
+      label={kind.label}
+      options={FIGURES.filter((figure) => figure.kind === kind.id)}
+      value={design.photoId ? null : design.figure}
+      state={state}
+      parts={FIGURE_PARTS}
+      preview={(figure) => {
+        const { layout } = followFigure(design, figure, state.seed);
+        return { figure, layout, photoId: null };
+      }}
+      action={
+        i === 0 && (
+          <StylePin generator={generator} style="street" pin="figure" name="figura" />
+        )
+      }
+      onChange={(figure) =>
+        patch(followFigure(design, figure, state.seed), { pin: "figure" })
+      }
+    >
+      {i === 0 && <PhotoUpload generator={generator} onMessage={onMessage} />}
+    </FigurePicker>
+  ));
+}
+
+export function StreetPart({ generator, partId }: PartPanelProps) {
+  const { design, patch } = generator.getStyle("street");
+  if (partId === "hook") {
+    return (
+      <TitleFontPicker
+        label="Letra"
+        theme={getStreetTheme(design)}
+        value={design.font}
+        action={
+          <StylePin generator={generator} style="street" pin="font" name="letra" />
+        }
+        onChange={(font) => patch({ font }, { pin: "font" })}
+      />
+    );
+  }
+  if (partId === "cursive") {
+    return (
+      <FontPicker
+        label="Letra"
+        options={STREET_SCRIPTS}
+        value={design.script}
+        onChange={(script) => patch({ script })}
+      />
+    );
+  }
+  // Gravura e pintura ja vem prontas: pontos por cima borrariam.
+  const isReady = isPrintReady(design.figure) && !design.photoId;
+  if (partId !== "figure" || isReady) return null;
+  return (
+    <OptionGroup
+      label="Impressão"
+      options={TREATMENT_OPTIONS}
+      value={design.treatment}
+      onChange={(treatment) => patch({ treatment })}
+    />
+  );
+}
+
+export function StreetWhole({ generator }: PanelProps) {
+  const { design, patch } = generator.getStyle("street");
+  const fabric = getFabric(generator.state);
   return (
     <>
-      <Section title="Visual">
-        <LayoutPicker
-          state={generator.state}
-          options={getStreetLayoutOptions(design)}
-          value={design.layout}
-          action={pin("layout", "composição")}
-          onChange={(layout) => patch(followStreetLayout(design, layout), { pin: "layout" })}
-        />
-        <TitleFontPicker
-          label="Letra do título"
-          theme={getStreetTheme(design)}
-          value={design.font}
-          action={pin("font", "letra")}
-          onChange={(font) => patch({ font }, { pin: "font" })}
-        />
-        <FontPicker
-          label="Letra cursiva"
-          options={STREET_SCRIPTS}
-          value={design.script}
-          onChange={(script) => patch({ script })}
-        />
-        <Swatches
-          items={STREET_PALETTES.map((palette) => ({
-            id: palette.id,
-            label: palette.label,
-            background: `linear-gradient(135deg, ${palette[fabric].main} 50%, ${palette[fabric].accent} 50%)`,
-          }))}
-          value={design.palette}
-          action={pin("palette", "cor")}
-          allowCustom
-          onChange={(palette, tag) =>
-            patch({ palette }, { pin: "palette", tag })
-          }
-        />
-      </Section>
-      {hasFigure(design.layout) && (
-        <Section title="Figura">
-          <OptionGroup
-            label="Tipo"
-            columns={2}
-            options={KIND_OPTIONS}
-            value={design.photoId ? null : kind}
-            action={pin("figure", "figura")}
-            onChange={(next) => {
-              const first = FIGURES.find((figure) => figure.kind === next);
-              if (first && (next !== kind || design.photoId)) chooseFigure(first.id);
-              // Clicar no tipo atual tambem conta como escolha.
-              else patch({}, { pin: "figure" });
-            }}
-          />
-          <OptionGroup
-            label="Imagem"
-            options={toOptions(FIGURES.filter((figure) => figure.kind === kind))}
-            value={design.photoId ? null : design.figure}
-            onChange={chooseFigure}
-          />
-          <PhotoPicker
-            photoId={design.photoId}
-            onChange={(photoId) => patch({ photoId })}
-            onMessage={onMessage}
-          />
-          {/* Gravura e pintura ja vem prontas: pontos por cima borrariam. */}
-          {!isReady && (
-            <OptionGroup
-              label="Impressão"
-              options={TREATMENT_OPTIONS}
-              value={design.treatment}
-              onChange={(treatment) => patch({ treatment })}
-            />
-          )}
-        </Section>
-      )}
-      <Section title="Acabamento">
-        <OptionGroup
-          label="Desgaste"
-          options={WEAR_OPTIONS}
-          value={design.wear}
-          onChange={(wear) => patch({ wear })}
-        />
-        <button
-          type="button"
-          className="btn"
-          onClick={generator.resetVisualState}
-        >
-          Voltar ao visual da seed
-        </button>
-      </Section>
+      <Swatches
+        items={STREET_PALETTES.map((palette) => ({
+          id: palette.id,
+          label: palette.label,
+          background: `linear-gradient(135deg, ${palette[fabric].main} 50%, ${palette[fabric].accent} 50%)`,
+        }))}
+        value={design.palette}
+        action={
+          <StylePin generator={generator} style="street" pin="palette" name="cor" />
+        }
+        allowCustom
+        onChange={(palette, tag) => patch({ palette }, { pin: "palette", tag })}
+      />
+      <FinishOptions
+        generator={generator}
+        wear={design.wear}
+        onWearChange={(wear) => patch({ wear })}
+      />
     </>
   );
 }
 
-export function StreetText({ generator }: PanelProps) {
-  const { design, patch, togglePin } = generator.getStyle("street");
+export function StreetWords({ generator }: PanelProps) {
+  const { design, patch } = generator.getStyle("street");
   return (
-    <Section
-      title="Texto"
-      action={
-        <PinButton
-          name="texto"
-          isPinned={design.pinned.includes("text")}
-          onToggle={() => togglePin("text")}
-        />
-      }
-    >
-      <TextFields
-        generator={generator}
-        fields={["hook", "cursive", "passage"]}
-      />
-      <OptionGroup
-        label="Sugerir frase"
-        options={TONE_OPTIONS}
+    <>
+      <TextFields generator={generator} fields={["hook", "cursive", "passage"]} />
+      <SuggestOptions
+        options={toOptions(STREET_TONES)}
         value={design.tone}
-        onChange={(tone) => patch(suggestTexts(design, tone))}
+        onPick={(tone) => patch(suggestTexts(design, tone))}
       />
-      <p className="hint">
-        Clique de novo para ver outra. “Gerar novo” segue o tipo escolhido.
-      </p>
-      <MoreOptions>
+      <MoreOptions label="Textos pequenos">
         <TextFields generator={generator} fields={["brand"]} />
       </MoreOptions>
-    </Section>
+    </>
   );
 }

@@ -16,6 +16,26 @@ function Sample({ id }: { id: Choice }) {
   );
 }
 
+/** Todos os icones, para colocar um novo na estampa. */
+export function IconGrid({ onPick }: { onPick: (icon: IconId) => void }) {
+  return (
+    <div className="icon-grid" role="group" aria-label="Ícones">
+      {ICON_IDS.map((id) => (
+        <button
+          key={id}
+          type="button"
+          className="btn"
+          aria-label={nameOf(id)}
+          title={nameOf(id)}
+          onClick={() => onPick(id)}
+        >
+          <Sample id={id} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 interface IconPickerProps<T extends Choice> {
   label: string;
   value: T;

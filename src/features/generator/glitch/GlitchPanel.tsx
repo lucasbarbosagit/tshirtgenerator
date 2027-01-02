@@ -1,12 +1,13 @@
-import { OptionGroup, Section } from "../controls";
+import { OptionGroup } from "../controls";
+import { FigurePicker, PhotoUpload } from "../FigurePicker";
 import { TitleFontPicker } from "../FontPicker";
 import { LayoutPicker } from "../LayoutPicker";
 import { getFabric } from "../mockups";
-import { MoreOptions, PhotoPicker, PinButton, Swatches } from "../panelParts";
+import { MoreOptions, Swatches } from "../panelParts";
+import { FinishOptions, StylePin, SuggestOptions } from "../styleControls";
+import { type MessagePanelProps, type PanelProps, type PartPanelProps } from "../stylePanel";
 import { TextFields } from "../TextFields";
 import { toOptions } from "../toOptions";
-import { type GeneratorController } from "../useGeneratorState";
-import { WEAR_OPTIONS } from "../wearOptions";
 import {
   fitFont,
   followSubject,
@@ -18,138 +19,142 @@ import {
   GLITCH_SUBJECTS,
   GLITCH_TONES,
   suggestGlitchCopy,
+  type GlitchDesign,
   type GlitchLayout,
-  type GlitchPinKey,
+  type GlitchSubject,
 } from "./design";
 
-interface PanelProps {
-  generator: GeneratorController;
-  onMessage: (message: string) => void;
-}
+const FIGURE_PARTS = ["subject"];
 
-export function GlitchArt({ generator, onMessage }: PanelProps) {
-  const { state } = generator;
-  const { design, patch, togglePin } = generator.getStyle("glitch");
-  const fabric = getFabric(state);
-  const pin = (key: GlitchPinKey, name: string) => (
-    <PinButton
-      name={name}
-      isPinned={design.pinned.includes(key)}
-      onToggle={() => togglePin(key)}
+/** A letra escolhida pela pessoa fica; a do sorteio acompanha a composicao. */
+const withFont = (design: GlitchDesign, layout: GlitchLayout) =>
+  design.pinned.includes("font")
+    ? { layout }
+    : { layout, font: fitFont(layout, design.font) };
+
+export function GlitchModels({ generator }: PanelProps) {
+  const { design, patch } = generator.getStyle("glitch");
+  return (
+    <LayoutPicker
+      state={generator.state}
+      options={GLITCH_LAYOUTS}
+      value={design.layout}
+      action={
+        <StylePin generator={generator} style="glitch" pin="layout" name="composição" />
+      }
+      onChange={(layout) => patch(withFont(design, layout), { pin: "layout" })}
     />
   );
-  /** A letra escolhida pela pessoa fica; a do sorteio acompanha a composicao. */
-  const withFont = (layout: GlitchLayout) =>
-    design.pinned.includes("font") ? { layout } : { layout, font: fitFont(layout, design.font) };
+}
+
+export function GlitchFigures({ generator, onMessage }: MessagePanelProps) {
+  const { state } = generator;
+  const { design, patch } = generator.getStyle("glitch");
+
+  /** Nem toda figura cabe em toda composicao. */
+  const fitLayout = (subject: GlitchSubject) => {
+    const fitting = getFittingLayouts(subject);
+    return fitting.includes(design.layout) ? {} : withFont(design, fitting[0]);
+  };
 
   return (
+    <FigurePicker
+      label="Deste estilo"
+      options={GLITCH_SUBJECTS}
+      value={design.photoId ? null : design.subject}
+      state={state}
+      parts={FIGURE_PARTS}
+      preview={(subject) => ({ subject, photoId: null, ...fitLayout(subject) })}
+      action={
+        <StylePin generator={generator} style="glitch" pin="subject" name="figura" />
+      }
+      onChange={(subject) =>
+        patch(
+          {
+            subject,
+            photoId: null,
+            ...followSubject(design, subject, state.seed),
+            ...fitLayout(subject),
+          },
+          { pin: "subject" },
+        )
+      }
+    >
+      <PhotoUpload generator={generator} onMessage={onMessage} />
+    </FigurePicker>
+  );
+}
+
+export function GlitchPart({ generator, partId }: PartPanelProps) {
+  const { design, patch } = generator.getStyle("glitch");
+  if (partId !== "title" && partId !== "subject") return null;
+  return (
     <>
-      <Section title="Visual">
-        <LayoutPicker
-          state={state}
-          options={GLITCH_LAYOUTS}
-          value={design.layout}
-          action={pin("layout", "composição")}
-          onChange={(layout) => patch(withFont(layout), { pin: "layout" })}
-        />
+      {partId === "title" && (
         <TitleFontPicker
-          label="Letra do título"
+          label="Letra"
           theme="glitch"
           value={design.font}
-          action={pin("font", "letra")}
+          action={
+            <StylePin generator={generator} style="glitch" pin="font" name="letra" />
+          }
           onChange={(font) => patch({ font }, { pin: "font" })}
         />
-        <Swatches
-          items={GLITCH_PALETTES.map(({ id, label }) => {
-            const { left, right } = getGlitchPalette(id, fabric);
-            return {
-              id,
-              label,
-              background: `linear-gradient(135deg, ${left} 50%, ${right} 50%)`,
-            };
-          })}
-          value={design.palette}
-          action={pin("palette", "cor")}
-          allowCustom
-          onChange={(palette, tag) => patch({ palette }, { pin: "palette", tag })}
-        />
-      </Section>
-      <Section title="Figura">
-        {!design.photoId && (
-          <OptionGroup
-            label="Do gerador"
-            columns={3}
-            options={toOptions(GLITCH_SUBJECTS)}
-            value={design.subject}
-            action={pin("subject", "figura")}
-            onChange={(subject) =>
-              patch(
-                {
-                  subject,
-                  ...followSubject(design, subject, state.seed),
-                  ...(getFittingLayouts(subject).includes(design.layout)
-                    ? {}
-                    : withFont(getFittingLayouts(subject)[0])),
-                },
-                { pin: "subject" },
-              )
-            }
-          />
-        )}
-        <PhotoPicker
-          photoId={design.photoId}
-          onMessage={onMessage}
-          onChange={(photoId) => patch({ photoId })}
-        />
-        <OptionGroup
-          label="Falha"
-          columns={3}
-          options={GLITCH_FORCES}
-          value={design.force}
-          onChange={(force) => patch({ force })}
-        />
-      </Section>
-      <Section title="Acabamento">
-        <OptionGroup
-          label="Desgaste"
-          options={WEAR_OPTIONS}
-          value={design.wear}
-          onChange={(wear) => patch({ wear })}
-        />
-        <button type="button" className="btn" onClick={generator.resetVisualState}>
-          Voltar ao visual da seed
-        </button>
-      </Section>
+      )}
+      <OptionGroup
+        label="Falha, no título e na figura"
+        columns={3}
+        options={GLITCH_FORCES}
+        value={design.force}
+        onChange={(force) => patch({ force })}
+      />
     </>
   );
 }
 
-export function GlitchText({ generator }: { generator: GeneratorController }) {
-  const { design, patch, togglePin } = generator.getStyle("glitch");
+export function GlitchWhole({ generator }: PanelProps) {
+  const { design, patch } = generator.getStyle("glitch");
+  const fabric = getFabric(generator.state);
   return (
-    <Section
-      title="Texto"
-      action={
-        <PinButton
-          name="texto"
-          isPinned={design.pinned.includes("text")}
-          onToggle={() => togglePin("text")}
-        />
-      }
-    >
+    <>
+      <Swatches
+        items={GLITCH_PALETTES.map(({ id, label }) => {
+          const { left, right } = getGlitchPalette(id, fabric);
+          return {
+            id,
+            label,
+            background: `linear-gradient(135deg, ${left} 50%, ${right} 50%)`,
+          };
+        })}
+        value={design.palette}
+        action={
+          <StylePin generator={generator} style="glitch" pin="palette" name="cor" />
+        }
+        allowCustom
+        onChange={(palette, tag) => patch({ palette }, { pin: "palette", tag })}
+      />
+      <FinishOptions
+        generator={generator}
+        wear={design.wear}
+        onWearChange={(wear) => patch({ wear })}
+      />
+    </>
+  );
+}
+
+export function GlitchWords({ generator }: PanelProps) {
+  const { design, patch } = generator.getStyle("glitch");
+  return (
+    <>
       <TextFields generator={generator} fields={["title", "verse"]} />
-      <OptionGroup
-        label="Sugerir frase"
+      <SuggestOptions
         options={toOptions(GLITCH_TONES)}
         value={design.tone}
-        onChange={(tone) => patch(suggestGlitchCopy(design, tone))}
+        onPick={(tone) => patch(suggestGlitchCopy(design, tone))}
       />
-      <p className="hint">
-        Clique de novo para ver outra. “Gerar novo” segue o tipo escolhido.
-      </p>
-      <MoreOptions>
+      <MoreOptions label="Textos pequenos">
         <TextFields generator={generator} fields={["brand"]} />
       </MoreOptions>
-    </Section>
+    </>
   );
 }

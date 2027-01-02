@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from "react";
-import { duplicateLayer, type IconLayer, type ImageLayer, type Layer, type TextLayer } from "./layers/layer";
+import { duplicateLayer, type IconLayer, type ImageLayer, type Layer, type LetteringLayer, type TextLayer } from "./layers/layer";
 import { createGetEdit, getOrderKey } from "./renderArt";
 import { designReducer } from "./designStore";
 import { loadStore, saveStore } from "./persistence";
@@ -29,6 +29,7 @@ import {
 type LayerValues = Partial<
   Omit<TextLayer, "id" | "kind"> &
     Omit<ImageLayer, "id" | "kind"> &
+    Omit<LetteringLayer, "id" | "kind"> &
     Omit<IconLayer, "id" | "kind">
 >;
 

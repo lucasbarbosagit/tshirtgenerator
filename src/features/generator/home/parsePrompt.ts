@@ -184,6 +184,17 @@ function findUnknownSubject(text: string, style: StyleId) {
     );
 }
 
+/** Pedido de um estilo, sem mais nada. */
+export const createBrief = (style: StyleId): Brief => ({
+  style,
+  wish: { title: null, phrase: null, color: null, choices: {}, pins: [] },
+  shirtColor: null,
+  fit: null,
+  placement: null,
+  understood: [STYLES[style].fullName],
+  notes: [],
+});
+
 export function parsePrompt(prompt: string): Brief {
   const { texts, rest } = extractTexts(prompt);
   const text = plain(rest);

@@ -1,6 +1,6 @@
-import { useId, useMemo, type ReactNode } from "react";
+import { useId, useMemo } from "react";
 import { useArtAssets } from "../assets";
-import { getMockup } from "../mockups";
+import { getMockup, HUNG, PHOTO } from "../mockups";
 import { showMainArt } from "../presets";
 import { ART_WIDTH, getArtName, renderArt } from "../renderArt";
 import { type GeneratorState } from "../types";
@@ -13,13 +13,8 @@ function isolateIds(markup: string, prefix: string) {
     .replace(/href="#([^"]+)"/g, `href="#${prefix}$1"`);
 }
 
-interface ShirtCardProps {
-  state: GeneratorState;
-  caption: ReactNode;
-  onOpen: () => void;
-}
-
-export function ShirtCard({ state, caption, onOpen }: ShirtCardProps) {
+/** A camiseta no cabide com a arte, em versao leve. */
+export function ShirtPhoto({ state }: { state: GeneratorState }) {
   const prefix = useId().replace(/[^a-zA-Z0-9]/g, "");
   const main = useMemo(() => showMainArt(state), [state]);
   const assets = useArtAssets(main, "preview");
@@ -32,30 +27,26 @@ export function ShirtCard({ state, caption, onOpen }: ShirtCardProps) {
   }, [assets, main, prefix]);
 
   const mockup = getMockup(main);
-  const width = main.scale * mockup.size;
+  const width = ((main.scale * mockup.size) / 100) * PHOTO.width;
 
   return (
-    <button type="button" className="shirt-card" onClick={onOpen}>
-      <span className="shirt-card-photo">
-        <img
-          src={mockup.src}
-          alt=""
-          draggable={false}
-        />
-        <svg
-          viewBox={`0 0 ${ART_WIDTH} ${height}`}
-          style={{
-            top: `${mockup.top}%`,
-            left: `${(100 - width) / 2}%`,
-            width: `${width}%`,
-            mixBlendMode: mockup.blend,
-          }}
-          role="img"
-          aria-label={getArtName(main)}
-          dangerouslySetInnerHTML={html}
-        />
-      </span>
-      <span className="shirt-card-caption">{caption}</span>
-    </button>
+    <span
+      className="shirt-photo"
+      style={{ aspectRatio: HUNG.width / HUNG.height }}
+    >
+      <img src={mockup.hung} alt="" draggable={false} />
+      <svg
+        viewBox={`0 0 ${ART_WIDTH} ${height}`}
+        style={{
+          top: `${(((mockup.top / 100) * PHOTO.height - HUNG.y) / HUNG.height) * 100}%`,
+          left: `${((PHOTO.width - width) / 2 / PHOTO.width) * 100}%`,
+          width: `${(width / PHOTO.width) * 100}%`,
+          mixBlendMode: mockup.blend,
+        }}
+        role="img"
+        aria-label={getArtName(main)}
+        dangerouslySetInnerHTML={html}
+      />
+    </span>
   );
 }

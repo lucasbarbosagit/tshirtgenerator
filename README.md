@@ -4,7 +4,11 @@ A t-shirt art generator. Pick a style, write your text, add your photos and expo
 
 ![Estampaí home screen](docs/home.jpg)
 
-Pick a style, or describe the shirt (`Gótico com rosa, escrito "Luto"`), choose one of six designs and adjust it in the editor:
+The page opens with finished shirts on a rail. Shuffle until you like one, lock what you want to keep (figure, phrase or color), and open it in the editor. The gallery is a second way in, with every style on hangers:
+
+![Estampaí gallery](docs/gallery.jpg)
+
+In the editor, the left side is what you can put on the shirt and the right side adjusts what you selected:
 
 ![Estampaí editor](docs/editor.jpg)
 
@@ -94,14 +98,18 @@ Then see the shirt on a person in the street, with the light and folds of the ph
 
 ## Features
 
-- **Describe it in words** — the home screen understands style, colors, images, texts and placement in Portuguese, using keywords and no AI
+- **Shuffler with locks** — one click (or the space bar) draws a new shirt from any approved style. Locks filter the draw instead of forcing it, so a locked color or figure never produces a combination the style would not make on its own
+- **Gallery** — filter by style, search, or ask for designs similar to one you like
+- **Describe it in words** — the gallery search understands style, colors, images, texts and placement in Portuguese, using keywords and no AI
 - **Shirt photos** — nine colors in regular and oversized, plus a white raglan with black sleeves, all front and back
 - **Dark ink on white** — every style is redrawn for white shirts
 - **Any color** — a color picker next to the ready-made palettes in every style
 - **Typeface picker** — each option is drawn in its own letters. Engraving and gothic share one collection: the ones that suit the art come first, any other can be used, and the app points out when a choice leaves the style and offers one that fits
 - **Worn looks** — the shirt on a person in the street, front or back, with the light and folds of the photo on the print, and a button to save it. There are photos of the black, white, washed and oversized washed shirts; other shirts use the closest one
 - **3D shirt** — turn it around, see it in nine fabric colors or as a raglan and save a 2000 px mockup photo
-- **Three-step editor** — art, text and shirt, with fine adjustments under "Mais opções"
+- **Editor in two sides** — layouts, texts, figures, uploads and the shirt on the left; layers and the settings of the selected piece on the right. The work table is neutral and the art has no light or shadow on it, so colors are easy to judge
+- **Ready-made lettering** — 13 letterings drawn with the title of your design. One of them can take the place of the title, following any layout and adapting its ink to what is behind it, or be added as a loose piece
+- **Mockups** — the shirt on a model, a look in the street or the 3D shirt, all in one place
 - **Front and back** — front only, back only, back with a chest logo, or art on both sides
 - **Seeds** — the same number always brings back the same visual choices
 - **Layers** — every piece of every style can be moved, resized, rotated, recolored, dragged into a new order, hidden or removed (and brought back), and you can add your own texts, images and icons on top. Select several (Shift + click, or *Selecionar várias*) to move and resize them together; a dashed frame shows how far pieces can go, in cm
@@ -134,32 +142,37 @@ The build in `dist/` is a static site and can be published on any static host.
 
 ## Keyboard shortcuts
 
+On the home screen, `Space` shuffles and `←` / `→` move along the rail. In the editor:
+
 | Key | Action |
 |---|---|
 | `G` | Generate a new design |
 | `V` | Switch between front and back |
-| `E` | Toggle art editing (arrow keys move the focused piece, `Shift` moves 10 units) |
+| Arrow keys | Move the focused piece (`Shift` moves 10 units) |
 | `Delete` | Remove the selected layers |
 | `F` | Favorite the current design |
 | `R` | Go back to the look of the seed |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo |
 | `+` / `-` / `0` | Zoom in, zoom out, reset zoom |
+| `Esc` | Leave the mockup, the download panel or the selection |
 
 ## Project structure
 
-React, TypeScript and Vite. All paths are inside `src/features/generator/`.
+React, TypeScript and Vite, with GSAP for the home screen animations. All paths are inside `src/features/generator/`.
 
 | Path | Purpose |
 |---|---|
 | `brutal/`, `street/`, `typo/`, `metal/`, `glitch/`, `retro/`, `eighties/`, `bootleg/`, `blank/` | One folder per style |
 | `layers/` | Texts, images and icons added by the user, and the layers panel |
+| `letterings/` | Ready-made letterings and how they fit in the place of a title |
 | `art.ts` | Joins the pieces of a style with the user's edits, order and masks |
 | `checkArt.ts` | Print warnings |
 | `styleModule.ts` | The shape every style follows |
 | `styles.ts` | The list of styles |
+| `stylePanel.ts`, `stylePanels.ts` | What each style puts in the editor menus, and the list of panels |
 | `letters/` | Letter outlines, typesetting and warping, shared by all styles |
 | `print/` | Halftone, images, photos and wear, shared by all styles |
-| `home/` | Home screen: request parsing, design options and shirt cards |
+| `home/` | Home screen and gallery: shirt rail (`ShirtStage.tsx`), shuffler (`shuffle.ts`) and request parsing (`parsePrompt.ts`) |
 | `looks/` | Photos of people wearing the shirt, printed pixel by pixel |
 | `shirt3d/` | 3D viewer, fabric textures and print placement |
 | `renderArt.ts` | Single entry point that renders any style |
@@ -171,11 +184,11 @@ React, TypeScript and Vite. All paths are inside `src/features/generator/`.
 
 ### Adding a style
 
-Inside the style folder, `design.ts` holds the options and the random pick, `render*.ts` returns the art as a list of pieces, `style.ts` describes the style to the rest of the app and `*Panel.tsx` is its editor panel.
+Inside the style folder, `design.ts` holds the options and the random pick, `render*.ts` returns the art as a list of pieces, `style.ts` describes the style to the rest of the app and `*Panel.tsx` fills the editor menus.
 
 1. Create the folder with those files, following `StyleModule`
 2. Add the design type to `Designs` in `types.ts`
-3. Add the module to `STYLES` and to one group of `STYLE_GROUPS` in `styles.ts`, and the panel to `EditorPanel.tsx`
+3. Add the module to `STYLES` and to one group of `STYLE_GROUPS` in `styles.ts`, and the panel to `STYLE_PANELS` in `stylePanels.ts`
 4. Add the words that name the style to `STYLE_NAMES` in `home/parsePrompt.ts`
 
 Layers, history, undo, export, 3D, the home screen and text editing then work on their own, and the compiler points out anything missing in steps 1 to 3. The group decides where the style shows up on the home screen, in the editor and in searches.

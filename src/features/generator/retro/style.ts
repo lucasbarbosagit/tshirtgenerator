@@ -9,7 +9,7 @@ import {
   revivePins,
   text,
 } from "../revive";
-import { type StyleModule } from "../styleModule";
+import { asSubject, type StyleModule } from "../styleModule";
 import { find, labelOf, onlyAsked, type Vocabulary } from "../vocabulary";
 import {
   getRetroLayouts,
@@ -67,6 +67,7 @@ export const retroStyle: StyleModule<RetroDesign> = {
   artPrefix: "Retrô",
   layouts: RETRO_LAYOUTS,
   getLayout: (design) => design.layout,
+  getSubject: ({ scene }) => asSubject("Cena", SCENES, scene),
   palettes: RETRO_PALETTES,
   pinKeys: RETRO_PIN_KEYS,
   fields: {
@@ -109,6 +110,8 @@ export const retroStyle: StyleModule<RetroDesign> = {
     offsets: reviveOffsets(raw.offsets, RETRO_LAYOUTS),
   }),
 
+  withPhoto: (_design, photoId) => ({ photoId }),
+  titlePart: "headline",
   getPhotoId: (design) => design.photoId,
   render: (design, input) => renderRetro({ design, ...input }),
   getLogoInks: (design, fabric) => {

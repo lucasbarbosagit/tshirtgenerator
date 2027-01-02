@@ -1,313 +1,201 @@
-import { useEffect, useRef, type ComponentType } from "react";
-import { BlankArt, BlankText } from "./blank/BlankPanel";
-import { BootlegArt, BootlegText } from "./bootleg/BootlegPanel";
-import { BrutalArt, BrutalText } from "./brutal/BrutalPanel";
-import { TextFields } from "./TextFields";
-import { OptionGroup, Section, Slider } from "./controls";
-import { EightiesArt, EightiesText } from "./eighties/EightiesPanel";
-import { ExportSection } from "./ExportSection";
-import { GlitchArt, GlitchText } from "./glitch/GlitchPanel";
-import { MetalArt, MetalText } from "./metal/MetalPanel";
-import { MoreOptions, Swatches, Warnings } from "./panelParts";
-import { PrintAreaSection } from "./PrintAreaSection";
+import { useEffect, useRef } from "react";
+import { Section } from "./controls";
+import { FiguresStep } from "./FiguresStep";
+import { Icon } from "./Icon";
+import { createTextLayer, isTitleLayer, type Layer } from "./layers/layer";
+import { LetteringSection } from "./letterings/LetteringSection";
+import { OtherSideNotice } from "./OtherSideNotice";
+import { StylePin } from "./styleControls";
 import { type PrintSize } from "./printSize";
-import { getMockup, getShirtColor } from "./mockups";
-import { SHIRT_COLORS, SHIRT_FITS, type ShirtColorId } from "./shirtColors";
-import { PLACEMENTS, showMainArt } from "./presets";
-import { RetroArt, RetroText } from "./retro/RetroPanel";
+import { showMainArt } from "./presets";
 import { SeedField } from "./SeedField";
+import { ShirtStep } from "./ShirtStep";
 import { STEPS, type StepId } from "./steps";
-import { StreetArt, StreetText } from "./street/StreetPanel";
-import { getStyleGroup, STYLE_GROUPS, STYLES } from "./styles";
-import { type StyleId } from "./types";
-import { TypoArt, TypoText } from "./typo/TypoPanel";
-import { type GeneratorController } from "./useGeneratorState";
+import { StyleMenu } from "./StyleMenu";
+import { STYLES } from "./styles";
+import { type MessagePanelProps, type PanelProps } from "./stylePanel";
+import { STYLE_PANELS } from "./stylePanels";
+import { UploadStep } from "./UploadStep";
 
-interface StylePanel {
-  Art: ComponentType<{
-    generator: GeneratorController;
-    onMessage: (message: string) => void;
-  }>;
-  Text: ComponentType<{ generator: GeneratorController }>;
-}
-
-const COLLECTION = STYLE_GROUPS.map(({ label }) => ({ value: label, label }));
-
-const PANELS: Record<StyleId, StylePanel> = {
-  brutal: { Art: BrutalArt, Text: BrutalText },
-  street: { Art: StreetArt, Text: StreetText },
-  typo: { Art: TypoArt, Text: TypoText },
-  metal: { Art: MetalArt, Text: MetalText },
-  glitch: { Art: GlitchArt, Text: GlitchText },
-  retro: { Art: RetroArt, Text: RetroText },
-  eighties: { Art: EightiesArt, Text: EightiesText },
-  bootleg: { Art: BootlegArt, Text: BootlegText },
-  blank: { Art: BlankArt, Text: BlankText },
-};
-
-const PLACEMENT_OPTIONS = PLACEMENTS.map(({ id, label }) => ({
-  value: id,
-  label,
-}));
-
-const FIT_OPTIONS = SHIRT_FITS.map(({ id, label }) => ({ value: id, label }));
-
-interface EditorPanelProps {
-  generator: GeneratorController;
+interface EditorPanelProps extends MessagePanelProps {
   step: StepId;
   onStepChange: (step: StepId) => void;
-  /** O que pode atrapalhar a impressao. */
-  warnings: string[];
+  /** No celular as etapas ficam sempre abertas. */
+  isOpen: boolean;
+  onClose: () => void;
   printSize: PrintSize | null;
-  onMessage: (message: string) => void;
+  isLoading: boolean;
+  onAddLayer: (layer: Layer) => void;
+  onAddImages: (files: File[]) => Promise<void>;
 }
 
+/** Lado esquerdo: o que da para colocar na estampa. */
 export function EditorPanel({
   generator,
   step,
   onStepChange,
-  warnings,
+  isOpen,
+  onClose,
   printSize,
+  isLoading,
   onMessage,
+  onAddLayer,
+  onAddImages,
 }: EditorPanelProps) {
   const { state } = generator;
-  const panelRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   // Cada etapa comeca do alto; no celular quem rola e a tela inteira.
   useEffect(() => {
     bodyRef.current?.scrollTo(0, 0);
-    panelRef.current?.scrollIntoView({ block: "start" });
+    bodyRef.current?.closest(".generator-shell")?.scrollTo(0, 0);
   }, [step]);
-  const { Art, Text } = PANELS[state.style];
-  const group = getStyleGroup(state.style);
-  // Arte salva em um estilo pausado: ele aparece para dar para sair dele.
-  const groupStyles = group.styles.includes(state.style)
-    ? group.styles
-    : [...group.styles, state.style];
+  const isArt = state.kind === "art";
 
   return (
     <aside
       className="gen-panel"
-      aria-label="Edição da camiseta"
-      ref={panelRef}
+      data-closed={!isOpen || undefined}
+      aria-label="Montagem da camiseta"
     >
-      <div className="step-tabs" role="tablist" aria-label="Etapas">
-        {STEPS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            id={`step-${id}`}
-            aria-selected={id === step}
-            aria-controls="step-panel"
-            onClick={() => onStepChange(id)}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="step-tabs glass" role="tablist" aria-label="Menu">
+        {STEPS.map((item) => {
+          const { id, label, icon } = item;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`step-${id}`}
+              className={"isNarrowOnly" in item ? "narrow-tab" : undefined}
+              aria-selected={id === step}
+              title={id === step && isOpen ? "Clique para fechar" : undefined}
+              aria-controls="step-panel"
+              onClick={() => (id === step && isOpen ? onClose() : onStepChange(id))}
+            >
+              <Icon name={icon} />
+              {label}
+            </button>
+          );
+        })}
       </div>
 
       <div
         ref={bodyRef}
-        className="step-body"
+        className="step-body glass dense"
         role="tabpanel"
         id="step-panel"
         aria-labelledby={`step-${step}`}
+        hidden={step === "adjust"}
       >
-        {step === "art" &&
-          (state.kind === "art" ? (
-            <>
-              <Section title="Estilo">
-                <OptionGroup
-                  label="Coleção"
-                  options={COLLECTION}
-                  value={group.label}
-                  onChange={(label) => {
-                    // Ja esta nesta colecao: o estilo escolhido continua.
-                    const next = STYLE_GROUPS.find((item) => item.label === label);
-                    if (next && next !== group) generator.setStyle(next.styles[0]);
-                  }}
-                />
-                {groupStyles.length > 1 && (
-                  <OptionGroup
-                    label={`Estilos de ${group.label}`}
-                    options={groupStyles.map((id) => ({
-                      value: id,
-                      label: STYLES[id].label,
-                    }))}
-                    value={state.style}
-                    onChange={generator.setStyle}
-                  />
-                )}
-              </Section>
-              <Art generator={generator} onMessage={onMessage} />
-            </>
-          ) : (
-            <OtherSideNotice generator={generator} />
-          ))}
-        {step === "text" &&
-          (state.kind === "art" ? (
-            <>
-              <Text generator={generator} />
-              <p className="hint panel-hint">
-                Você também pode clicar em qualquer texto da estampa.
-              </p>
-            </>
-          ) : state.kind === "logo" ? (
-            <Section title="Logo no peito">
-              <TextFields generator={generator} fields={["brand"]} />
-              <p className="hint">
-                O número e as cores acompanham a arte das costas.
-              </p>
-            </Section>
-          ) : (
-            <OtherSideNotice generator={generator} />
-          ))}
         {step === "shirt" && (
-          <ShirtStep
+          <ShirtStep generator={generator} printSize={printSize} />
+        )}
+        {step !== "shirt" && !isArt && <OtherSideNotice generator={generator} />}
+        {step === "models" && isArt && <ModelsStep generator={generator} />}
+        {step === "text" && isArt && (
+          <TextStep generator={generator} onAddLayer={onAddLayer} />
+        )}
+        {step === "figures" && isArt && (
+          <FiguresStep
             generator={generator}
-            warnings={warnings}
-            printSize={printSize}
             onMessage={onMessage}
+            onAddLayer={onAddLayer}
+            onAddImages={onAddImages}
+          />
+        )}
+        {step === "upload" && isArt && (
+          <UploadStep
+            generator={generator}
+            onMessage={onMessage}
+            isLoading={isLoading}
+            onAddImages={onAddImages}
           />
         )}
       </div>
 
-      <div className="panel-footer">
-        <SeedField
-          seed={showMainArt(state).seed}
-          isDisabled={!generator.canGenerate}
-          onCommit={generator.generate}
-        />
+      <div className="panel-footer glass">
         <button
           type="button"
           className="generate-btn"
           title={
             generator.canGenerate
-              ? "Nova seed (G)"
-              : "A arte do zero é montada por você: escolha um estilo para gerar"
+              ? "Outra arte deste estilo (G)"
+              : "A arte do zero é montada por você: escolha um estilo para sortear"
           }
           disabled={!generator.canGenerate}
           onClick={() => generator.generate()}
         >
-          Gerar novo
+          <Icon name="shuffle" />
+          Embaralhar
         </button>
       </div>
     </aside>
   );
 }
 
-function OtherSideNotice({ generator }: { generator: GeneratorController }) {
-  const { state, showSide } = generator;
-  const isFront = state.side === "front";
+function ModelsStep({ generator }: PanelProps) {
+  const { state } = generator;
+  const { Models } = STYLE_PANELS[state.style];
   return (
-    <Section title={state.kind === "logo" ? "Logo no peito" : "Lado vazio"}>
-      <p className="hint">
-        A arte principal está {isFront ? "nas costas" : "na frente"}.
-      </p>
-      <button
-        type="button"
-        className="btn"
-        onClick={() => showSide(isFront ? "back" : "front")}
-      >
-        {isFront ? "Ir para as costas" : "Ir para a frente"}
-      </button>
-    </Section>
+    <>
+      <Section title="Estilo">
+        <StyleMenu value={state.style} onChange={generator.setStyle} />
+      </Section>
+      <div className="panel-section titled-field">
+        <Models generator={generator} />
+      </div>
+      {generator.canGenerate && (
+        <Section title="Número desta arte">
+          <SeedField
+            seed={showMainArt(state).seed}
+            isDisabled={false}
+            onCommit={generator.generate}
+          />
+          <p className="hint">
+            Cada número é uma arte. Anote o seu para voltar a ela depois.
+          </p>
+        </Section>
+      )}
+    </>
   );
 }
 
-function ShirtStep({
+function TextStep({
   generator,
-  warnings,
-  printSize,
-  onMessage,
-}: Pick<
-  EditorPanelProps,
-  "generator" | "warnings" | "printSize" | "onMessage"
->) {
-  const { state, patch } = generator;
-  const isRaglan = state.fit === "raglan";
-  const side = state.side === "front" ? "de frente" : "de costas";
+  onAddLayer,
+}: PanelProps & Pick<EditorPanelProps, "onAddLayer">) {
+  const { style, layers } = generator.state;
+  const hasTitleLettering =
+    layers.some(isTitleLayer) && STYLES[style].titlePart !== undefined;
+  const { Words } = STYLE_PANELS[style];
   return (
     <>
-      <Section title="Camiseta">
-        <OptionGroup
-          label="Modelo"
-          options={FIT_OPTIONS}
-          value={state.fit}
-          onChange={(fit) => patch({ fit })}
-        />
-        {isRaglan ? (
-          <p className="hint">Corpo branco, gola e mangas pretas.</p>
-        ) : (
-          <Swatches
-            items={SHIRT_COLORS.map(({ id, label, hex }) => ({
-              id,
-              label,
-              background: hex,
-            }))}
-            value={getShirtColor(state)}
-            onChange={(id) => patch({ shirtColor: id as ShirtColorId })}
-          />
-        )}
-        {!getMockup(state).hasFit && (
+      <Section title="Novo texto">
+        <button
+          type="button"
+          className="btn add-text"
+          onClick={() => onAddLayer(createTextLayer())}
+        >
+          <Icon name="plus" />
+          Adicionar texto
+        </button>
+      </Section>
+      <Section
+        title="Textos da arte"
+        action={
+          style !== "blank" && (
+            <StylePin generator={generator} style={style} pin="text" name="texto" />
+          )
+        }
+      >
+        {hasTitleLettering && (
           <p className="hint">
-            Ainda não há foto da {state.fit} {side}. A foto mostra o
-            modelo normal.
+            O título está em um letreiro: clique nele na estampa para escrever.
           </p>
         )}
+        <Words generator={generator} />
       </Section>
-      {warnings.length > 0 && (
-        <Section title="Atenção">
-          <Warnings items={warnings} />
-        </Section>
-      )}
-      <Section title="Estampa">
-        <OptionGroup
-          label="Onde estampar"
-          options={PLACEMENT_OPTIONS}
-          value={generator.placement}
-          onChange={generator.setPlacement}
-        />
-        <PrintAreaSection generator={generator} size={printSize} />
-        {state.kind !== "none" && (
-          <MoreOptions>
-            <Slider
-              label="Escala"
-              min={5}
-              max={90}
-              value={state.scale}
-              unit="%"
-              typedRange={[5, 150]}
-              onChange={(scale) => patch({ scale }, "scale")}
-            />
-            <Slider
-              label="Horizontal"
-              min={-200}
-              max={200}
-              value={state.posX}
-              typedRange={[-400, 400]}
-              onChange={(posX) => patch({ posX }, "posX")}
-            />
-            <Slider
-              label="Vertical"
-              min={-200}
-              max={200}
-              value={state.posY}
-              typedRange={[-400, 400]}
-              onChange={(posY) => patch({ posY }, "posY")}
-            />
-            <button
-              type="button"
-              className="btn"
-              onClick={generator.resetPosition}
-            >
-              Posição padrão
-            </button>
-          </MoreOptions>
-        )}
-      </Section>
-      <ExportSection state={state} onMessage={onMessage} />
+      <LetteringSection generator={generator} onAddLayer={onAddLayer} />
     </>
   );
 }

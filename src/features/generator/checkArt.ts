@@ -1,5 +1,6 @@
 import { getFontLabel, isOffStyle } from "./letters/titleFonts";
 import { STYLES } from "./styles";
+import { isTitleLayer } from "./layers/layer";
 import { listColors, type ArtPart } from "./art";
 import { getContrast } from "./customColor";
 import { getShirtColor } from "./mockups";
@@ -38,7 +39,9 @@ export function checkArt(
         ]
       : [];
   if (state.kind !== "art") return overall;
-  const title = getTitle(state, state.style);
+  const title = state.layers.some(isTitleLayer)
+    ? undefined
+    : getTitle(state, state.style);
   if (title && isOffStyle(title.theme, title.font)) {
     overall.push(`A letra “${getFontLabel(title.font)}” foge do estilo desta arte.`);
   }

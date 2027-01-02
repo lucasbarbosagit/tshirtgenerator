@@ -58,13 +58,8 @@
   scrollbar-color: var(--line-strong) transparent;
 }
 
-.panel-hint {
-  padding: 14px;
-}
-
 .panel-footer {
   display: grid;
-  grid-template-columns: 112px 1fr;
   gap: 10px;
   align-items: stretch;
   padding: 12px 14px;
@@ -263,10 +258,6 @@
 
 .link-btn:hover {
   color: #fff;
-}
-
-.link-btn[aria-pressed="true"] {
-  color: var(--accent);
 }
 
 .icon-btn {
@@ -560,12 +551,6 @@
   height: 1px;
 }
 
-.layer-add {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
 .parts-list[data-dragging] {
   cursor: grabbing;
   user-select: none;
@@ -766,8 +751,14 @@
   outline: 1px solid #fff;
 }
 
+.history-action .icon {
+  width: 13px;
+  height: 13px;
+}
+
 .history-open .art-thumb {
   display: block;
+  border-radius: 10px;
   width: 60px;
   height: 72px;
   border: 1px solid var(--line-strong);
@@ -783,10 +774,13 @@
 
 .history-action {
   position: absolute;
-  top: 1px;
-  width: 20px;
-  height: 20px;
+  top: 3px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
   padding: 0;
+  border-radius: 50%;
   border: 0;
   background: rgb(0 0 0 / 75%);
   color: #fff;
@@ -797,11 +791,11 @@
 }
 
 .history-action.favorite {
-  right: 1px;
+  right: 3px;
 }
 
 .history-action.remove {
-  left: 1px;
+  left: 3px;
 }
 
 .history-item:hover .history-action,
@@ -922,19 +916,6 @@
     background: var(--surface);
   }
 
-  .gen-panel {
-    scroll-margin-top: var(--stage-height);
-  }
-
-  /* As camadas vem logo abaixo da camiseta, antes das etapas. */
-  .gen-panel.right {
-    order: 0;
-  }
-
-  .gen-panel:not(.right) {
-    order: 1;
-  }
-
   .step-tabs {
     position: sticky;
     top: var(--stage-height);
@@ -1036,36 +1017,6 @@
 .value-field input:hover,
 .value-field input:focus {
   border-bottom: 1px solid #fff;
-}
-
-/* ─── Edicao de texto sobre a estampa ─── */
-.text-hotspot {
-  position: absolute;
-  padding: 0;
-  border: 1px solid transparent;
-  background: transparent;
-  cursor: text;
-}
-
-.text-hotspot:hover {
-  border-color: var(--accent);
-  background: rgb(255 96 0 / 10%);
-}
-
-.text-popover {
-  max-height: calc(100% - 16px);
-  overflow-y: auto;
-  position: absolute;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 280px;
-  max-width: calc(100% - 16px);
-  padding: 14px;
-  border: 1px solid var(--accent);
-  background: var(--surface);
-  cursor: default;
 }
 
 /* ─── Fotos do bootleg ─── */
@@ -1213,14 +1164,14 @@
 
 /* ─── Camiseta em 3D ─── */
 .canvas-panel[hidden],
-.zoom-controls[hidden] {
+.toolbar .bar[hidden],
+.step-body[hidden] {
   display: none;
 }
 
 .shirt-3d {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 50% 38%, #efedea, #cfccc6 78%);
 }
 
 .shirt-3d-canvas {
@@ -1244,7 +1195,10 @@
   left: 50%;
   margin: 0;
   font-size: 14px;
-  color: #6a6763;
+  padding: 10px 16px;
+  border-radius: 20px;
+  background: rgb(14 14 18 / 72%);
+  color: #fff;
   transform: translate(-50%, -50%);
 }
 
@@ -1256,15 +1210,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
-  color: #45423e;
+  font-size: 15px;
+  font-weight: 600;
+  color: #0b0b0b;
   pointer-events: none;
 }
 
-.shirt-3d-bar .btn {
-  border-color: #1b1b1b;
-  background: #1b1b1b;
-  color: #fff;
+.generator-shell :is(.shirt-3d-bar, .look-bar) .btn {
+  min-height: 44px;
+  padding-inline: 18px;
+  border-radius: 22px;
+  background: rgb(14 14 18 / 84%);
+  font-size: 15px;
+  font-weight: 650;
   pointer-events: auto;
 }
 
@@ -1295,8 +1253,4 @@
 
 .toolbar > .primary {
   margin-left: 8px;
-}
-
-.zoom-controls[hidden] + .primary {
-  margin-left: auto;
 }

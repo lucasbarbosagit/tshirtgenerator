@@ -1,32 +1,43 @@
 import { listColors, type ArtPart } from "../art";
 import { Section, Slider } from "../controls";
+import { Icon, type IconName } from "../Icon";
 import { ART_WIDTH } from "../renderArt";
+import { STYLE_PANELS } from "../stylePanels";
 import { TextFields } from "../TextFields";
 import { type GeneratorController } from "../useGeneratorState";
 import { LayerSettings } from "./LayerSettings";
+import { listRows, moveRow } from "./order";
 
 /** Desenhos em muitos tons mostram so as cores principais. */
 const MAX_COLORS = 8;
 
 interface PartSettingsProps {
   generator: GeneratorController;
+  /** Todas as pecas, de tras para frente. */
+  parts: ArtPart[];
   part: ArtPart;
-  isFresh: boolean;
+  /** Abre com o cursor no texto. */
+  hasFocus: boolean;
   onSelectPart: (part: string | null) => void;
   onRemovePart: (part: string) => void;
+  /** Abre o acervo para por outra figura no lugar. */
+  onSwapFigure: () => void;
   onMessage: (message: string) => void;
 }
 
 /** Ajustes da peca escolhida, do estilo ou criada pela pessoa. */
 export function PartSettings({
   generator,
+  parts,
   part,
-  isFresh,
+  hasFocus,
   onSelectPart,
   onRemovePart,
+  onSwapFigure,
   onMessage,
 }: PartSettingsProps) {
   const { state, getEdit, editPart } = generator;
+  const { Part, figureParts } = STYLE_PANELS[state.style];
   const edit = getEdit(part.id);
   const layer = state.layers.find(({ id }) => id === part.id);
   const colors = layer ? [] : listColors(part.markup).slice(0, MAX_COLORS);
@@ -36,18 +47,90 @@ export function PartSettings({
     (edit.scale ?? 1) !== 1 ||
     (edit.rotate ?? 0) !== 0 ||
     Object.keys(edit.colors ?? {}).length > 0;
+  const rows = listRows(generator, parts);
+  const row = rows.findIndex(({ id }) => id === part.id);
+
+  const action = (
+    icon: IconName,
+    label: string,
+    onClick: () => void,
+    isDisabled = false,
+  ) => (
+    <button
+      type="button"
+      className="btn"
+      aria-label={label}
+      title={label}
+      disabled={isDisabled}
+      onClick={onClick}
+    >
+      <Icon name={icon} />
+    </button>
+  );
 
   return (
-    <Section title={part.label}>
+    <Section
+      title={part.label}
+      action={
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Soltar a peça"
+          title="Voltar à estampa inteira (Esc)"
+          onClick={() => onSelectPart(null)}
+        >
+          <Icon name="close" />
+        </button>
+      }
+    >
+      <div className="part-actions" role="group" aria-label="Ações da peça">
+        {action("up", "Trazer para frente", () => moveRow(generator, parts, row, row - 1), row <= 0)}
+        {action(
+          "down",
+          "Mandar para trás",
+          () => moveRow(generator, parts, row, row + 1),
+          row === rows.length - 1,
+        )}
+        {!part.isBackdrop &&
+          action("center", "Centralizar", () =>
+            editPart(part.id, { x: ART_WIDTH / 2 - (part.x + part.w / 2) }),
+          )}
+        {layer
+          ? action("copy", "Duplicar", () =>
+              onSelectPart(generator.duplicateLayer(layer.id)),
+            )
+          : action(
+              "undo",
+              "Restaurar peça",
+              () => generator.resetPart(part.id),
+              !isEdited,
+            )}
+        {action("trash", "Remover (Delete)", () => onRemovePart(part.id))}
+      </div>
+      {figureParts?.test(part.id) && (
+        <button type="button" className="btn swap-btn" onClick={onSwapFigure}>
+          <Icon name="swap" />
+          Trocar figura
+        </button>
+      )}
       {layer ? (
         <LayerSettings
           generator={generator}
           layer={layer}
-          isFresh={isFresh}
+          hasFocus={hasFocus}
           onMessage={onMessage}
         />
       ) : (
-        part.fields && <TextFields generator={generator} fields={part.fields} />
+        part.fields && (
+          <TextFields
+            generator={generator}
+            fields={part.fields}
+            autoFocus={hasFocus}
+          />
+        )
+      )}
+      {Part && !layer && (
+        <Part generator={generator} partId={part.id} onMessage={onMessage} />
       )}
       {colors.length > 0 && (
         <div className="field" role="group" aria-label="Cores da peça">
@@ -107,45 +190,6 @@ export function PartSettings({
           />
         </>
       )}
-      <div className="button-row">
-        {!part.isBackdrop && (
-          <button
-            type="button"
-            className="btn"
-            onClick={() =>
-              editPart(part.id, { x: ART_WIDTH / 2 - (part.x + part.w / 2) })
-            }
-          >
-            Centralizar
-          </button>
-        )}
-        {layer ? (
-            <button
-              type="button"
-              className="btn"
-              onClick={() => onSelectPart(generator.duplicateLayer(layer.id))}
-            >
-              Duplicar
-            </button>
-        ) : (
-          <button
-            type="button"
-            className="btn"
-            disabled={!isEdited}
-            onClick={() => generator.resetPart(part.id)}
-          >
-            Restaurar peça
-          </button>
-        )}
-      </div>
-      <button
-        type="button"
-        className="btn"
-        title="Remover (Delete)"
-        onClick={() => onRemovePart(part.id)}
-      >
-        Remover
-      </button>
     </Section>
   );
 }

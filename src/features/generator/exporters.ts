@@ -45,6 +45,24 @@ async function inlineImages(markup: string) {
   );
 }
 
+/** Arte que funciona fora da pagina, com imagens e fontes dentro dela. */
+export async function embedArt(markup: string) {
+  const art = await inlineImages(markup);
+  let fontCss = "";
+  // Os outros estilos usam contornos: nao dependem de fonte nenhuma.
+  const needsFonts = art.includes("<text");
+  try {
+    if (needsFonts) fontCss = await buildEmbeddedFontCss(art);
+  } catch (error) {
+    console.warn("Arte sem fontes embutidas", error);
+  }
+  return {
+    art,
+    style: fontCss ? `<style>${fontCss}</style>` : "",
+    fontsEmbedded: !needsFonts || fontCss !== "",
+  };
+}
+
 async function makeSvgDocument(
   state: GeneratorState,
   { transparent }: ExportOptions,
@@ -56,7 +74,7 @@ async function makeSvgDocument(
     ...assets,
     background: !transparent,
   });
-  const art = await inlineImages(markup);
+  const { art, style, fontsEmbedded } = await embedArt(markup);
   const unit = (width ?? ART_WIDTH) / ART_WIDTH;
   const pixels = {
     width: Math.round(frame.w * unit),
@@ -66,18 +84,9 @@ async function makeSvgDocument(
     ? ` width="${pixels.width}" height="${pixels.height}"`
     : "";
 
-  let fontCss = "";
-  // Os outros estilos usam contornos: nao dependem de fonte nenhuma.
-  const needsFonts = art.includes("<text");
-  try {
-    if (needsFonts) fontCss = await buildEmbeddedFontCss(art);
-  } catch (error) {
-    console.warn("Exportando sem fontes embutidas", error);
-  }
-  const style = fontCss ? `<style>${fontCss}</style>` : "";
   return {
     svg: `<svg viewBox="${frame.x} ${frame.y} ${frame.w} ${frame.h}"${size} xmlns="http://www.w3.org/2000/svg">${style}${art}</svg>`,
-    fontsEmbedded: !needsFonts || fontCss !== "",
+    fontsEmbedded,
     frame,
     pixels,
   };

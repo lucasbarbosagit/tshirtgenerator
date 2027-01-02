@@ -1,24 +1,31 @@
 import { useSyncExternalStore } from "react";
 
-export type View = "home" | "editor";
+export type View = "home" | "gallery" | "editor";
 
-const EDITOR_HASH = "#editor";
+const HASHES: Record<View, string> = {
+  home: "#inicio",
+  gallery: "#galeria",
+  editor: "#editor",
+};
 
 function subscribe(listener: () => void) {
   window.addEventListener("hashchange", listener);
   return () => window.removeEventListener("hashchange", listener);
 }
 
-const getView = (): View =>
-  window.location.hash === EDITOR_HASH ? "editor" : "home";
+function getView(): View {
+  const { hash } = window.location;
+  if (hash === HASHES.editor) return "editor";
+  return hash === HASHES.gallery ? "gallery" : "home";
+}
 
 /** A tela fica no endereco: voltar e recarregar funcionam como esperado. */
 export function useHashView() {
   const view = useSyncExternalStore(subscribe, getView);
   return {
     view,
-    openEditor: () => {
-      window.location.hash = EDITOR_HASH;
+    open: (next: View) => {
+      window.location.hash = HASHES[next];
     },
   };
 }

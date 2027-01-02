@@ -1,16 +1,26 @@
 import { useState } from "react";
 import "./App.css";
 import { GeneratorWorkspace } from "./features/generator/GeneratorWorkspace";
+import { GalleryPage } from "./features/generator/home/GalleryPage";
 import { HomePage } from "./features/generator/home/HomePage";
-import { EMPTY_SESSION } from "./features/generator/home/session";
+import { Icon } from "./features/generator/Icon";
+import { createSession } from "./features/generator/home/session";
+import { createInitialState, randomSeed } from "./features/generator/presets";
 import { useGeneratorState } from "./features/generator/useGeneratorState";
 import { useHashView } from "./useHashView";
 
 function App() {
-  const { view, openEditor } = useHashView();
+  const { view, open } = useHashView();
   const generator = useGeneratorState();
-  // Fica aqui para as opcoes continuarem la quando a pessoa volta do editor.
-  const [session, setSession] = useState(EMPTY_SESSION);
+  // Fica aqui para a home continuar igual quando a pessoa volta do editor.
+  const [session, setSession] = useState(createSession);
+
+  const openEditor = () => open("editor");
+
+  const startBlank = () => {
+    generator.openDesign({ ...createInitialState(randomSeed()), style: "blank" });
+    openEditor();
+  };
 
   return (
     <main className="app-shell">
@@ -20,27 +30,46 @@ function App() {
           href="#inicio"
           aria-label="Estampaí, página inicial"
           onClick={() => {
-            if (view === "home") setSession(EMPTY_SESSION);
+            if (view === "home") setSession(createSession());
           }}
         >
           Estampa<em>í</em>
         </a>
-        <span className="hd-tag">Gerador de estampas</span>
-        {view === "editor" && (
-          <a className="hd-link" href="#inicio">
-            {session.brief ? "Voltar às opções" : "Nova camiseta"}
-          </a>
+        {view === "home" && (
+          <>
+            <h1>Crie a estampa da sua camiseta</h1>
+            <p className="steps">Escolha um estilo, embaralhe, edite e baixe.</p>
+          </>
         )}
+        <nav className="hd-nav" aria-label="Telas">
+          <a href="#inicio" aria-current={view === "home" ? "page" : undefined}>
+            <Icon name="sparkle" />
+            Criar
+          </a>
+          <a href="#galeria" aria-current={view === "gallery" ? "page" : undefined}>
+            <Icon name="all" />
+            Galeria
+          </a>
+        </nav>
       </header>
-      {view === "editor" ? (
-        <GeneratorWorkspace generator={generator} />
-      ) : (
-        <HomePage
-          key={session.prompt}
+      {view === "editor" && <GeneratorWorkspace generator={generator} />}
+      {view === "gallery" && (
+        <GalleryPage
           generator={generator}
           session={session}
           onSessionChange={setSession}
           onOpenEditor={openEditor}
+        />
+      )}
+      {view === "home" && (
+        <HomePage
+          key={session.id}
+          generator={generator}
+          session={session}
+          onSessionChange={setSession}
+          onOpenEditor={openEditor}
+          onOpenGallery={() => open("gallery")}
+          onStartBlank={startBlank}
         />
       )}
     </main>

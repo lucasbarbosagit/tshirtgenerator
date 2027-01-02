@@ -1,23 +1,29 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { checkArt } from "./checkArt";
 import { useArtAssets } from "./assets";
-import { type ArtPart } from "./art";
-import { TextHotspots, TextPopover } from "./TextEditing";
 import { EditHandles } from "./EditHandles";
 import { EditorPanel } from "./EditorPanel";
+import { ExportSection } from "./ExportSection";
 import { HistoryStrip } from "./HistoryStrip";
+import { Icon, type IconName } from "./Icon";
+import { type Layer } from "./layers/layer";
 import { LayersPanel } from "./layers/LayersPanel";
 import { useAddImage } from "./layers/useAddImage";
 import { LookView } from "./looks/LookView";
-import { getMockup } from "./mockups";
+import { ShirtView } from "./looks/ShirtView";
+import { Section } from "./controls";
+import { Warnings } from "./panelParts";
+import { getMockup, HUNG, PHOTO as FRAME } from "./mockups";
 import { ART_LIMIT } from "./partBox";
 import { formatCm, getPrintSize, getSheetWidth, type PrintSize } from "./printSize";
 import { ART_WIDTH, getArtName, renderArt } from "./renderArt";
+import { LOGO_HEIGHT } from "./logo";
 import { type PrintArea } from "./types";
 import { type GeneratorController } from "./useGeneratorState";
 import { type StepId } from "./steps";
 import { useZoomPan } from "./useZoomPan";
 import "./generator.css";
+import "./editor.css";
 
 function isTextField(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
@@ -32,13 +38,24 @@ function isTextField(target: EventTarget | null) {
 // O 3D pesa: so carrega quando alguem abre.
 const Shirt3D = lazy(() => import("./shirt3d/Shirt3D"));
 
-/** So a foto de estudio aceita edicao; look e 3D sao para ver. */
-type View = "studio" | "look" | "3d";
+/** As medidas de `posX` e `posY` valem para a foto com esta altura. */
+const PHOTO = { width: 578, height: 657.8 };
 
-const VIEWS: { id: View; label: string }[] = [
-  { id: "studio", label: "Foto" },
-  { id: "look", label: "Look" },
-  { id: "3d", label: "3D" },
+/** Abaixo disso os paineis ficam embaixo da camiseta, e nao ao lado. */
+const isWide = () => window.matchMedia("(min-width: 901px)").matches;
+
+/** Larguras de editor.css, com a folga: a camiseta fica no vao entre elas. */
+const LEFT_RAIL = 116;
+const LEFT_PANEL = 436;
+const RIGHT_PANEL = 316;
+
+/** A arte pronta, fora do editor. */
+type Mockup = "shirt" | "look" | "3d";
+
+const MOCKUPS: { id: Mockup; label: string; icon: IconName }[] = [
+  { id: "shirt", label: "Camiseta", icon: "shirt" },
+  { id: "look", label: "Look", icon: "person" },
+  { id: "3d", label: "3D", icon: "cube" },
 ];
 
 /** Contorno do limite da estamparia, em volta do que leva tinta. */
@@ -76,38 +93,80 @@ interface GeneratorWorkspaceProps {
   generator: GeneratorController;
 }
 
+/** Onde a camiseta inteira cabe, em fracoes do quadro. */
+const SHIRT_BOX = { centerY: 0.5, width: 0.94, height: 0.93 };
+
+/** A foto dentro do quadro em que as medidas da estampa valem. */
+const SHIRT_STYLE = {
+  top: `${(HUNG.y / FRAME.height) * 100}%`,
+  height: `${(HUNG.height / FRAME.height) * 100}%`,
+};
+
 export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
   const { state, isFavorite, undo, redo } = generator;
+  const shirt = getMockup(state);
+  const artWidth = (state.scale * shirt.size) / 100;
+  const artHeight =
+    (artWidth * PHOTO.width * (state.kind === "logo" ? LOGO_HEIGHT : 480)) /
+    ART_WIDTH /
+    PHOTO.height;
+  const [step, setStep] = useState<StepId>("models");
+  /** No computador o painel da etapa fecha, para sobrar camiseta. */
+  const [isPanelOpen, setIsPanelOpen] = useState(true);
+  /** Baixar toma o lugar dos ajustes, na direita. */
+  const [isExporting, setIsExporting] = useState(false);
+  const openStep = (next: StepId) => {
+    setStep(next);
+    setIsPanelOpen(true);
+    if (!isWide()) setIsExporting(false);
+  };
+  const openExport = () => {
+    setMockup(null);
+    setSelection([]);
+    setIsExporting(true);
+    if (!isWide()) setStep("adjust");
+  };
+  /** null: editando. */
+  const [mockup, setMockup] = useState<Mockup | null>(null);
+  const isArt = state.kind === "art";
   const { canvasRef, view, isPanning, zoomIn, zoomOut, resetZoom, panHandlers } =
-    useZoomPan();
-  const [wantsEditing, setWantsEditing] = useState(false);
+    useZoomPan({
+      // No celular a tela e pequena: abre mais perto, na estampa.
+      ...(isWide()
+        ? SHIRT_BOX
+        : {
+            centerY: shirt.top / 100 + state.posY / PHOTO.height + artHeight / 2,
+            width: artWidth,
+            height: artHeight,
+          }),
+      bars: isWide() ? 72 : 32,
+      left: !isWide() ? 0 : isPanelOpen ? LEFT_PANEL : LEFT_RAIL,
+      right: isWide() ? RIGHT_PANEL : 0,
+    });
   const [selection, setSelection] = useState<string[]>([]);
   /** Cada clique soma uma camada: no celular nao ha Shift. */
   const [isPicking, setIsPicking] = useState(false);
-  const selectPart = (id: string | null, isAdding = false) =>
+  const [focus, setFocus] = useState<{ id: string; at: number } | null>(null);
+  const selectPart = (id: string | null, isAdding = false) => {
     setSelection((prev) => {
       if (id === null) return [];
       if (!isAdding) return [id];
       return prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id];
     });
+    if (id !== focus?.id) setFocus(null);
+    if (id === null) return;
+    setIsExporting(false);
+    // No celular os ajustes sao uma aba: tocar na peca leva ate eles.
+    if (!isWide()) setStep("adjust");
+  };
+  /** Abre a peca com o cursor no texto dela. */
+  const writePart = (id: string, at = Date.now()) => {
+    selectPart(id);
+    setFocus({ id, at });
+  };
   const [message, setMessage] = useState("");
-  const [step, setStep] = useState<StepId>("art");
   /** No celular o historico abre por cima da camiseta. */
   const [showsHistory, setShowsHistory] = useState(false);
-  const mockup = getMockup(state);
-  const [preview, setPreview] = useState<View>("studio");
-  const isStudio = preview === "studio";
-  // Do zero nao tem outro modo: o painel de camadas fica sempre aberto.
-  const isBlank = state.style === "blank";
-  const isEditing =
-    state.kind === "art" && isStudio && (wantsEditing || isBlank);
-  const isLayer = (id: string) => state.layers.some((layer) => layer.id === id);
-  const [textEdit, setTextEdit] = useState<{
-    partId: string;
-    left: number;
-    top: number;
-  } | null>(null);
-
   const assets = useArtAssets(state, "preview");
   const art = useMemo(
     () => renderArt(state, { ...assets, background: false }),
@@ -127,35 +186,23 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
     return () => window.clearTimeout(timer);
   }, [message]);
 
-  // As pecas so podem ser arrastadas na vista plana.
-  const toggleEditing = () => {
-    if (!isEditing) setPreview("studio");
-    setWantsEditing(!isEditing);
-  };
-  const openPreview = (next: View) => {
-    if (next !== "studio") {
-      setWantsEditing(false);
-      setTextEdit(null);
-    }
-    setPreview(next);
-  };
-
   const { isLoading, addImages } = useAddImage(
     generator,
-    (id) => {
-      setPreview("studio");
-      setWantsEditing(true);
-      setSelection([id]);
-    },
+    (id) => selectPart(id),
     setMessage,
   );
+  const addLayer = (layer: Layer) => {
+    generator.addLayer(layer);
+    if (layer.kind === "text" || layer.kind === "lettering") writePart(layer.id);
+    else selectPart(layer.id);
+  };
 
   const removePart = (id: string) => {
     generator.removeParts([id]);
     setSelection((prev) => prev.filter((item) => item !== id));
   };
   const removeSelected = () => {
-    if (!isEditing) return;
+    if (mockup) return;
     // So o que existe nesta arte: trocar de composicao muda as pecas.
     const chosen = art.parts.filter(
       ({ id }) => selection.includes(id) && !generator.getEdit(id).isRemoved,
@@ -168,7 +215,6 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
     const shortcuts: Record<string, () => void> = {
       g: () => generator.generate(),
       r: generator.resetVisualState,
-      e: () => toggleEditing(),
       v: () => generator.showSide(state.side === "front" ? "back" : "front"),
       f: () => generator.toggleFavorite(state.designId),
       "+": zoomIn,
@@ -177,7 +223,11 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
       "0": resetZoom,
       delete: removeSelected,
       backspace: removeSelected,
-      escape: () => setWantsEditing(false),
+      escape: () => {
+        if (mockup) setMockup(null);
+        else if (isExporting) setIsExporting(false);
+        else selectPart(null);
+      },
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -206,42 +256,6 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
-  const editedPart = textEdit
-    ? art.parts.find((part) => part.id === textEdit.partId)
-    : undefined;
-
-  const openTextEditor = (part: ArtPart, anchor: HTMLElement) => {
-    if (isLayer(part.id)) {
-      setSelection([part.id]);
-      setWantsEditing(true);
-      // O campo so existe depois que o painel abre.
-      window.setTimeout(() => document.getElementById("layer-text")?.focus());
-      return;
-    }
-    if (!part.fields) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const area = canvas.getBoundingClientRect();
-    const box = anchor.getBoundingClientRect();
-    const width = 280;
-    const height = part.fields.reduce(
-      (sum, field) => sum + (field.startsWith("icons") ? 290 : 60),
-      80,
-    );
-    const clamp = (value: number, max: number) =>
-      Math.max(8, Math.min(max, value));
-    // Ao lado da peca quando ha espaco, para nao esconder o que muda.
-    const right = box.right - area.left + 12;
-    setTextEdit({
-      partId: part.id,
-      left:
-        right + width < area.width
-          ? right
-          : clamp(box.left - area.left - width - 12, area.width - width - 8),
-      top: clamp(box.top - area.top, area.height - height - 8),
-    });
-  };
-
   const isFront = state.side === "front";
 
   const cmPerUnit = getSheetWidth(state.scale) / ART_WIDTH;
@@ -251,175 +265,201 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
   })}`;
 
   const artPlacement = {
-    top: `${mockup.top}%`,
-    width: `${state.scale * mockup.size}%`,
-    transform: `translate(calc(-50% + ${state.posX}px), ${state.posY}px)`,
+    top: `${shirt.top + (state.posY / PHOTO.height) * 100}%`,
+    left: `${50 + (state.posX / PHOTO.width) * 100}%`,
+    width: `${artWidth * 100}%`,
+    transform: "translateX(-50%)",
   };
 
   return (
-    <div className="generator-shell">
-      <EditorPanel
+    <div className="generator-shell" data-mockup={mockup ?? undefined}>
+      {!mockup && <EditorPanel
         generator={generator}
         step={step}
-        onStepChange={setStep}
-        warnings={warnings}
+        onStepChange={openStep}
+        isOpen={isPanelOpen}
+        onClose={() => setIsPanelOpen(false)}
         printSize={printSize}
+        isLoading={isLoading}
         onMessage={setMessage}
-      />
+        onAddLayer={addLayer}
+        onAddImages={addImages}
+      />}
 
       <div className="workspace">
         <div className="toolbar" role="toolbar" aria-label="Ferramentas">
-          <button
-            type="button"
-            className="btn"
-            disabled={!generator.canUndo}
-            title="Desfazer (Ctrl+Z)"
-            aria-label="Desfazer"
-            onClick={undo}
-          >
-            ↶<span className="wide-only"> Desfazer</span>
-          </button>
-          <button
-            type="button"
-            className="btn"
-            disabled={!generator.canRedo}
-            title="Refazer (Ctrl+Shift+Z)"
-            aria-label="Refazer"
-            onClick={redo}
-          >
-            ↷<span className="wide-only"> Refazer</span>
-          </button>
-          <button
-            type="button"
-            className="btn"
-            aria-pressed={isEditing}
-            title="Camadas: mover, trocar e adicionar peças (E)"
-            disabled={isBlank}
-            onClick={toggleEditing}
-          >
-            ✎ Editar arte
-          </button>
-          <div className="side-switch" role="group" aria-label="Lado da camiseta">
+          <div className="bar bar-bottom glass" hidden={mockup !== null}>
             <button
               type="button"
               className="btn"
-              aria-pressed={isFront}
-              title="Trocar de lado (V)"
-              onClick={() => generator.showSide("front")}
+              disabled={!generator.canUndo}
+              title="Desfazer (Ctrl+Z)"
+              aria-label="Desfazer"
+              onClick={undo}
             >
-              Frente
+              <Icon name="undo" />
             </button>
             <button
               type="button"
               className="btn"
-              aria-pressed={!isFront}
-              title="Trocar de lado (V)"
-              onClick={() => generator.showSide("back")}
+              disabled={!generator.canRedo}
+              title="Refazer (Ctrl+Shift+Z)"
+              aria-label="Refazer"
+              onClick={redo}
             >
-              Costas
+              <Icon name="redo" />
             </button>
-          </div>
-          <button
-            type="button"
-            className="btn favorite-btn"
-            aria-pressed={isFavorite}
-            title="Favoritar (F)"
-            onClick={() => generator.toggleFavorite(state.designId)}
-          >
-            {isFavorite ? "★ Favorita" : "☆ Favoritar"}
-          </button>
-          <div className="side-switch" role="group" aria-label="Visualização">
-            {VIEWS.map(({ id, label }) => (
+            <div className="zoom-controls">
               <button
-                key={id}
                 type="button"
                 className="btn"
-                aria-pressed={preview === id}
-                onClick={() => openPreview(id)}
+                aria-label="Diminuir zoom"
+                title="Diminuir zoom (-)"
+                onClick={zoomOut}
               >
-                {label}
+                <Icon name="minus" />
               </button>
-            ))}
+              <button
+                type="button"
+                className="btn zoom-value"
+                title="Centralizar (0)"
+                onClick={resetZoom}
+              >
+                {Math.round(view.zoom * 100)}%
+              </button>
+              <button
+                type="button"
+                className="btn"
+                aria-label="Aumentar zoom"
+                title="Aumentar zoom (+)"
+                onClick={zoomIn}
+              >
+                <Icon name="plus" />
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            className="btn narrow-only"
-            aria-pressed={showsHistory}
-            onClick={() => setShowsHistory(!showsHistory)}
-          >
-            Histórico
-          </button>
-          <div className="zoom-controls" hidden={!isStudio}>
-            <button
-              type="button"
-              className="btn"
-              aria-label="Diminuir zoom"
-              title="Diminuir zoom (-)"
-              onClick={zoomOut}
-            >
-              −
-            </button>
-            <button
-              type="button"
-              className="btn zoom-value"
-              title="Voltar a 100% (0)"
-              onClick={resetZoom}
-            >
-              {Math.round(view.zoom * 100)}%
-            </button>
-            <button
-              type="button"
-              className="btn"
-              aria-label="Aumentar zoom"
-              title="Aumentar zoom (+)"
-              onClick={zoomIn}
-            >
-              +
-            </button>
+          <div className="bar bar-top">
+            {mockup && (
+              <div className="side-switch glass" role="group" aria-label="Mockup">
+                {MOCKUPS.map(({ id, label, icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className="btn"
+                    aria-pressed={mockup === id}
+                    onClick={() => setMockup(id)}
+                  >
+                    <Icon name={icon} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="side-switch glass" role="group" aria-label="Lado da camiseta">
+              <button
+                type="button"
+                className="btn"
+                aria-pressed={isFront}
+                title="Trocar de lado (V)"
+                onClick={() => generator.showSide("front")}
+              >
+                Frente
+              </button>
+              <button
+                type="button"
+                className="btn"
+                aria-pressed={!isFront}
+                title="Trocar de lado (V)"
+                onClick={() => generator.showSide("back")}
+              >
+                Costas
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            className="btn primary"
-            onClick={() => setStep("shirt")}
-          >
-            Baixar
+          {mockup ? (
+            <div className="bar bar-back glass">
+              <button type="button" className="btn" onClick={() => setMockup(null)}>
+                <Icon name="back" />
+                Voltar<span className="wide-text"> a editar</span>
+              </button>
+            </div>
+          ) : (
+            <div className="bar bar-end glass">
+              <button
+                type="button"
+                className="btn"
+                title="Artes anteriores e favoritas"
+                aria-label="Histórico"
+                aria-pressed={showsHistory}
+                onClick={() => setShowsHistory(!showsHistory)}
+              >
+                <Icon name="history" />
+              </button>
+              <button
+                type="button"
+                className="btn favorite-btn"
+                aria-pressed={isFavorite}
+                aria-label="Favoritar"
+                title={isFavorite ? "Tirar dos favoritos (F)" : "Favoritar (F)"}
+                onClick={() => generator.toggleFavorite(state.designId)}
+              >
+                <Icon name="star" isFilled={isFavorite} />
+              </button>
+              <button
+                type="button"
+                className="btn mockup-btn"
+                onClick={() => {
+                  setShowsHistory(false);
+                  setMockup("shirt");
+                }}
+              >
+                <Icon name="eye" />
+                Ver no mockup
+              </button>
+            </div>
+          )}
+          <button type="button" className="btn primary" onClick={openExport}>
+            <Icon name="download" />
+            {mockup ? "Baixar arte" : "Baixar"}
           </button>
         </div>
 
-        {preview === "look" && (
+        {mockup && (
           <div className="canvas-panel">
-            <LookView state={state} onMessage={setMessage} />
-            <p className="toast" role="status">
-              {message}
-            </p>
-          </div>
-        )}
-        {preview === "3d" && (
-          <div className="canvas-panel">
-            <Suspense
-              fallback={<p className="shirt-3d-status">Abrindo o 3D...</p>}
-            >
-              <Shirt3D
-                state={state}
-                onMessage={setMessage}
-                onFail={() => {
-                  setPreview("studio");
-                  setMessage("Este navegador não conseguiu abrir o 3D");
-                }}
-              />
-            </Suspense>
-            <p className="toast" role="status">
-              {message}
-            </p>
+            {mockup === "shirt" && <ShirtView state={state} onMessage={setMessage} />}
+            {mockup === "look" && <LookView state={state} onMessage={setMessage} />}
+            {mockup === "3d" && (
+              <Suspense
+                fallback={<p className="shirt-3d-status">Abrindo o 3D...</p>}
+              >
+                <Shirt3D
+                  state={state}
+                  onMessage={setMessage}
+                  onFail={() => {
+                    setMockup("shirt");
+                    setMessage("Este navegador não conseguiu abrir o 3D");
+                  }}
+                />
+              </Suspense>
+            )}
           </div>
         )}
         <div
-          hidden={!isStudio}
+          hidden={mockup !== null}
           className="canvas-panel"
           ref={canvasRef}
-          data-pannable={view.zoom > 1 || undefined}
+          data-pannable
           data-panning={isPanning || undefined}
           {...panHandlers}
+          onPointerDown={(event) => {
+            // As pecas seguram o clique; o que chega aqui foi fora delas.
+            const { target } = event;
+            if (target instanceof Element && target.closest("button, input")) {
+              return;
+            }
+            setSelection([]);
+            panHandlers.onPointerDown(event);
+          }}
           onDragOver={(event) => {
             if (event.dataTransfer.types.includes("Files")) event.preventDefault();
           }}
@@ -427,7 +467,7 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
             const files = [...event.dataTransfer.files];
             if (files.length === 0) return;
             event.preventDefault();
-            if (state.kind === "art") void addImages(files);
+            if (isArt) void addImages(files);
             else setMessage("Vá para o lado da arte para soltar a imagem");
           }}
         >
@@ -438,15 +478,13 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
             }}
           >
             <img
-              src={mockup.src}
+              src={shirt.flat}
               className="shirt-img"
+              style={SHIRT_STYLE}
               alt=""
               draggable={false}
             />
-            <div
-              className="art-overlay"
-              style={{ ...artPlacement, mixBlendMode: mockup.blend }}
-            >
+            <div className="art-overlay" style={artPlacement}>
               <svg
                 viewBox={`${art.frame.x} ${art.frame.y} ${art.frame.w} ${art.frame.h}`}
                 style={{
@@ -461,7 +499,7 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
                 dangerouslySetInnerHTML={artHtml}
               />
             </div>
-            {state.printArea && printSize && (isEditing || step === "shirt") && (
+            {state.printArea && printSize && (
               <div className="art-overlay" style={artPlacement}>
                 <PrintAreaFrame
                   size={printSize}
@@ -470,18 +508,7 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
                 />
               </div>
             )}
-            {!isEditing && (
-              <div className="handles-overlay" style={artPlacement}>
-                <TextHotspots
-                  parts={art.parts}
-                  artHeight={art.height}
-                  getEdit={generator.getEdit}
-                  isLayer={isLayer}
-                  onEditText={openTextEditor}
-                />
-              </div>
-            )}
-            {isEditing && (
+            {isArt && (
               <div className="handles-overlay" style={artPlacement}>
                 <EditHandles
                   generator={generator}
@@ -490,48 +517,62 @@ export function GeneratorWorkspace({ generator }: GeneratorWorkspaceProps) {
                   selection={selection}
                   onSelectPart={selectPart}
                   isPicking={isPicking}
-                  limitLabel={state.printArea ? null : limitLabel}
-                  onEditText={openTextEditor}
+                  limitLabel={
+                    state.printArea || selection.length === 0 ? null : limitLabel
+                  }
+                  onEditText={writePart}
                 />
               </div>
             )}
           </div>
-          {textEdit && editedPart?.fields && (
-            <TextPopover
-              key={editedPart.id}
-              generator={generator}
-              part={editedPart}
-              fields={editedPart.fields}
-              left={textEdit.left}
-              top={textEdit.top}
-              onClose={() => setTextEdit(null)}
-            />
-          )}
-          <p className="toast" role="status">
-            {message}
-          </p>
         </div>
 
-        <HistoryStrip generator={generator} isOpen={showsHistory} />
+        <HistoryStrip generator={generator} isOpen={showsHistory && !mockup} />
+        <p className="toast" role="status">
+          {message}
+        </p>
       </div>
 
-      {isEditing && (
-        <aside className="gen-panel right" aria-label="Camadas da arte">
-          <LayersPanel
-            generator={generator}
-            parts={art.parts}
-            selection={selection}
-            onSelectPart={(id, isAdding) => selectPart(id, isAdding || (isPicking && id !== null))}
-            onRemovePart={removePart}
-            onRemoveSelected={removeSelected}
-            isPicking={isPicking}
-            onPickingChange={setIsPicking}
-            printSize={printSize}
-            warnings={warnings}
-            isLoading={isLoading}
-            onAddImages={(files) => void addImages(files)}
-            onMessage={setMessage}
-          />
+      {!mockup && (
+        <aside
+          className="gen-panel right glass dense"
+          aria-label={isExporting ? "Baixar" : "Ajustes"}
+          data-active={step === "adjust" || undefined}
+        >
+          {isExporting ? (
+            <>
+              {warnings.length > 0 && (
+                <Section title="Atenção">
+                  <Warnings items={warnings} />
+                </Section>
+              )}
+              <ExportSection
+                state={state}
+                onMessage={setMessage}
+                onClose={() => setIsExporting(false)}
+              />
+            </>
+          ) : (
+            <LayersPanel
+              generator={generator}
+              parts={art.parts}
+              selection={selection}
+              onSelectPart={(id, isAdding) =>
+                selectPart(id, isAdding || (isPicking && id !== null))
+              }
+              onRemovePart={removePart}
+              onRemoveSelected={removeSelected}
+              focus={focus}
+              isPicking={isPicking}
+              onPickingChange={setIsPicking}
+              printSize={printSize}
+              warnings={warnings}
+              onSwapFigure={() =>
+                openStep(state.style === "bootleg" ? "upload" : "figures")
+              }
+              onMessage={setMessage}
+            />
+          )}
         </aside>
       )}
     </div>
