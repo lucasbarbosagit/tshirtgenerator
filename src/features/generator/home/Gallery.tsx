@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
+import { getShirtHex } from "../shirtColors";
 import { STYLES } from "../styles";
 import { type GalleryEntry, type GeneratorState } from "../types";
 import { Icon } from "../Icon";
@@ -97,7 +98,11 @@ export function Gallery({
       )}
       <ul className="wall">
         {cards.map(({ id, state, open }, i) => (
-          <li key={id} className="wall-item" style={{ backgroundColor: pickColor(i) }}>
+          <li
+            key={id}
+            className="wall-item"
+            style={{ backgroundColor: pickColor(i, getShirtHex(state.shirtColor)) }}
+          >
             <button
               type="button"
               className="wall-open"

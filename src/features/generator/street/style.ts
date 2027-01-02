@@ -160,7 +160,11 @@ export const streetStyle: StyleModule<StreetDesign> = {
     shirts: [
       ["oversized", "black"],
       ["oversized", "white"],
+      ["oversized", "forest"],
       ["regular", "washed"],
+      ["oversized", "wine"],
+      ["regular", "white"],
+      ["oversized", "brown"],
     ],
     read: (request, { title }) => {
       const figure = find(request, FIGURE_WORDS);

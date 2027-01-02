@@ -24,7 +24,7 @@ Home e editor com o mesmo visual (Archivo, grafite, amarelo só na ação princi
 - [x] Revisão de UX (02/01/2027), primeira leva: lugar guardado para a camiseta enquanto a home carrega, "Sua arte" no menu, ajustes da peça no lugar da lista no celular, desfazer sobre a camiseta, baixar por uso (imprimir ou postar) com explicação de como virar camiseta.
 - [x] Página de descoberta, primeiro esboço (02/01/2027): a galeria abre com seis gostos e depois os estilos um por um, com de onde vêm (`home/moods.ts`). No menu, "Galeria" virou "Descobrir". Depois: a página aprender com as artes que a pessoa marcou.
 - [ ] Bootleg na descoberta: as quatro camisetas usam a mesma foto e o nome "Pérola". Precisa de 3 ou 4 fotos de exemplo diferentes (pessoas que não existem).
-- [ ] Mais camisetas brancas e coloridas no sorteio; hoje quase tudo sai em preta.
+- [x] Mais camisetas brancas e coloridas no sorteio: cada estilo tem a lista dele (`shirts` em `style.ts`), e tinta que some no tecido fica de fora (`CAMOUFLAGE` em `home/createOptions.ts`).
 - [ ] Revisão de UX, o que falta: avisar onde a arte fica salva; busca que diz o que não entendeu; juntar os três botões de voltar atrás; explicar os cadeados no toque; "Salvar foto" perto da foto; 3D melhor; prévia das figuras enquanto carregam; nome das cores da camiseta; assinatura do autor e link do GitHub; home mais leve (um arquivo de 745 KB).
 - [x] Link para cada arte (02/01/2027, `share/`): a arte vai comprimida no endereço e abre em uma página com a camiseta no cabide. Não vale para arte com foto enviada. Falta a opinião do Lucas.
 - [ ] Trazer os testes para dentro do repositório, com checagem automática no GitHub, e dividir os arquivos maiores.

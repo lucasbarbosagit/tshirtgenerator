@@ -3,6 +3,7 @@ import { embedArt } from "../exporters";
 import { FOLDED, getMockup, HUNG, PHOTO } from "../mockups";
 import { showMainArt } from "../presets";
 import { ART_WIDTH, renderArt } from "../renderArt";
+import { getShirtHex } from "../shirtColors";
 import { type GeneratorState } from "../types";
 import { listColors } from "./laneColor";
 
@@ -77,7 +78,7 @@ async function toCanvas(sheet: HTMLCanvasElement, name: string, { x, width }: St
 /** So as cores de parede, sem montar a camiseta. */
 export async function loadGarmentColors(state: GeneratorState) {
   const main = showMainArt(state);
-  return listColors(await loadArt(main), main.seed);
+  return listColors(await loadArt(main), main.seed, getShirtHex(main.shirtColor));
 }
 
 /** `getTurn` segura as partes pesadas enquanto a fila anda. */
@@ -133,7 +134,7 @@ export async function makeGarment(
     key: ++lastKey,
     state,
     picture,
-    colors: listColors(art, main.seed),
+    colors: listColors(art, main.seed, getShirtHex(main.shirtColor)),
     color: "",
   };
 }

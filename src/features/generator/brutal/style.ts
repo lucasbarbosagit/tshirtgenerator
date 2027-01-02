@@ -190,6 +190,15 @@ export const brutalStyle: StyleModule<BrutalDesign> = {
     words: [COMPOSITION_WORDS, TREATMENT_WORDS, FIGURE_WORDS],
     titleField: "title",
     phraseField: "phrase",
+    shirts: [
+      ["regular", "black"],
+      ["regular", "white"],
+      ["regular", "red"],
+      ["oversized", "black"],
+      ["regular", "navy"],
+      ["oversized", "white"],
+      ["regular", "forest"],
+    ],
     read: (request, context) => {
       const image = context.image ?? find(request, FIGURE_WORDS);
       const composition = find(request, COMPOSITION_WORDS);

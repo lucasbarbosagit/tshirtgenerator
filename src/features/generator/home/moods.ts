@@ -189,30 +189,35 @@ export const STORIES: readonly StyleStory[] = [
 /** Sorteios para achar exemplos diferentes entre si. */
 const SAMPLE = 60;
 
+interface Example {
+  state: GeneratorState;
+  facts: ArtFacts;
+}
+
 /** Quantas coisas a arte tem de novo em relacao as ja escolhidas. */
-function getNovelty(facts: ArtFacts, chosen: readonly ArtFacts[]) {
-  const isNew = (read: (item: ArtFacts) => string) =>
-    chosen.every((item) => read(item) !== read(facts));
+function getNovelty(example: Example, chosen: readonly Example[]) {
+  const isNew = (read: (item: Example) => string) =>
+    chosen.every((item) => read(item) !== read(example));
   return (
-    (isNew(({ subject }) => subject.id) ? 4 : 0) +
-    (isNew(({ layout }) => layout) ? 2 : 0) +
-    (isNew(({ palette }) => palette) ? 2 : 0) +
-    (isNew(({ title }) => title) ? 1 : 0)
+    (isNew(({ facts }) => facts.subject.id) ? 4 : 0) +
+    (isNew(({ state }) => state.shirtColor) ? 3 : 0) +
+    (isNew(({ facts }) => facts.layout) ? 2 : 0) +
+    (isNew(({ facts }) => facts.palette) ? 2 : 0) +
+    (isNew(({ facts }) => facts.title) ? 1 : 0)
   );
 }
 
 /** Exemplos que mostram o quanto um estilo varia. */
 export function drawExamples(style: StyleId, count: number): GeneratorState[] {
-  const pool = Array.from({ length: SAMPLE }, () => {
+  const pool = Array.from({ length: SAMPLE }, (): Example => {
     const state = draw(style);
     return { state, facts: getFacts(state) };
   });
   const chosen = [pool[0]];
   while (chosen.length < count) {
-    const facts = chosen.map((item) => item.facts);
     chosen.push(
       pool.reduce((best, item) =>
-        getNovelty(item.facts, facts) > getNovelty(best.facts, facts) ? item : best,
+        getNovelty(item, chosen) > getNovelty(best, chosen) ? item : best,
       ),
     );
   }

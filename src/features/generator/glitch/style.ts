@@ -122,8 +122,11 @@ export const glitchStyle: StyleModule<GlitchDesign> = {
     phraseField: "verse",
     shirts: [
       ["oversized", "black"],
-      ["regular", "black"],
+      ["oversized", "white"],
       ["oversized", "washed"],
+      ["regular", "black"],
+      ["regular", "white"],
+      ["regular", "washed"],
     ],
     read: (request, { title }) => {
       const layout = find(request, LAYOUT_WORDS);

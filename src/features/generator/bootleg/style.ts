@@ -106,6 +106,11 @@ export const bootlegStyle: StyleModule<BootDesign> = {
     words: [BACKDROP_WORDS],
     titleField: "name",
     phraseField: "tribute",
+    shirts: [
+      ["regular", "black"],
+      ["oversized", "washed"],
+      ["regular", "navy"],
+    ],
     read: (request) => {
       const backdrop = find(request, BACKDROP_WORDS);
       const isMono = /\b(preto e branco|pb|p&b)\b/.test(request);

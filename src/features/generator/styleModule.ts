@@ -79,7 +79,7 @@ export interface ComposeTools {
   /** Posicao no rodizio, para as opcoes nao se repetirem. */
   turn: number;
   at: <T>(items: readonly T[]) => T;
-  /** Tira as cores que somem no tecido pedido. */
+  /** Tira as cores que somem no tecido. */
   standOut: <T extends { id: string }>(items: readonly T[]) => T[];
 }
 

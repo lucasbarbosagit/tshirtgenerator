@@ -3,7 +3,7 @@ import {
   randomSeed,
   withPlacement,
 } from "../presets";
-import { type ShirtColorId } from "../shirtColors";
+import { type ShirtColorId, type ShirtFit } from "../shirtColors";
 import { type ComposeTools } from "../styleModule";
 import { STYLES } from "../styles";
 import { type GeneratorState, type StyleId } from "../types";
@@ -11,11 +11,27 @@ import { type Brief } from "./parsePrompt";
 
 /** Paletas que somem em cada cor de tecido. */
 const CAMOUFLAGE: Partial<Record<ShirtColorId, string[]>> = {
-  red: ["red", "vermelho", "laranja", "orange", "blood"],
-  wine: ["red", "vermelho", "blood"],
-  navy: ["blue"],
-  forest: ["green"],
+  red: ["red", "vermelho", "laranja", "orange", "blood", "alert", "arcade"],
+  wine: ["red", "vermelho", "blood", "alert"],
+  navy: ["blue", "red", "blood"],
+  forest: ["green", "red", "vermelho", "blood"],
+  brown: ["red", "vermelho", "blood"],
 };
+
+const isHidden = (palette: string | null, shirt: ShirtColorId) =>
+  palette !== null && (CAMOUFLAGE[shirt]?.includes(palette) ?? false);
+
+/** Camiseta da vez, sem as que apagam a cor pedida. */
+function pickShirt(
+  shirts: readonly (readonly [ShirtFit, ShirtColorId])[],
+  palette: string | null,
+  turn: number,
+) {
+  const visible = shirts.filter(([, color]) => !isHidden(palette, color));
+  const options = visible.length > 0 ? visible : shirts;
+  // Anda um a mais por volta: cada arte passa por todas as camisetas.
+  return options[(turn + Math.floor(turn / options.length)) % options.length];
+}
 
 function compose<K extends StyleId>(
   base: GeneratorState,
@@ -34,19 +50,18 @@ export function createDesign(
 ): GeneratorState {
   const base = createInitialState(seed);
   const at = <T>(items: readonly T[]) => items[turn % items.length];
-  const hidden = (brief.shirtColor && CAMOUFLAGE[brief.shirtColor]) ?? [];
-  const standOut = <T extends { id: string }>(items: readonly T[]) =>
-    items.filter((item) => !hidden.includes(item.id));
 
   // Sem pedido de camiseta, as opcoes passeiam pelos modelos do estilo.
   const { shirts } = STYLES[brief.style].prompt;
-  let [fit, shirtColor] = shirts
-    ? at(shirts)
+  const drawn = shirts
+    ? pickShirt(shirts, brief.wish.color, turn)
     : ([base.fit, base.shirtColor] as const);
-  if (brief.shirtColor || brief.fit) {
-    shirtColor = brief.shirtColor ?? shirtColor;
-    fit = brief.fit ?? fit;
-  }
+  const fit = brief.fit ?? drawn[0];
+  const shirtColor = brief.shirtColor ?? drawn[1];
+  const standOut = <T extends { id: string }>(items: readonly T[]) => {
+    const visible = items.filter(({ id }) => !isHidden(id, shirtColor));
+    return visible.length > 0 ? visible : [...items];
+  };
 
   const state = compose(base, brief, { seed, turn, at, standOut });
   const placement = brief.placement ?? STYLES[brief.style].prompt.placement;

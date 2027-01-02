@@ -143,11 +143,14 @@ a.logo {
   }
 }
 
-@media (max-width: 380px) {
-  .hd-nav a {
-    padding: 0 6px;
+@media (max-width: 400px) {
+  /* Com "Sua arte" sao tres telas: so os nomes cabem ao lado da marca. */
+  .hd-nav .icon {
+    display: none;
   }
+}
 
+@media (max-width: 380px) {
   .logo {
     font-size: 20px;
   }

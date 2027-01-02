@@ -121,6 +121,16 @@ export const typoStyle: StyleModule<TypoDesign> = {
     words: [LAYOUT_WORDS],
     titleField: "words",
     phraseField: "definition",
+    shirts: [
+      ["regular", "black"],
+      ["regular", "white"],
+      ["regular", "red"],
+      ["oversized", "washed"],
+      ["regular", "forest"],
+      ["oversized", "white"],
+      ["regular", "navy"],
+      ["regular", "brown"],
+    ],
     read: (request, { image, title, phrase }) => {
       const layout = find(request, LAYOUT_WORDS);
       return {

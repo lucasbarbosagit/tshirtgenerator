@@ -170,8 +170,11 @@ export const metalStyle: StyleModule<MetalDesign> = {
     phraseField: "verse",
     shirts: [
       ["oversized", "black"],
-      ["regular", "black"],
+      ["oversized", "white"],
       ["oversized", "washed"],
+      ["regular", "black"],
+      ["oversized", "wine"],
+      ["regular", "washed"],
     ],
     read: (request, { title }) => {
       const layout = find(request, LAYOUT_WORDS);

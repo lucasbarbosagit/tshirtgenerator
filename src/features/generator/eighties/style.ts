@@ -132,6 +132,12 @@ export const eightiesStyle: StyleModule<EightiesDesign> = {
     words: [LAYOUT_WORDS, SKYLINE_WORDS, TONE_WORDS],
     titleField: "big",
     phraseField: "opener",
+    shirts: [
+      ["regular", "black"],
+      ["regular", "white"],
+      ["regular", "navy"],
+      ["oversized", "washed"],
+    ],
     read: (request, { title }) => {
       const skyline = find(request, SKYLINE_WORDS);
       const asked = find(request, LAYOUT_WORDS);

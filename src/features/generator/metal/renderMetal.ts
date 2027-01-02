@@ -690,6 +690,14 @@ function addStainBand(k: Kit, area: Rect, fill: string, edge: string) {
   return box;
 }
 
+/** Letreiro vazado; no branco ele sai cheio, porque a linha fina some. */
+function addHollowBand(k: Kit, area: Rect) {
+  const { bone, gap } = k.colors;
+  return k.fabric === "light"
+    ? addStainBand(k, area, bone, gap)
+    : addStainBand(k, area, gap, bone);
+}
+
 /** Mancha em cima, com o letreiro passando na frente do pe dela. */
 function placeStain(k: Kit) {
   const ratio = getStainRatio(k);
@@ -709,10 +717,10 @@ function placeStain(k: Kit) {
 
 /** Figura colorida, letreiro vazado e frase escrita a mao embaixo. */
 function stain(k: Kit) {
-  const { logo, bone, gap } = k.colors;
+  const { logo } = k.colors;
   const { figure, area } = placeStain(k);
   addStain(k, figure, logo);
-  const band = addStainBand(k, area, gap, bone);
+  const band = addHollowBand(k, area);
   // As raizes dos espinhos descem dos lados: a frase entra entre elas.
   const isThorns = k.design.font === "thorns";
   const end = addHandVerse(k, band ? band.y + band.h + (isThorns ? -2 : 5) : figure.y + figure.h - 30);
@@ -733,7 +741,7 @@ function inked(k: Kit) {
 
 /** Letreiro vazado no alto e a figura colorida embaixo dele. */
 function crown(k: Kit) {
-  const { logo, bone, gap } = k.colors;
+  const { logo } = k.colors;
   const isThorns = k.design.font === "thorns";
   const ratio = getStainRatio(k);
   const area = { x: 6, y: isThorns ? 4 : -4, w: 388, h: isThorns ? 142 : 130 };
@@ -746,7 +754,7 @@ function crown(k: Kit) {
   // Figura baixa, como o morcego: o conjunto desce para o meio.
   const drop = (388 - top - h) / 2.4;
   addStain(k, { x: 200 - w / 2, y: top + drop, w, h }, logo);
-  addStainBand(k, { ...area, y: area.y + drop }, gap, bone);
+  addHollowBand(k, { ...area, y: area.y + drop });
   const end = addHandVerse(k, top + drop + h - 12);
   addSignature(k, Math.min(471, end + 5), 5.5);
 }
