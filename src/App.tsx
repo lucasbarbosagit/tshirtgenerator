@@ -49,7 +49,7 @@ function App() {
           </a>
           <a href="#galeria" aria-current={view === "gallery" ? "page" : undefined}>
             <Icon name="all" />
-            Galeria
+            Descobrir
           </a>
           {(view === "editor" || generator.hasWork) && (
             <a href="#editor" aria-current={view === "editor" ? "page" : undefined}>

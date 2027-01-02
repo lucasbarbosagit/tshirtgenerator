@@ -3,6 +3,7 @@ import { STYLES } from "../styles";
 import { type GalleryEntry, type GeneratorState } from "../types";
 import { Icon } from "../Icon";
 import { pickColor } from "./laneColor";
+import { getMood } from "./moods";
 import { type Source, type Wall } from "./session";
 import { ShirtPhoto } from "./ShirtPhoto";
 import { getFacts } from "./shuffle";
@@ -17,14 +18,17 @@ const describe = (state: GeneratorState) => {
 
 function getNote(source: Source) {
   if (source.kind === "alike") return `Parecidas com: ${describe(source.like)}.`;
-  if (source.kind === "mine" || !source.prompt) return null;
+  if (source.kind === "mood") return `${getMood(source.mood).line}.`;
+  if (source.kind !== "brief" || !source.prompt) return null;
   const { understood, notes } = source.brief;
   return [`Entendi: ${understood.join(", ")}.`, ...notes].join(" ");
 }
 
 function getTitle(source: Source) {
   if (source.kind === "mine") return "Suas artes";
-  if (source.kind === "alike") return "Parecidas";
+  if (source.kind === "alike") return "Mais assim";
+  if (source.kind === "mood") return getMood(source.mood).label;
+  if (source.kind === "discover") return "Descobrir";
   if (source.prompt) return `Resultado de “${source.prompt}”`;
   const { mix, style } = source.brief;
   return mix ? "Estampas prontas" : STYLES[style].label;
@@ -81,7 +85,7 @@ export function Gallery({
       }));
 
   return (
-    <section className="gallery" aria-label="Galeria">
+    <section className="gallery" aria-label="Estampas">
       <header className="gallery-head">
         <h2>{getTitle(source)}</h2>
         <p>Clique em uma para editar.</p>
@@ -107,11 +111,11 @@ export function Gallery({
               {state.style !== "blank" && (
                 <button
                   type="button"
-                  aria-label={`Ver parecidas com ${describe(state)}`}
+                  aria-label={`Mais assim: ${describe(state)}`}
                   onClick={() => onFindAlike(state)}
                 >
                   <Icon name="similar" />
-                  Parecidas
+                  Mais assim
                 </button>
               )}
             </div>

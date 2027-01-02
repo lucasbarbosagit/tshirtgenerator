@@ -1,0 +1,272 @@
+.discover {
+  padding-bottom: 64px;
+}
+
+.discover-head {
+  padding: 40px 24px 20px;
+}
+
+.discover-head h2 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(32px, 4vw, 56px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.discover-head p {
+  margin: 10px 0 0;
+  color: var(--text-strong);
+  font-size: 18px;
+}
+
+/* --- Gostos --- */
+
+.moods {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+}
+
+.mood {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  color: #0b0b0b;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mood:focus-visible,
+.chapter-open:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: -4px;
+}
+
+.discover .shirt-photo {
+  width: 100%;
+  height: auto;
+}
+
+.mood:hover .shirt-photo,
+.chapter-open:hover .shirt-photo {
+  scale: 1.04;
+}
+
+.mood-text {
+  padding: 4px 16px 18px;
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 1.3;
+}
+
+.mood-text strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: clamp(20px, 1.75vw, 27px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+/* --- Estilos: uma camiseta grande, tres pequenas e a historia embaixo delas --- */
+
+.chapter {
+  position: relative;
+  overflow: hidden;
+  margin: 0 16px 12px;
+  border-radius: 28px;
+  color: #0b0b0b;
+}
+
+.chapter-shirts {
+  display: grid;
+  grid-template-columns: 1.62fr repeat(3, 1fr);
+  align-items: start;
+  margin: 0;
+  padding: 0 12px;
+  list-style: none;
+}
+
+.chapter-shirts li {
+  position: relative;
+  aspect-ratio: 956 / 1190;
+}
+
+/* A barra da camiseta grande passa da borda da faixa. */
+.chapter-shirts li:first-child {
+  margin-bottom: -3%;
+}
+
+.chapter-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  cursor: pointer;
+}
+
+.chapter-alike {
+  position: absolute;
+  bottom: 7%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px 0 12px;
+  border-radius: 20px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  translate: -50% 0;
+  cursor: pointer;
+}
+
+.chapter-alike:hover {
+  background: #0b0b0b;
+}
+
+.chapter-alike .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.chapter-text {
+  position: absolute;
+  right: 36px;
+  bottom: 32px;
+  left: calc((100% - 24px) * 1.62 / 4.62 + 36px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 32px;
+}
+
+.chapter-text h3 {
+  margin: 0;
+  font-size: clamp(36px, 4.9vw, 92px);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 0.88;
+}
+
+.chapter-text p {
+  max-width: 42ch;
+  margin: 0 0 14px;
+  font-size: clamp(16px, 1.25vw, 20px);
+  font-weight: 550;
+  line-height: 1.35;
+}
+
+.chapter-text button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 14px 0 20px;
+  border: 0;
+  border-radius: 23px;
+  background: #0b0b0b;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chapter-text button:hover {
+  background: #fff;
+  color: #0b0b0b;
+}
+
+.chapter-text button .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Com mouse, "Mais assim" so aparece em cima da camiseta. */
+@media (hover: hover) {
+  .chapter-alike {
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .chapter-shirts li:hover .chapter-alike,
+  .chapter-alike:focus-visible {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 1100px) {
+  .moods {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* Estreita: a historia desce e as camisetas passam de lado. */
+  .chapter-shirts {
+    grid-template-columns: none;
+    grid-auto-columns: min(66vw, 340px);
+    grid-auto-flow: column;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .chapter-shirts li {
+    scroll-snap-align: center;
+  }
+
+  .chapter-shirts li:first-child {
+    margin-bottom: 0;
+  }
+
+  .chapter-text {
+    position: static;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 12px 20px 22px;
+  }
+
+  .chapter-text h3 {
+    font-size: clamp(40px, 11vw, 72px);
+  }
+}
+
+@media (max-width: 760px) {
+  .discover-head {
+    padding: 28px 16px 16px;
+  }
+
+  .discover-head p {
+    font-size: 16px;
+  }
+
+  .moods {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0 8px;
+  }
+
+  .mood-text {
+    padding: 2px 14px 16px;
+    font-size: 14px;
+  }
+
+  .chapter {
+    margin: 0 8px 8px;
+  }
+}

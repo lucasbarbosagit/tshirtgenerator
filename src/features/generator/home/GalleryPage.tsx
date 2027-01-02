@@ -7,9 +7,12 @@ import {
   type FormEvent,
   type SetStateAction,
 } from "react";
+import { type GeneratorState, type StyleId } from "../types";
 import { type GeneratorController } from "../useGeneratorState";
 import { Gallery } from "./Gallery";
 import { Icon } from "../Icon";
+import { Discover } from "./Discover";
+import { MIXED_BRIEF } from "./homeStyles";
 import { parsePrompt } from "./parsePrompt";
 import {
   createSession,
@@ -57,6 +60,19 @@ export function GalleryPage({
     onOpenEditor();
   };
 
+  const chooseStyle = (next: StyleId | null) => {
+    setDraft("");
+    onSessionChange((prev) => ({ ...createSession(next), id: prev.id }));
+    pageRef.current?.scrollTo(0, 0);
+  };
+
+  const open = (state: GeneratorState) => {
+    generator.openDesign(state);
+    leave();
+  };
+  const findAlike = (state: GeneratorState) =>
+    showSource({ kind: "alike", like: state });
+
   const showMore = useCallback(
     () => onSessionChange((prev) => ({ ...prev, wall: growWall(prev.wall) })),
     [onSessionChange],
@@ -72,12 +88,14 @@ export function GalleryPage({
     <div className="home" ref={pageRef}>
       <div className="gallery-row">
         <StyleBar
-          style={source.kind === "brief" && !isSearch ? style : undefined}
-          onChange={(next) => {
-            setDraft("");
-            onSessionChange((prev) => ({ ...createSession(next), id: prev.id }));
-            pageRef.current?.scrollTo(0, 0);
-          }}
+          style={
+            source.kind === "discover"
+              ? null
+              : source.kind === "brief" && !isSearch
+                ? (style ?? undefined)
+                : undefined
+          }
+          onChange={chooseStyle}
         >
           {generator.gallery.length > 1 && (
             <Chip
@@ -103,21 +121,32 @@ export function GalleryPage({
           </button>
         </form>
       </div>
-      <Gallery
-        wall={wall}
-        mine={generator.gallery}
-        scrollRoot={pageRef}
-        onFindAlike={(state) => showSource({ kind: "alike", like: state })}
-        onMore={showMore}
-        onOpen={(state) => {
-          generator.openDesign(state);
-          leave();
-        }}
-        onRestore={(id) => {
-          generator.restoreDesign(id);
-          leave();
-        }}
-      />
+      {source.kind === "discover" ? (
+        <Discover
+          discovery={source.discovery}
+          scrollRoot={pageRef}
+          onOpen={open}
+          onFindAlike={findAlike}
+          onChooseStyle={chooseStyle}
+          onChooseMood={(mood) => showSource({ kind: "mood", mood })}
+          onShowMixed={() =>
+            showSource({ kind: "brief", brief: MIXED_BRIEF, prompt: "" })
+          }
+        />
+      ) : (
+        <Gallery
+          wall={wall}
+          mine={generator.gallery}
+          scrollRoot={pageRef}
+          onFindAlike={findAlike}
+          onMore={showMore}
+          onOpen={open}
+          onRestore={(id) => {
+            generator.restoreDesign(id);
+            leave();
+          }}
+        />
+      )}
     </div>
   );
 }

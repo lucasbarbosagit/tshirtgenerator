@@ -4,9 +4,9 @@ A t-shirt art generator. Pick a style, write your text, add your photos and expo
 
 ![Estampaí home screen](docs/home.jpg)
 
-The page opens with finished shirts on a rail. Shuffle until you like one, lock what you want to keep (figure, phrase or color), and open it in the editor. The gallery is a second way in, with every style on hangers:
+The page opens with finished shirts on a rail. Shuffle until you like one, lock what you want to keep (figure, phrase or color), and open it in the editor. *Descobrir* is the second way in, for people who do not know what a style is called: pick a mood, or meet each style and where it comes from:
 
-![Estampaí gallery](docs/gallery.jpg)
+![Estampaí discovery page](docs/gallery.jpg)
 
 In the editor, the left side is what you can put on the shirt and the right side adjusts what you selected:
 
@@ -99,7 +99,8 @@ Then see the shirt on a person in the street, with the light and folds of the ph
 ## Features
 
 - **Shuffler with locks** — one click (or the space bar) draws a new shirt from any approved style. Locks filter the draw instead of forcing it, so a locked color or figure never produces a combination the style would not make on its own
-- **Gallery** — filter by style, search, or ask for designs similar to one you like
+- **Discovery page** — *Descobrir* opens with six moods (*Sombrio*, *Engraçado*, *De museu*...) that cut across styles, for people who do not know what a style is called, followed by each style with a big example, three different ones and one line on where it comes from
+- **Gallery** — filter by style, search, or ask for more like one you picked
 - **Describe it in words** — the gallery search understands style, colors, images, texts and placement in Portuguese, using keywords and no AI
 - **Shirt photos** — nine colors in regular and oversized, plus a white raglan with black sleeves, all front and back
 - **Dark ink on white** — every style is redrawn for white shirts
@@ -173,7 +174,7 @@ React, TypeScript and Vite, with GSAP for the home screen animations. All paths 
 | `stylePanel.ts`, `stylePanels.ts` | What each style puts in the editor menus, and the list of panels |
 | `letters/` | Letter outlines, typesetting and warping, shared by all styles |
 | `print/` | Halftone, images, photos and wear, shared by all styles |
-| `home/` | Home screen and gallery: shirt rail (`ShirtStage.tsx`), shuffler (`shuffle.ts`) and request parsing (`parsePrompt.ts`) |
+| `home/` | Home screen and gallery: shirt rail (`ShirtStage.tsx`), shuffler (`shuffle.ts`) and request parsing (`parsePrompt.ts`), moods and style stories of the discovery page (`moods.ts`, `Discover.tsx`) |
 | `share/` | The link of a design and the page it opens |
 | `looks/` | Photos of people wearing the shirt, printed pixel by pixel |
 | `shirt3d/` | 3D viewer, fabric textures and print placement |

@@ -1,7 +1,7 @@
 import { randomSeed } from "../presets";
 import { type GeneratorState, type StyleId } from "../types";
 import { createOption } from "./createOptions";
-import { MIXED_BRIEF } from "./homeStyles";
+import { createDiscovery, drawMood, type Discovery, type MoodId } from "./moods";
 import { createBrief, type Brief } from "./parsePrompt";
 import {
   drawFirst,
@@ -15,6 +15,8 @@ import {
 /** De onde vem as artes da galeria. */
 export type Source =
   | { kind: "brief"; brief: Brief; /** Pedido escrito pela pessoa. */ prompt: string }
+  | { kind: "discover"; discovery: Discovery }
+  | { kind: "mood"; mood: MoodId }
   | { kind: "alike"; like: GeneratorState }
   | { kind: "mine" };
 
@@ -46,7 +48,7 @@ const DECK_LIMIT = 30;
 /** Soma uma leva de artes, sem repetir nenhuma que ja esteja na parede. */
 export function growWall(wall: Wall): Wall {
   const { source } = wall;
-  if (wall.isDone || source.kind === "mine") return { ...wall, isDone: true };
+  if (wall.isDone || source.kind === "mine" || source.kind === "discover") return { ...wall, isDone: true };
   const items = [...wall.items];
   const used = new Set(items.map((state) => getSignature(getFacts(state))));
   const goal = items.length + WALL_PAGE;
@@ -56,7 +58,9 @@ export function growWall(wall: Wall): Wall {
     const state =
       source.kind === "brief"
         ? createOption(source.brief, wall.start, turn)
-        : shuffle(source.like, { ...NO_LOCKS, style: true, subject: true }, items);
+        : source.kind === "mood"
+          ? drawMood(source.mood, turn)
+          : shuffle(source.like, { ...NO_LOCKS, style: true, subject: true }, items);
     if (!state) break;
     const signature = getSignature(getFacts(state));
     if (used.has(signature)) continue;
@@ -82,11 +86,11 @@ export const createSession = (style: StyleId | null = null): HomeSession => ({
   deck: [drawFirst(style)],
   position: 0,
   locks: NO_LOCKS,
-  wall: createWall({
-    kind: "brief",
-    brief: style ? createBrief(style) : MIXED_BRIEF,
-    prompt: "",
-  }),
+  wall: createWall(
+    style
+      ? { kind: "brief", brief: createBrief(style), prompt: "" }
+      : { kind: "discover", discovery: createDiscovery() },
+  ),
   scroll: 0,
 });
 
